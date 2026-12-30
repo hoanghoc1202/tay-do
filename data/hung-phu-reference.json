@@ -9,18 +9,35 @@
     "floors": 12,
     "podiumFloors": 2,
     "front": [0.24209594, 0.97025232],
-    "podiumWidth": 50,
-    "podiumDepth": 44,
-    "towerWidth": 37,
-    "towerDepth": 35,
+    "frontOffset": [3, -1],
+    "podiumWidth": 34,
+    "podiumDepth": 32,
+    "podiumHeight": 8.8,
+    "towerWidth": 31,
+    "towerDepth": 30,
+    "floorHeight": 3.8,
+    "towerSetback": 0.7,
+    "siteBounds": [-25, -58, 50, 12],
+    "junctionOpening": { "offset": [-33, 40], "radius": 10 },
+    "neighbor": {
+      "name": "Low blue-roof building east of Royal Tower",
+      "centerU": 34.5,
+      "frontV": -1.5,
+      "width": 29,
+      "depth": 47,
+      "eaves": 6,
+      "ridge": 8.4
+    },
     "sources": [
       "https://www.namabank.com.vn/bo-cao-thay-doi-dia-diem-chi-nhanh-can-tho",
       "https://baocantho.com.vn/khai-truong-tru-so-moi-nam-a-bank-can-tho-a150928.html",
+      "https://www.sagen.com.vn/tin-tuc/tin-tuc-su-kien/09092020--hoan-cau-group-va-sagen-ky-ket-hop-dong-tu-van-thiet-ke-du-an-toa-nha-nam-a-bank-can-tho?pagenumber=10",
       "https://www.google.com/maps/search/?api=1&query=10.0183453,105.7822219&query_place_id=ChIJxzKnVrRjoDERW_fEWgdxr_4"
     ],
     "positionReference": "Google Maps place 0x31a063b456a732c7:0xfeaf71075ac4f75b, checked against the current Royal / Ly Thai To address, 2026-12-30",
-    "appearanceReference": "Exterior photo dated June 2026: glass tower, pale horizontal bands, gold tint and lettering, two-storey light-stone podium. No downloaded photos or logos are used as game textures.",
-    "accuracy": "Address, point and 12 floors are referenced. Podium/tower dimensions, glass colours, facade spacing and landscaping are visual estimates, not survey measurements. The old OSM building at this parcel is still tagged as a beer garden.",
+    "appearanceReference": "Two user-supplied street/aerial photos: Quang Trung / Ly Thai To T-junction, slender gold-grey curtain wall, pale floor bands, narrow opening windows, two roof signs, close-fitting two-storey stone podium, entrance canopy and adjacent low blue roof to the east. Watermarks, QR codes, arrows and overlaid phone numbers are not building features. No reference photos are used as game textures.",
+    "publishedScale": "Sagen design announcement, 2020-09-09: 2060 m2 site, one basement and 12 above-ground storeys, total floor area 12483 m2. User confirmed 12 above-ground storeys.",
+    "accuracy": "Address, business point, 12 above-ground floors and road alignments are referenced. Entrance offset, building/site dimensions, estimated 49.65 m overall height, neighbouring blue roof, facade details and landscaping are photo-based approximations, not survey measurements. The old OSM beer-garden outline spans the tower and neighbouring low-building area and is not used as the tower centre.",
     "discardedPin": "The official locator XML still reports 10.024723,105.77443 near the previous Ninh Kieu address; this pin is not used."
   }
 }

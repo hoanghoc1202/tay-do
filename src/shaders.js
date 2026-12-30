@@ -149,6 +149,9 @@ void main(){
   #endif
   alb=t.rgb*vC.rgb;
  #else
+  // Bespoke curtain-wall panels use their vertex tint for gold glass, dark
+  // opening panes and the shaded lobby while retaining the glass reflection.
+  if(vD.x==${L.BANKGLASS}u)t.rgb*=vC.rgb;
   gls=clamp(1.-t.a*2.,0.,1.);float tn=clamp(t.a*2.-1.,0.,1.);alb=t.rgb*mix(vec3(1.),vC.rgb,tn);
  #endif
  if((fl&16u)!=0u)alb*=vT;

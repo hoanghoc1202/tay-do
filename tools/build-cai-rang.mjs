@@ -6,7 +6,7 @@ import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { City } from '../src/city.js';
-import { area2, bbox, clipRect, Grid, hash, len, obb, pip, pipMulti, segDist, simplify, simplifyRing } from './lib/geo.mjs';
+import { area2, bbox, clipRect, Grid, hash, len, pip, pipMulti, segDist, simplify, simplifyRing } from './lib/geo.mjs';
 import { Raster } from './lib/raster.mjs';
 
 const RAW = path.resolve(process.argv[2] || 'osm-raw/cai-rang');
@@ -232,10 +232,16 @@ const focusReference = JSON.parse(fs.readFileSync('data/hung-phu-reference.json'
 const focusArea = rawLand.find(e => e.id === focusReference.areaOsmWay), focusRings = focusArea ? rings(focusArea) : [];
 const bankSource = buildings.find(e => e.id === focusReference.bank.formerBuildingOsmWay);
 if (!focusRings.length || !bankSource) throw Error('Missing Hưng Phú reference parcel');
-const bankLot = rings(bankSource)[0], bankBounds = obb(bankLot), bank = {
-  ...focusReference.bank, x: bankBounds.x, z: bankBounds.z, lot: bankLot.map(round),
-  point: round(project(focusReference.bank))
-};
+const bankLot = rings(bankSource)[0], bank = { ...focusReference.bank, neighbor: { ...focusReference.bank.neighbor }, point: round(project(focusReference.bank)) };
+// The old beer garden covers both the tower and its low-rise neighbour. Anchor
+// the entrance to the current business point rather than that obsolete centre.
+const [fx, fz] = bank.front, frontX = bank.point[0] + bank.frontOffset[0], frontZ = bank.point[1] + bank.frontOffset[1];
+bank.x = frontX - fx * bank.podiumDepth / 2; bank.z = frontZ - fz * bank.podiumDepth / 2;
+const bankLocal = (u, v) => [frontX + fz * u + fx * v, frontZ - fx * u + fz * v];
+const bankRect = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => bankLocal(u, v));
+bank.lot = bankRect(...bank.siteBounds).map(round);
+bank.streetFronts = [bankRect(-29, -36, -16, 16), bankRect(-25, 0, 50, 16)].map(p => p.map(round));
+bank.junctionOpening = { ...bank.junctionOpening, at: bank.point.map((v, i) => v + bank.junctionOpening.offset[i]) };
 const relationParts = new Set(buildings.filter(e => e.type === 'relation').flatMap(e => (e.members || []).filter(m => m.type === 'way').map(m => m.ref)));
 for (const e of buildings) {
   if (e.id === bank.formerBuildingOsmWay) continue;
@@ -261,17 +267,31 @@ for (const e of buildings) {
     for (const g of original.tG[original.tileOf(x, z)] || []) if (Math.hypot(g.x - x, g.z - z) < 3 && Math.abs(area2(Array.from({ length: g.p.length / 2 }, (_, i) => [g.p[i * 2], g.p[i * 2 + 1]])) - area) < area * .2) replacedShapes.add(g.i);
   }
 }
-// Replace the outdated beer-garden shape with one collision footprint for the
-// referenced tower. Its visual dimensions are explicitly documented estimates.
-for (let i = 0; i < original.nb; i++) if (pip(original.bx[i], original.bz[i], bankLot)) replacedBuildings.add(i);
-for (const g of original.G) if (pip(g.x, g.z, bankLot)) replacedShapes.add(g.i);
-const [fx, fz] = bank.front, frontX = bank.x + fx * bank.podiumDepth / 2, frontZ = bank.z + fz * bank.podiumDepth / 2;
-const bankFootprint = [[-bank.podiumWidth / 2, 0], [bank.podiumWidth / 2, 0], [bank.podiumWidth / 2, -bank.podiumDepth], [-bank.podiumWidth / 2, -bank.podiumDepth]]
-  .map(([u, v]) => [frontX + fz * u + fx * v, frontZ - fx * u + fz * v]);
-bank.collisionShape = original.G.length + buildingValues.gCnt.length;
-buildingValues.gCnt.push(4); buildingValues.gK.push(0x18, 12, 170, 15);
-{ let ax = 0, az = 0; for (const p of bankFootprint) { const x = Math.round((p[0] - h.X0) * h.Q), z = Math.round((p[1] - h.Z0) * h.Q); buildingValues.gX.push(x - ax); buildingValues.gZ.push(z - az); ax = x; az = z; } }
-footprints.push(bankFootprint);
+// Remove obsolete procedural shop houses from the photographed forecourt and
+// the mapped T-junction's carriageways/sidewalks. Keep their IDs for old saves.
+const junctionRoads = original.E.filter(e => ['Quang Trung', 'Lý Thái Tổ'].includes(original.h.names[e.name]));
+const junctionClear = (x, z) => Math.hypot(x - frontX, z - frontZ) < 105 && junctionRoads.some(e => {
+  for (let k = 1; k < e.n; k++) if (segDist(x, z, e.x[k - 1], e.z[k - 1], e.x[k], e.z[k]) < e.hw + Math.max(e.swL, e.swR) + .6) return true;
+  return false;
+});
+const siteClear = (x, z) => pip(x, z, bank.lot) || pip(x, z, bankLot) || junctionClear(x, z);
+for (let i = 0; i < original.nb; i++) {
+  const x = original.bx[i], z = original.bz[i];
+  if (Math.hypot(x - bank.x, z - bank.z) > 140) continue;
+  const s = Math.sin(original.ba[i]), c = Math.cos(original.ba[i]), w = original.bw[i] / 2, d = original.bd[i] / 2;
+  if ([[0, 0], [-w, -d], [w, -d], [w, d], [-w, d]].some(([u, v]) => siteClear(x + c * u + s * v, z - s * u + c * v))) replacedBuildings.add(i);
+}
+for (const g of original.G) if (pip(g.x, g.z, bankLot) || pip(g.x, g.z, bank.lot)) replacedShapes.add(g.i);
+const customBuilding = (p, floors) => {
+  const index = original.G.length + buildingValues.gCnt.length;
+  buildingValues.gCnt.push(p.length); buildingValues.gK.push(0x18, floors, 170, 15);
+  let ax = 0, az = 0;
+  for (const q of p) { const x = Math.round((q[0] - h.X0) * h.Q), z = Math.round((q[1] - h.Z0) * h.Q); buildingValues.gX.push(x - ax); buildingValues.gZ.push(z - az); ax = x; az = z; }
+  footprints.push(p); return index;
+};
+bank.collisionShape = customBuilding(bankRect(-bank.podiumWidth / 2, -bank.podiumDepth, bank.podiumWidth / 2, 0), bank.floors);
+const neighbor = bank.neighbor;
+neighbor.collisionShape = customBuilding(bankRect(neighbor.centerU - neighbor.width / 2, neighbor.frontV - neighbor.depth, neighbor.centerU + neighbor.width / 2, neighbor.frontV), 1);
 for (const [name, values] of Object.entries(buildingValues)) append(name, values);
 
 const LW = Math.round((X1 - h.X0) / h.LC), LH = Math.round((Z1 - h.Z0) / h.LC), land = new Raster(LW, LH);
@@ -357,7 +377,7 @@ fs.writeFileSync(path.join(OUT, 'city.bin'), output); fs.writeFileSync(path.join
 fs.writeFileSync(path.join(OUT, 'cai-rang-places.json'), JSON.stringify(spots));
 const report = { ...source, projection: { LA0, LO0, MX, MZ }, baseRevision, baseSha256: createHash('sha256').update(base).digest('hex'),
   scope: 'Former Cai Rang district: current Cai Rang and Hung Phu wards; floating market waterfront included.',
-  stats: { addedRoads, splitRoads: roads.length - baseRoadCount - addedRoads, actualBuildings: buildingSources.length, customBuildings: 1, replacedBuildings: replacedBuildings.size, replacedShapes: replacedShapes.size, addedWaterPolygons: waterPolys.length, addedCanals, pointsOfInterest: pois.length, piers: piers.length, destinations: spots.length, NX: h.NX, NZ: h.NZ },
+  stats: { addedRoads, splitRoads: roads.length - baseRoadCount - addedRoads, actualBuildings: buildingSources.length, customBuildings: 2, replacedBuildings: replacedBuildings.size, replacedShapes: replacedShapes.size, addedWaterPolygons: waterPolys.length, addedCanals, pointsOfInterest: pois.length, piers: piers.length, destinations: spots.length, NX: h.NX, NZ: h.NZ },
   accuracy: { measured: ['OSM road alignments', 'OSM riverbanks', 'OSM building footprints', 'OSM administrative boundaries', 'OSM named places'],
     inferred: ['Untagged building heights and facade appearance', 'Untagged road widths and bridge elevations', 'Existing procedural filler houses', 'Boat positions and produce', 'Representative floating market point: 10.0050, 105.7460'] },
   marketReference: 'https://xtour.travel/places/cai-rang-floating-market', focusReference, roadWayIds: [...new Set(roadSources)], buildings: buildingSources, landWayIds: [...new Set(landSources)], pois };

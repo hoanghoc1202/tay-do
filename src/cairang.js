@@ -54,8 +54,12 @@ export function caiRangAdorn(city) {
   }
   city.caiRang = { piersByTile, boatsByTile };
   if (data.bank) {
-    const bank = data.bank, xs = bank.lot.map(p => p[0]), zs = bank.lot.map(p => p[1]);
-    city.special.push({ bare: true, bb: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], fn: (x, z) => contains(x, z, bank.lot) });
+    // Use the photographed palms/planters at the bank, not generic stalls and
+    // broad-canopy street trees that conceal its entrance and curtain wall.
+    for (const p of [data.bank.lot, ...data.bank.streetFronts]) {
+      const xs = p.map(p => p[0]), zs = p.map(p => p[1]);
+      city.special.push({ bare: true, bb: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], fn: (x, z) => contains(x, z, p) });
+    }
   }
   const pier = city.places.pier, edge = city.places.pierEdge;
   const onPier = (x, z, inset = 0) => (piersByTile.get(city.tileOf(x, z)) || []).some(p => p.area ? contains(x, z, p.points)
@@ -157,7 +161,22 @@ function bankLetters(frame, y, z, width, height) {
 }
 function bankBuilding(bank, m, lod, inst, lights) {
   const [fx, fz] = bank.front, w = bank.podiumWidth, d = bank.podiumDepth, tw = bank.towerWidth, td = bank.towerDepth;
-  const frame = new Frame(m, bank.x + fx * d / 2, bank.z + fz * d / 2, fx, fz), base = 8.6, top = base + (bank.floors - bank.podiumFloors) * 3.4;
+  const frame = new Frame(m, bank.x + fx * d / 2, bank.z + fz * d / 2, fx, fz);
+  const base = bank.podiumHeight, floor = bank.floorHeight, top = base + (bank.floors - bank.podiumFloors) * floor, front = -bank.towerSetback;
+  const [u0, v0, u1, v1] = bank.siteBounds;
+  // Modest paved setbacks on both street fronts, not a large tower plaza.
+  m.g = G.SOLID; m.mat(L.CONCRETE, [181, 181, 170], F.WET);
+  frame.box(u0, u1, 0, .12, v0, v1);
+  m.mat(L.CEMENT, [205, 201, 185], F.WET);
+  frame.box(u0, -w / 2 - .4, .12, .17, -d - 1, 10);
+  frame.box(-w / 2 - .4, u1, .12, .17, 3.3, 10);
+  if (!lod) {
+    m.mat(L.CEMENT, [157, 158, 150]);
+    for (let u = u0; u < u1; u += 2) frame.top(u, u + .025, .175, 3.3, 10);
+    for (let v = 4; v < 10; v += 2) frame.top(u0, u1, .175, v, v + .025);
+    m.mat(L.WHITE, [218, 213, 185]);
+    for (let u = 22; u < 48; u += 2.5) frame.top(u, u + .08, .18, 5.5, 9.1);
+  }
   m.g = G.SOLID; m.mat(L.STONE, [216, 216, 208], F.WET);
   frame.box(-w / 2, w / 2, .16, base, -d, 0);
   m.mat(L.BANKGLASS, [90, 102, 101], F.SHINY);
@@ -165,14 +184,15 @@ function bankBuilding(bank, m, lod, inst, lights) {
   frame.left(-w / 2 - .025, .6, base - .7, -d + 1, -1);
   m.mat(L.STONE, [228, 228, 220], F.WET);
   for (let x = -w / 2; x <= w / 2; x += w / 8) frame.box(x - .32, x + .32, .16, base, -.45, .2);
+  for (let v = -d + 1; v < -1; v += 5) frame.box(-w / 2 - .2, -w / 2 + .45, .16, base, v - .3, v + .3);
   frame.box(-w / 2, w / 2, 4.25, 4.55, -.2, .15);
-  // Tower set back from the two-storey podium: gold-grey glazing with pale bands.
-  const front = -3.2;
-  m.mat(L.BANKGLASS, [196, 193, 150], F.SHINY | F.WET);
+  frame.box(-w / 2 - .15, -w / 2 + .2, 4.25, 4.55, -d, 0);
+  // The tower rises almost flush with its narrow two-storey stone base.
+  m.mat(L.BANKGLASS, [197, 190, 145], F.SHINY | F.WET);
   frame.box(-tw / 2, tw / 2, base, top, front - td, front);
-  m.mat(L.METAL, [211, 217, 216], F.SHINY);
-  for (let y = base; y <= top + .01; y += 3.4) {
-    frame.box(-tw / 2 - .15, tw / 2 + .15, y, y + .17, front - td - .15, front + .15, 'fblr');
+  m.mat(L.WHITE, [220, 222, 213], F.SHINY);
+  for (let y = base; y <= top + .01; y += floor) {
+    frame.box(-tw / 2 - .14, tw / 2 + .14, y, y + .14, front - td - .14, front + .14, 'fblr');
   }
   if (!lod) {
     m.mat(L.METAL, [184, 183, 160], F.SHINY);
@@ -184,25 +204,71 @@ function bankBuilding(bank, m, lod, inst, lights) {
       frame.box(-tw / 2 - .07, -tw / 2 + .01, base, top, z - .045, z + .045, 'fblt');
       frame.box(tw / 2 - .01, tw / 2 + .07, base, top, z - .045, z + .045, 'fbrt');
     }
+    // Narrow opening panes form the sparse dark vertical rows in the photos.
+    m.mat(L.BANKGLASS, [45, 57, 58], F.SHINY);
+    for (let i = 0; i < bank.floors - bank.podiumFloors; i++) {
+      const y = base + i * floor + 1.25;
+      for (const u of [-tw * .23, tw * .23]) frame.front(u - .32, u + .32, y, y + 1.15, front + .10);
+      for (const v of [front - td * .3, front - td * .76]) frame.left(-tw / 2 - .10, y, y + 1.15, v - .32, v + .32);
+    }
+    m.mat(L.METAL, [175, 177, 165], F.SHINY);
+    for (const u of [-tw / 2, tw / 2]) frame.box(u - .11, u + .11, base, top, front - .10, front + .13);
     m.mat(L.WHITE, [58, 80, 172], F.SIGN, 110);
     for (const x of [-tw / 2 - .18, tw / 2 + .18]) frame.box(x - .035, x + .035, base, top, front - .05, front + .08);
   }
   m.mat(L.CEMENT, [213, 216, 207]);
   frame.box(-tw / 2 - .25, tw / 2 + .25, top, top + .45, front - td - .25, front + .25);
+  m.mat(L.CEMENT, [185, 185, 171]);
+  frame.box(-5, 5, top + .45, top + 2.0, front - td + 6, front - td + 14);
+  if (!lod) {
+    m.mat(L.METAL, [141, 151, 150]);
+    for (let u = -9; u <= 9; u += 6) frame.box(u - 1.4, u + 1.4, top + .45, top + 1.25, front - td + 2, front - td + 4);
+  }
   m.mat(L.WHITE, [242, 211, 100], F.SIGN, 150);
   frame.box(-tw / 2 - .27, tw / 2 + .27, top + .26, top + .38, front - td - .27, front + .27, 'fblr');
   m.mat(L.WHITE, [237, 193, 64], F.SIGN | F.LIT, 100);
   bankLetters(frame, top + .55, front, tw * .88, 2.3);
-  bankLetters(frame, 5.65, .1, 20, 1.35);
+  const west = new Frame(m, frame.X(-tw / 2 - .05, front - td / 2), frame.Z(-tw / 2 - .05, front - td / 2), -fz, fx);
+  bankLetters(west, top + .55, 0, td * .88, 2.3);
+  bankLetters(frame, 5.65, .3, 18, 1.15);
   m.mat(L.METAL, [173, 181, 176], F.SHINY);
-  frame.box(-5.5, 5.5, 3.1, 3.35, -.1, 2.8);
+  frame.box(-6, 6, 3.5, 3.7, -.1, 3.2);
+  m.mat(L.BANKGLASS, [103, 128, 126], F.SHINY);
+  frame.top(-5.8, 5.8, 3.73, .2, 3);
+  m.mat(L.METAL, [197, 205, 200], F.SHINY);
+  for (const u of [-5.7, 5.7]) frame.box(u - .08, u + .08, .18, 3.5, 2.8, 2.96);
+  // Entry door mullions stay visible through the shaded lobby glazing.
+  for (const u of [-2.4, 0, 2.4]) frame.box(u - .045, u + .045, .2, 3.4, .04, .17);
   m.mat(L.CONCRETE, [197, 192, 177], F.WET);
-  frame.box(-6, 6, 0, .18, 0, 3.2);
+  frame.box(-6.5, 6.5, .12, .24, 0, 3.7);
+  bankNeighbor(bank.neighbor, frame, m, lod);
   if (!lod) {
-    for (const u of [-21, -14, 14, 21]) inst.push(M.PLANTER, frame.X(u, 2), .12, frame.Z(u, 2), Math.atan2(fx, fz), 1.15, 0xffffff, 17);
-    for (const u of [-18, 18]) {
-      inst.push(M.CAU, frame.X(u, 4), .12, frame.Z(u, 4), 0, .9, 0xffffff, 20);
+    for (const u of [-w * .42, -w * .28, w * .28, w * .42]) inst.push(M.PLANTER, frame.X(u, 2), .17, frame.Z(u, 2), Math.atan2(fx, fz), 1, 0xffffff, 17);
+    for (const u of [-w * .42, w * .42]) {
+      inst.push(M.CAU, frame.X(u, 6), .17, frame.Z(u, 6), 0, .75, 0xffffff, 20);
       lights.push(frame.X(u, 1.5), 4, frame.Z(u, 1.5), 1, .84, .48, 16, 1);
+    }
+    for (const v of [-9, -24]) inst.push(M.CAU, frame.X(-w / 2 - 4, v), .17, frame.Z(-w / 2 - 4, v), 0, .75, 0xffffff, 21);
+  }
+}
+
+// Photo-estimated neighbour, kept low so the Royal tower dominates the corner.
+function bankNeighbor(b, parent, m, lod) {
+  const f = new Frame(m, parent.X(b.centerU, b.frontV), parent.Z(b.centerU, b.frontV), parent.fx, parent.fz), w = b.width / 2, d = b.depth;
+  m.mat(L.CEMENT, [194, 199, 190]); f.box(-w, w, .12, b.eaves, -d, 0);
+  m.mat(L.BANKGLASS, [67, 86, 88], F.SHINY); f.front(-w + 1, w - 1, .7, 4.6, .03);
+  m.mat(L.METAL, [44, 112, 192], F.SHINY | F.WET);
+  f.q([-w - .6, b.eaves, .6], [0, b.ridge, .6], [0, b.ridge, -d - .6], [-w - .6, b.eaves, -d - .6]);
+  f.q([0, b.ridge, .6], [w + .6, b.eaves, .6], [w + .6, b.eaves, -d - .6], [0, b.ridge, -d - .6]);
+  f.q([-w, b.eaves, 0], [w, b.eaves, 0], [0, b.ridge, 0], [0, b.ridge, 0]);
+  m.mat(L.METAL, [207, 214, 205]);
+  f.box(-w - .1, w + .1, b.eaves - .15, b.eaves + .03, -.1, .2);
+  for (let u = -w; u <= w; u += b.width / 5) f.box(u - .12, u + .12, .12, b.eaves, -.18, .2);
+  if (!lod) {
+    m.mat(L.METAL, [63, 135, 203], F.SHINY);
+    for (let v = -d; v < 0; v += 1.5) {
+      f.q([-w - .6, b.eaves + .035, v], [0, b.ridge + .035, v], [0, b.ridge + .035, v - .045], [-w - .6, b.eaves + .035, v - .045]);
+      f.q([0, b.ridge + .035, v], [w + .6, b.eaves + .035, v], [w + .6, b.eaves + .035, v - .045], [0, b.ridge + .035, v - .045]);
     }
   }
 }

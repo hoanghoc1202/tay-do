@@ -488,6 +488,12 @@ export function style(city, e) {
     if (e.link || e.cls === 7 || e.cls === 8) Z = { ...Z, tr: [null, null] };
     cache.set(k, Z);
   }
+  const bank = city.h.caiRang?.bank;
+  if (bank && (n === 'Quang Trung' || n === 'Lý Thái Tổ') && e.x.some((x, i) => Math.hypot(x - bank.x, e.z[i] - bank.z) < 145)) {
+    // The supplied corner photos show an open frontage with palms, not dense
+    // broad-canopy trees or a simulated street market. Leave other blocks alone.
+    Z = { ...Z, tr: [T.CAU, T.CAU], ts: 20, tp: .45, tz: .62, med: 'palm', ml: 2, fr: 0, stl: 0, brd: 0, pot: 0, bulb: 0, pk: 0 };
+  }
   return e.Z = Z;
 }
 // which side is "first": the park or river side where there is one, else the side facing away from the river mouth
