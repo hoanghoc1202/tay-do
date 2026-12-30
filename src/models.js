@@ -88,7 +88,14 @@ export const M = {
   CABINET: 109,
   BUSSTOP: 110,
   LEAVES: 111,
-  FLAGV: 112
+  FLAGV: 112,
+  EGRET0: 113,
+  EGRET1: 114,
+  EGRET2: 115,
+  BFLY0: 116,
+  BFLY1: 117,
+  BFLY2: 118,
+  LEAF: 119
 };
 const W = [255, 255, 255],
   nrm = v => {
@@ -1106,16 +1113,13 @@ export const PROPS = {
   [M.CAT1](m, R, lod) { beast(m, 1, 1, lod); },
   [M.CAT2](m, R, lod) { beast(m, 1, -1, lod); },
   [M.FLOWERBED](m, R, lod) {
-    m.g = G.CUT;
-    m.mat(L.FLOWER, W, F.LEAF);
-    for (let i = 0; i < 2; i++) {
-      const s = .8 - i * .2, y = .2 + i * .16;
-      m.quad(-s, y, s, s, y + .05, s, s, y, -s, -s, y + .05, -s, 0, 0, 1.4, 1.4, 170 + i * 60, 170 + i * 60);
-    }
-    for (let i = 0; i < (lod ? 3 : 9); i++) {
-      const x = R.r(-.8, .8), z = R.r(-.8, .8), a = R.r(0, 3), s = R.r(.32, .5), c = Math.cos(a) * s, q = Math.sin(a) * s;
-      m.mat(L.FLOWER, R.pick([W, [255, 236, 120], [255, 170, 120], [255, 255, 255]]), F.LEAF | F.SWAY);
-      m.quad(x - c, -.04, z - q, x + c, -.04, z + q, x + c, s * 1.5, z + q, x - c, s * 1.5, z - q, 0, 0, 1, 1, 170, 255);
+    // three low clumps, each its own colour, over a skirt of leaves
+    const C = [0, .2, 0], E = [.95, .5];
+    crown(m, R, { blobs: [[0, .12, 0, .62], [.42, .1, .3, .4], [-.4, .1, -.34, .4]], C, E, ly: L.LEAF3, col: [176, 194, 146], n: lod ? 3 : 5, s: .30 }, lod);
+    const T = [W, [255, 226, 120], [255, 176, 126], [255, 255, 255], [255, 206, 214]], o = R.i(5);
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + .3, r = i & 1 ? .62 : .34, q = R.r(.28, .38);
+      crown(m, R, { blobs: [[Math.cos(a) * r, .24 + q * .35, Math.sin(a) * r, q]], C, E, ly: L.FLOWER, col: T[(o + i) % 5], n: lod ? 2 : 6, s: .27 }, lod);
     }
   }
 };
@@ -1615,6 +1619,66 @@ PROPS[M.FLAGV] = (m, R, lod) => {
       const p = S(k, .2), q = S(k + 1, .078), o = S(k + 9, .078), z = v => [v[0] + e, v[1], v[2]];
       e < 0 ? m.quad(...z(c), ...z(o), ...z(p), ...z(q)) : m.quad(...z(c), ...z(q), ...z(p), ...z(o));
     }
+};
+// a sheet seen from both sides
+const both = (m, ...P) => {
+  m.quad(...P[0], ...P[1], ...P[2], ...P[3], 0, 0, 1, 1);
+  m.quad(...P[3], ...P[2], ...P[1], ...P[0], 0, 0, 1, 1);
+};
+// egret in flight: folded neck, trailing legs, broad wings. w = wings up, level, down
+const egret = w => (m, R, lod) => {
+  const n = lod ? 5 : 8;
+  m.g = G.SOLID;
+  m.mat(L.WHITE, [248, 248, 246]);
+  m.tube([[0, 0, -.30], [0, .01, -.16], [0, .02, .02], [0, .03, .17], [0, .07, .26], [0, .085, .33]], t => [.015, .055, .075, .055, .032, .026][Math.round(t * 5)], n);
+  m.mat(L.WHITE, [226, 170, 60]);
+  m.tube([[0, .085, .34], [0, .07, .47]], t => .013 - .010 * t, 4);
+  m.mat(L.WHITE, [44, 42, 40]);
+  for (const s of [1, -1]) m.tube([[s * .02, -.01, -.26], [s * .018, -.02, -.52]], .007, 3);
+  m.mat(L.WHITE, [250, 250, 250]);
+  for (const s of [1, -1]) {
+    const a = [s * .05, .05, .13], b = [s * .05, .04, -.13], c = [s * .30, .05 + w * .17, .17], d = [s * .30, .05 + w * .16, -.13], e = [s * .56, .05 + w * .24, .08], f = [s * .54, .05 + w * .23, -.13], g = [s * .70, .05 + w * .25, -.10];
+    both(m, a, b, d, c);
+    both(m, c, d, f, e);
+    both(m, e, f, g, g);
+  }
+};
+PROPS[M.EGRET0] = egret(1);
+PROPS[M.EGRET1] = egret(.12);
+PROPS[M.EGRET2] = egret(-.85);
+const bfly = t => (m, R, lod) => {
+  m.g = G.SOLID;
+  m.mat(L.WHITE, [40, 32, 28]);
+  m.tube([[0, 0, -.018], [0, 0, .018]], .0028, 4);
+  const c = Math.cos(t), y = Math.sin(t);
+  for (const s of [1, -1]) {
+    const P = (u, z) => [s * u * c, u * y, z];
+    // rounded fore and hind wing, dark rim outside, colour inside, a pale spot
+    const wing = (O, R, lift) => {
+      for (let i = 0; i < R.length - 1; i++) {
+        const k = .74, a = R[i], b = R[i + 1], q = (p, t, h) => {
+          const v = P(O[0] + (p[0] - O[0]) * t, O[1] + (p[1] - O[1]) * t);
+          return [v[0], v[1] + h, v[2]];
+        };
+        m.mat(L.WHITE, [255, 255, 255], F.ATLAS);
+        both(m, q(a, 0, lift), q(a, k, lift), q(b, k, lift), q(b, 0, lift));
+        m.mat(L.WHITE, [46, 34, 28]);
+        both(m, q(a, k, lift), q(a, 1, lift), q(b, 1, lift), q(b, k, lift));
+      }
+    };
+    wing([.002, .006], [[.004, .012], [.020, .034], [.036, .038], [.041, .028], [.036, .012], [.026, .002], [.004, -.002]], 0);
+    wing([.002, -.002], [[.004, .000], [.024, .001], [.031, -.010], [.028, -.024], [.018, -.033], [.008, -.026], [.003, -.010]], -.0008);
+  }
+};
+PROPS[M.BFLY0] = bfly(1.25);
+PROPS[M.BFLY1] = bfly(.35);
+PROPS[M.BFLY2] = bfly(-.5);
+PROPS[M.LEAF] = m => {
+  m.g = G.SOLID;
+  m.mat(L.WHITE, [255, 255, 255], F.ATLAS);
+  const t = [0, .006, .062], b = [0, .010, -.055], l = [-.026, .016, 0], r = [.026, .016, 0], c = [0, .002, 0];
+  both(m, c, r, t, l);
+  both(m, c, l, b, r);
 };
 export function buildModels() {
   const out = [];

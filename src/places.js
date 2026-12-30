@@ -197,7 +197,7 @@ export function adorn(city) {
         for (const k of CROSS)
           if (Math.abs(s - k) < 9) r = Math.min(r, Math.max(Math.abs(s - k) - 1.7, 8 - d, d - 33));
         if (s > 105 && s < 546)
-          r = Math.min(r, Math.max(Math.abs(d - wind(s)) * .96 - 1.15, 106 - s, s - 545, (s > 262 && s < 318 ? 1 : -9)));
+          r = Math.min(r, Math.max(Math.abs(d - wind(s)) * .96 - 1.15, 106 - s, s - 545));
       }
     }
     if (x < 0 && x > -134 && z > 112 && z < 164) {

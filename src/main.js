@@ -26,6 +26,7 @@ import { Cops } from './cops.js';
 import { Phone } from './phone.js';
 import { Signals } from './signals.js';
 import { Critters } from './critters.js';
+import { Ambient } from './ambient.js';
 import { Weather } from './weather.js';
 import { Puffs } from './puffs.js';
 import { Heist } from './heist.js';
@@ -208,6 +209,7 @@ async function start() {
   G.phone = new Phone(G);
   G.sig = new Signals(city);
   G.pets = new Critters(G);
+  G.amb = new Ambient(G);
   G.fx = new Puffs(G);
   G.heist = new Heist(G);
   G.fight = new Fight(G);
@@ -463,6 +465,7 @@ async function start() {
     {
       const q = G.quest.inst.concat(G.pets.step(dt)), T = [];
       G.loose.inst(q, T);
+      G.amb.step(dt, q, T);
       if (q.length) {
         const a = W.extra, b = new Float32Array(a.length + q.length);
         b.tilt = new Float32Array(b.length / 8);
@@ -490,6 +493,7 @@ async function start() {
     G.heist.draw(A, env);
     G.fx.step(dt);
     G.fx.draw(A);
+    G.amb.draw(A);
     G.sig.draw(A, env);
     G.sound.step(dt);
     R.foot = P.mode === 'walk' && !G.free && hero.st === 'foot' ? [hero.x, hero.z] : null;
