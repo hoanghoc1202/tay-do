@@ -30,8 +30,14 @@ try {
     await p.evaluate(id => {
       const G = GAME, V = G.mall.visits, s = V.sites.find(s => s.id === id);
       G.free = false; G.busy = false; G.ui.close?.(); V.wait = 0;
-      G.hero.place(...s.P(0, 1.7), Math.atan2(-s.fx, -s.fz), .2); V.detect(.01);
+      G.hero.place(...s.P(0, 6), Math.atan2(-s.fx, -s.fz), .2);
     }, id);
+    await new Promise(r => setTimeout(r, 1200));
+    await p.keyboard.down('KeyW'); await new Promise(r => setTimeout(r, 4000)); await p.keyboard.up('KeyW');
+    if (!await p.evaluate(() => GAME.mall.visits.on || GAME.busy)) {
+      console.log(await p.evaluate(id => { const G = GAME, h = G.hero, V = G.mall.visits, s = V.sites.find(s => s.id === id); return { id, position: s.uv(h.x, h.z), y: h.y, mode: G.P.mode, ui: G.ui.open, intro: G.intro, hit: G.W.hit(h.x, h.z, .3, h.y), prop: G.W.prop(h.x, h.z, .3), wait: V.wait }; }, id));
+      await p.screenshot({ path: `build/shots/loi-cua-${id}.jpg` });
+    }
     await p.waitForFunction(id => GAME.mall.visits.on && GAME.mall.visits.site.id === id, { timeout: 10000 }, id);
     console.log(await p.evaluate(() => {
       const G = GAME, V = G.mall.visits, s = V.site, h = G.hero, check = (ok, why) => { if (!ok) throw Error(s.id + ': ' + why); };

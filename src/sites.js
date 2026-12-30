@@ -245,7 +245,12 @@ function plant(city) {
       put(parkCar(hash(i, r, 9)), x, z, .28 + (r & 1 ? 0 : 3.14) + 1.57 * 0, 1, COL[(i * 3 + r) % 7], .05);
     }
   for (let r = 0; r < 4; r++) lamp(-272 + r * 6, 2071 + r * 19);
-  for (let r = 0; r < 5; r++) put(M.ROYAL, -304 + r * 3.4, 2064 + r * 18, r, 1);
+  for (let r = 0; r < 5; r++) {
+    // The fourth palm stood on the GO entrance axis. Keep its trunk clear of
+    // the walking route into the newly accessible supermarket.
+    const side = r === 3 ? 8 : 0;
+    put(M.ROYAL, -304 + r * 3.4 - .296 * side, 2064 + r * 18 - .955 * side, r, 1);
+  }
   for (let i = 0; i < 6; i++)
     put(M.CAR, 262 + i * 5.6, -957.6 + Math.abs(i - 2) * -1.6, .55, 1, COL[i], .05);
   for (let i = 0; i < 5; i++) put(M.ROYAL, 251 + i * 9.5, -945 - (i > 2 ? (i - 2) * 6 : 0), i, .9);
