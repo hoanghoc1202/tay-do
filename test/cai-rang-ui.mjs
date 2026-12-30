@@ -22,20 +22,23 @@ try {
   });
   assert.ok(await page.evaluate(() => GAME.hero.z > 8000), 'Southern destination was not reached through the UI');
   fs.mkdirSync('build/shots', { recursive: true });
-  for (const [id, x, y, z, targetX, targetZ, hour = 8] of [
-    ['hung-phu-nam-a-bank', -690, 28, 1740, -623, 1644],
-    ['hung-phu-nam-a-night', -690, 28, 1740, -623, 1644, 19.4],
+  for (const [id, x, y, z, targetX, targetZ, hour = 8, targetY = 12] of [
+    ['hung-phu-nam-a-bank', -671, 2.3, 1740, -635, 1658, 8, 23],
+    ['hung-phu-nam-a-ly-thai-to', -580, 2.3, 1704, -633, 1660, 8, 23],
+    ['hung-phu-nam-a-aerial', -732, 85, 1756, -621, 1648, 8, 15],
+    ['hung-phu-nam-a-night', -671, 9, 1740, -635, 1658, 19.4, 23],
     ['hung-phu-streets', -260, 38, 1770, -250, 1590],
     ['cai-rang-market', -4435, 45, 3315, -4604, 3151],
     ['cai-rang-ba-lang', -5010, 48, 6685, -5120, 6575],
     ['cai-rang-south', -2780, 48, 8430, -2890, 8330],
     ['cai-rang-port', 5070, 80, 5920, 5240, 5750]
   ].filter(shot => !process.argv[2] || shot[0].includes(process.argv[2]))) {
-    await page.evaluate(({ x, y, z, targetX, targetZ, hour }) => {
+    await page.evaluate(({ x, y, z, targetX, targetZ, hour, targetY }) => {
+      if (y < 3 && GAME.W.hit(x, z, .2, y)) throw Error('Street review camera is inside an obstruction');
       GAME.free = true; GAME.ui.panel(null); GAME.flow = false; GAME.V.hour = hour;
-      GAME.P.fly(x, y, z, Math.atan2(targetX - x, targetZ - z), -Math.atan2(y - 12, Math.hypot(targetX - x, targetZ - z)));
+      GAME.P.fly(x, y, z, Math.atan2(targetX - x, targetZ - z), -Math.atan2(y - targetY, Math.hypot(targetX - x, targetZ - z)));
       GAME.W.t0 = 0;
-    }, { x, y, z, targetX, targetZ, hour });
+    }, { x, y, z, targetX, targetZ, hour, targetY });
     await page.waitForFunction(() => {
       const t = GAME.city.tileOf(GAME.V.pos[0], GAME.V.pos[2]);
       return GAME.W.T.get(t)?.[0] && GAME.W.left < 8;

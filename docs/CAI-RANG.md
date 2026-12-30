@@ -15,7 +15,13 @@ Nguồn tọa độ là dữ liệu cộng đồng OSM, không phải hồ sơ �
 
 ## Nam Á Bank và mức độ mô phỏng
 
-Nam A Bank Cần Thơ được dựng riêng tại tòa Royal, lô 3A đường Lý Thái Tổ, KDC Hưng Phú 1. Điểm tham chiếu được đối chiếu ở `10.0183453, 105.7822219`. Tòa nhà có 12 tầng nổi theo thông tin công bố; mô hình có khối đế hai tầng, tháp kính ánh vàng, nẹp ngang sáng, biển chữ, mái vào và cây cảnh phía trước.
+Nam A Bank Cần Thơ được dựng riêng tại tòa Royal, lô 3A đường Lý Thái Tổ, KDC Hưng Phú 1, góc ngã ba với Quang Trung. Điểm tham chiếu được đối chiếu ở `10.0183453, 105.7822219`; lối vào mô hình bám điểm này thay vì tâm khu quán cũ. Có 12 tầng nổi, khối đế hai tầng, tháp kính ánh vàng thon cao, nẹp ngang sáng, các ô cửa mở nhỏ, chữ vàng trên hai mặt mái, mái kính lối vào và cây cảnh. Chiều cao mô hình khoảng 49,65 m tính đến biển chữ là ước lượng, không phải chiều cao đã được đo ngoài đời.
+
+Hai ảnh mặt đường/trên cao do người dùng cung cấp được dùng để đối chiếu tỷ lệ, hướng mặt tiền, sân trước và nhà thấp mái xanh bên cạnh về phía đông. Mô hình có vỉa hè lát ô trên hai mặt đường, sân vào, vạch đỗ xe và khối nhà mái xanh có va chạm riêng. Dọn các nhà mô phỏng cũ lấn sân, vỉa hè và lòng đường gần ngã ba; giữ nguyên tuyến đường và mã nhà cũ. Các đoạn Quang Trung / Lý Thái Tổ sát ngân hàng dùng cây họ cau thưa, dải phân cách có cau và đèn đôi, giảm quầy hàng giả lập để mặt tiền thông thoáng theo ảnh. Vị trí và loài cây cụ thể vẫn là ước lượng. Các dãy nhà ngoài phạm vi này vẫn phụ thuộc dữ liệu OSM và mô phỏng của bản đồ nền.
+
+Thông tin thiết kế Sagen năm 2020 ghi khu đất 2.060 m², 1 tầng hầm + 12 tầng nổi, tổng sàn 12.483 m². Game dựng 12 tầng nổi; chưa có không gian tầng hầm hoặc nội thất ngân hàng. Ảnh phối cảnh có thể khác công trình đã hoàn thiện nên hai ảnh thực tế được ưu tiên về ngoại thất.
+
+Khoảng mặt đường giữa ngã ba được mở thông theo ảnh; bỏ đảo cỏ nhỏ do bộ ghép bốn tim làn xe tạo ra. Phạm vi xử lý mặt đường được ước lượng tại chỗ, không thay đổi tim tuyến hoặc kết nối định tuyến OSM.
 
 OSM way `542576784` ở khu đất này vẫn ghi một quán cũ. Bản dựng bỏ khối nhà cũ tại khu đất, thay bằng mô hình riêng có va chạm. Tọa độ `10.024723, 105.77443` trong dịch vụ định vị công khai của ngân hàng trỏ về khu địa chỉ cũ ở Ninh Kiều nên không được dùng.
 
@@ -29,6 +35,7 @@ Ghe hàng, vị trí neo, trái cây và cây bẹo ở chợ nổi là cảnh s
 - [Thông tin sắp xếp đơn vị hành chính Cần Thơ](https://xaydungchinhsach.chinhphu.vn/sap-xep-dvhc-danh-sach-103-xa-phuong-cua-thanh-pho-can-tho-moi-119250622174653206.htm).
 - [Nam A Bank thông báo chuyển đến tòa Royal](https://www.namabank.com.vn/bo-cao-thay-doi-dia-diem-chi-nhanh-can-tho).
 - [Báo Cần Thơ: khai trương tòa nhà, quy mô 12 tầng nổi](https://baocantho.com.vn/khai-truong-tru-so-moi-nam-a-bank-can-tho-a150928.html).
+- [Sagen: thông tin thiết kế và phối cảnh từ hai mặt đường](https://www.sagen.com.vn/tin-tuc/tin-tuc-su-kien/09092020--hoan-cau-group-va-sagen-ky-ket-hop-dong-tu-van-thiet-ke-du-an-toa-nha-nam-a-bank-can-tho?pagenumber=10).
 - [Vị trí tòa nhà đang hoạt động](https://www.google.com/maps/search/?api=1&query=10.0183453,105.7822219&query_place_id=ChIJxzKnVrRjoDERW_fEWgdxr_4).
 - [Điểm đại diện chợ nổi](https://xtour.travel/places/cai-rang-floating-market).
 

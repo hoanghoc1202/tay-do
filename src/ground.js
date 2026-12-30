@@ -197,6 +197,18 @@ export function fields(city, t, N, st) {
         break;
       }
   }
+  // Four separately mapped carriageways otherwise leave a small false grass
+  // island at the middle of this photographed, open T-junction.
+  const opening = city.h.caiRang?.bank?.junctionOpening;
+  if (opening) {
+    const [x, z] = opening.at, r = opening.radius;
+    const a = Math.max(0, Math.ceil((x - r - x0) / st)), b = Math.min(N - 1, Math.floor((x + r - x0) / st));
+    const c = Math.max(0, Math.ceil((z - r - z0) / st)), d = Math.min(N - 1, Math.floor((z + r - z0) / st));
+    for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) {
+      const n = j * N + i;
+      Ra[n] = Math.min(Ra[n], Math.hypot(x0 + i * st - x, z0 + j * st - z) - r);
+    }
+  }
   const S = new Float32Array(NN);
   for (let n = 0; n < NN; n++) {
     const r = Math.min(Ra[n], Rc[n], Rp[n]);

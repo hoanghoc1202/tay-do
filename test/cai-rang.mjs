@@ -8,12 +8,14 @@ import { adorn } from '../src/places.js';
 import { World } from '../src/world.js';
 import { houseAt, tile } from '../src/tilegen.js';
 import { nearRoad, route } from '../src/route.js';
+import { fields, at } from '../src/ground.js';
 import { Life } from '../src/life.js';
 import { caiRangDistrict, caiRangWater } from '../src/cairang.js';
 
 const decode = b => new City(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
 const bytes = fs.readFileSync('data/city.bin'), city = decode(bytes);
 const report = JSON.parse(fs.readFileSync('data/cai-rang-sources.json'));
+assert.deepEqual(report.focusReference, JSON.parse(fs.readFileSync('data/hung-phu-reference.json')), 'Generated provenance differs from the reference configuration');
 const before = decode(execFileSync('git', ['show', report.baseRevision + ':data/city.bin'], { maxBuffer: 64 * 1024 * 1024 }));
 assert.deepEqual(zlib.gunzipSync(fs.readFileSync('data/city.gz')), bytes);
 assert.equal(city.nb, before.nb, 'Original building IDs must not change');
@@ -63,8 +65,22 @@ const bank = city.h.caiRang.bank;
 assert.equal(bank.floors, 12);
 assert.equal(city.skipG.has(bank.collisionShape), false);
 assert.equal(houseAt(city, bank.x, bank.z, .3), -2, 'Custom bank has no collision footprint');
+const [fx, fz] = bank.front, frontX = bank.x + fx * bank.podiumDepth / 2, frontZ = bank.z + fz * bank.podiumDepth / 2;
+const local = (u, v) => [frontX + fz * u + fx * v, frontZ - fx * u + fz * v];
+assert.ok(Math.hypot(frontX - bank.point[0], frontZ - bank.point[1]) < 5, 'Entrance is no longer anchored to the business location');
+// A player can walk along both photographed street fronts without hitting the
+// obsolete procedural shop houses. Sample the actual playable collision map.
+for (let u = -23; u <= 49; u += 1) assert.equal(houseAt(city, ...local(u, 6), .3), -1, 'Blocked Ly Thai To forecourt at ' + u);
+for (let v = -30; v <= 6; v += 1) assert.equal(houseAt(city, ...local(-22, v), .3), -1, 'Blocked Quang Trung frontage at ' + v);
+assert.equal(houseAt(city, ...local(bank.neighbor.centerU, bank.neighbor.frontV - bank.neighbor.depth / 2), .3), -2, 'Blue-roof neighbour has no collision');
+const bankRoad = nearRoad(city, ...local(0, 31)).e;
+assert.equal(city.h.names[bankRoad.name], 'Lý Thái Tổ');
+assert.equal(houseAt(city, ...local(0, 31), .3), -1, 'Procedural house blocks the junction');
+const junction = bank.junctionOpening.at, roadField = fields(city, city.tileOf(...junction), 129, 1);
+for (const [dx, dz] of [[0, 0], [-3, 0], [3, 0], [0, -3], [0, 3]])
+  assert.ok(at(roadField, roadField.Ra, junction[0] + dx, junction[1] + dz) < 0, 'False island remains in the open junction');
 const bankTile = tile(city, city.tileOf(bank.x, bank.z), 0);
-assert.ok(bankTile.m.y1 > 44, 'Bank tower or roof lettering is missing');
+assert.ok(bankTile.m.y1 > 49, 'Bank tower or roof lettering is missing');
 const landIndex = (Math.floor((bank.z - city.Z0) / city.h.LC) * city.h.LW) + Math.floor((bank.x - city.X0) / city.h.LC);
 assert.ok(city.landKnown[landIndex], 'Known urban land cover was lost');
 console.log(`Cái Răng: địa giới đầy đủ, giữ ID cũ, đường nối Ninh Kiều, ${spots.length} điểm đến an toàn, ghe trong sông và tháp Nam Á Bank đều ổn.`);
