@@ -1459,7 +1459,7 @@ export class Quest {
         if (c)
           t = 'E|' + (this.cur?.s?.back === c || !this.cur && this.open(c) ? 'Gặp ' : 'Nói chuyện với ') + CAST[c].name;
         else if (r && (h.st === 'foot' || r.K.type === 'boat'))
-          t = 'F|' + (G.heist.locked(r) ? 'Bẻ khóa ' : r.ai ? 'Cướp ' : r.K.type === 'boat' ? 'Xuống ' : 'Lên ') + r.K.name.toLowerCase();
+          t = 'F|' + (G.heist.locked(r) ? 'Bẻ khóa ' : r.ai ? 'Cướp ' : r.K.type === 'boat' ? 'Xuống ' : 'Lên ') + (/^(Xe|Ca|Vỏ|Xuồng|Siêu)/.test(r.K.name) ? r.K.name[0].toLowerCase() + r.K.name.slice(1) : r.K.name);
         else if (h.st === 'foot') {
           const m = G.town.near(h.x, h.z, 2.1, h, o => o.st !== 'flee' && o.st !== 'fight');
           if (this.rod) t = 'E|' + (this.rod.on ? 'Giật cần lẹ!' : 'Thu cần');

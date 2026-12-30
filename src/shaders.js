@@ -156,6 +156,8 @@ void main(){
  if((fl&16u)!=0u)alb*=vT;
  bool gnd=(fl&1u)!=0u;if(gnd||N.y>.9){vec4 n=texture(uNoi,W.xz*.017);alb*=.86+.28*n.r;if(gnd&&vD.x!=${L.ASPHALT}u&&gls<.5&&(fl&4u)==0u){float k=texture(uNoi,W.xz*.047).g*.6+texture(uNoi,W.xz*.21).r*.4;alb*=mix(vec3(.93),vec3(.60,.575,.53),smoothstep(.44,.72,k)*.8);}}
 #ifdef HQ
+ if((vD.x==${L.HEDGE}u||vD.x==${L.HEDGER}u)&&D<70.){vec3 ng=normalize(vN);bool tp=abs(ng.y)>.7;vec3 Tw=tp?vec3(1.,0.,0.):normalize(vec3(ng.z,0.,-ng.x)),Bw=tp?vec3(0.,0.,1.):vec3(0.,1.,0.);vec2 q=vec2(dot(W,Tw),dot(W,Bw))*.92,vt=vec2(dot(V,Tw),dot(V,Bw))/max(dot(V,ng),.25);float fa=smoothstep(70.,30.,D);vec3 k3=vec3(.3,.6,.1);
+  vec3 a0=texture(uTex,vec3(q,float(vD.x))).rgb,a1=texture(uTex,vec3(q*1.13+.37-vt*.045,float(vD.x))).rgb,a2=texture(uTex,vec3(q*.94+.71-vt*.10,float(vD.x))).rgb;float th=.060,g0=smoothstep(th*.8,th*1.5,dot(a0,k3)),g1=smoothstep(th*.7,th*1.4,dot(a1,k3));vec3 h=mix(mix(a2*.16,a1*.48,g1),a0*1.18,g0);h*=vC.rgb*(.72+.56*texture(uNoi,W.xz*.23+W.y*.1).r);vec3 yg=h*vec3(1.35,1.12,.5);h=mix(h,yg,g0*smoothstep(.5,.75,texture(uNoi,q*1.7).b)*.6);alb=mix(alb,h,fa);}
  // asphalt: sun-bleached and patched, hair cracks filled with dirt, oil drips, grit that shows up close
  if(gnd&&vD.x==${L.ASPHALT}u&&D<140.){float fa=smoothstep(140.,50.,D);vec4 a0=texture(uNoi,W.xz*.0137),a1=texture(uNoi,W.xz*.061+.3),a2=texture(uNoi,W.xz*.43);alb*=mix(1.,.84+.34*smoothstep(.3,.7,a0.g*.6+a1.b*.4),fa);
   vec2 cw=W.xz+(a2.rg-.5)*.9+(a1.rg-.5)*3.;float r1=abs(texture(uNoi,cw*.031).r-.5),fw=max(fwidth(W.x),fwidth(W.z));float ck=(1.-smoothstep(.0012,.0034+fw*.02,r1))*smoothstep(.52,.62,a0.b)*smoothstep(40.,14.,D);alb=mix(alb,vec3(.028,.026,.024),ck*.75);
@@ -195,7 +197,7 @@ void main(){
    N=normalize(N+(Tw*(d.r*2.-1.)+Bw*(d.g*2.-1.))*k*fa*.9);
    alb*=mix(1.,d.a*2.,min(k*1.25,1.)*fa);ro=clamp(ro+(d.b-.5)*.42*fa,.10,1.);
    if(m1.g>.5){float w=texture(uNoi,vec2(dot(W,vec3(ng.z,0.,-ng.x))*.11,W.y*.07)).g,h=fract(float(vD.w)*.618+.13);float g=dot(alb,vec3(.3,.55,.15));alb=mix(alb,vec3(g*1.04+.012),.10+.22*h*w);alb*=.74+.26*smoothstep(.2,.7,w);ro+=.16*w;}
-   else if(up){float g1=texture(uNoi,W.xz*.043).g,g2=texture(uNoi,W.xz*.19+.3).r;float st=smoothstep(.42,.78,g1*.6+g2*.4);float g=dot(alb,vec3(.3,.55,.15));alb=mix(alb,vec3(g)*vec3(1.02,1.,.96),.18+.25*st);alb*=mix(1.07,.70,st);ro=clamp(ro+.12*st-.05,.1,1.);}
+   else if(up){float g1=texture(uNoi,W.xz*.043).g,g2=texture(uNoi,W.xz*.19+.3).r;float st=smoothstep(.42,.78,g1*.6+g2*.4);float g=dot(alb,vec3(.3,.55,.15));alb=mix(alb,vec3(g)*vec3(1.02,1.,.96),.18+.25*st);alb*=mix(1.07,.70,st);if(D<70.&&vD.x!=${L.ASPHALT}u&&vD.x!=${L.WHITE}u){float mq=smoothstep(.60,.80,texture(uNoi,W.xz*.57+.2).g*.6+g1*.5);alb=mix(alb,alb*vec3(.66,.80,.42),mq*.55*smoothstep(70.,30.,D));}ro=clamp(ro+.12*st-.05,.1,1.);}
    #if !defined(INSTF)&&!defined(PARTS)&&!defined(CUT)
    if(gnd&&vD.x==${L.WHITE}u&&min(vC.r,vC.b)>.45){float w1=texture(uNoi,W.xz*.37).r*.5+texture(uNoi,W.xz*.071+.2).g*.5,w2=texture(uNoi,W.xz*2.9).b;float w=smoothstep(.50,.66,w1*.72+w2*.36);alb=mix(alb*vec3(.80,.79,.755),vec3(.085,.083,.082),w*.78);ro=.75;}
    if(!up&&(fl&134u)==0u&&(vD.x==${L.PARTY}u||vD.x==${L.CEMENT}u||vD.x==${L.PEEL}u||vD.x==${L.PLASTER}u)){
@@ -204,7 +206,13 @@ void main(){
     vec2 ed=min(fc,1.-fc)/max(fwidth(cl),1e-4);float in1=step(.62,hc)*smoothstep(0.,1.5,min(ed.x,ed.y));alb*=1.+in1*(fract(hc*37.)-.55)*.34*a0;
     float fy=fract((W.y-.35)/3.35)*3.35,sl=smoothstep(.30,.26,fy)*smoothstep(-.02,.02,fy);alb*=1.-.13*a0*sl;alb*=1.-.30*a0*smoothstep(.035,.0,abs(fy-.30));
     vec4 m2=texture(uNoi,vec2(s0*.043,W.y*.047)+float(vD.w)*.17),m3=texture(uNoi,vec2(s0,W.y)*.31);float st0=texture(uNoi,vec2(s0*.33,W.y*.012+float(vD.w)*.31)).g,st1=texture(uNoi,vec2(s0*.045,W.y*.030+float(vD.w)*.53)).r;alb*=mix(vec3(1.),vec3(.52,.50,.455),a0*clamp(smoothstep(.50,.78,st0)*.55+smoothstep(.45,.85,st1)*.6,0.,1.));alb*=1.+.10*a0*(m2.r-.5);float hole=m2.g*.80+m3.r*.20;float bw=smoothstep(.69,.705,hole)*step(.5,a0)*smoothstep(8.5,6.,W.y);if(bw>.01){vec3 bk=texture(uTex,vec3(s0*.5,W.y*.5,${L.BRICK}.)).rgb;bk=mix(vec3(dot(bk,vec3(.33))),bk,.6)*vec3(.80,.56,.45);alb=mix(alb,bk,bw);ro=mix(ro,.9,bw);}
-    alb*=1.-.35*a0*smoothstep(.67,.69,hole)*(1.-smoothstep(.695,.71,hole))*smoothstep(8.5,6.,W.y);}
+    alb*=1.-.35*a0*smoothstep(.67,.69,hole)*(1.-smoothstep(.695,.71,hole))*smoothstep(8.5,6.,W.y);
+#ifdef HQ
+    if(vD.x!=${L.PLASTER}u&&D<120.){float hv=fract(float(vD.w)*.7548+.11),mo=smoothstep(.45,.75,m3.g+.45*smoothstep(1.1,.1,W.y)-.12);alb=mix(alb,alb*vec3(.62,.82,.36),mo*.75*smoothstep(2.6,.3,W.y));
+     if(hv>.40){float c0=texture(uNoi,vec2(s0*.031+hv*7.,.37)).r,c1=texture(uNoi,vec2(s0*.13+hv*3.,W.y*.09)).g,tp=(c0-.36)*30.+(c1-.5)*5.;vec2 q=vec2(s0,W.y)*.86;vec4 e4=texture(uNoi,vec2(s0,W.y)*.52);float cv=clamp((tp-W.y)*.55+(e4.r-.5)*3.2,0.,1.);
+      if(cv>.01){vec3 vt=V/max(dot(V,normalize(vN)),.3);vec2 v2=vec2(dot(vt,Tw),vt.y);vec3 a0c=texture(uTex,vec3(q,${L.HEDGE}.)).rgb,a1c=texture(uTex,vec3(q*1.17+.4-v2*.05,${L.HEDGE}.)).rgb;float g0=smoothstep(.05,.09,dot(a0c,vec3(.3,.6,.1))),g1=smoothstep(.04,.08,dot(a1c,vec3(.3,.6,.1)));vec3 iv=mix(a1c*.34*g1+vec3(.004,.008,.002),a0c*1.15,g0)*vec3(.95,1.,.75)*(.75+.5*e4.b);float cov=smoothstep(.25,.6,cv+(max(g0*.8,g1*.5)-.5)*.75);alb=mix(alb,iv,cov);ro=mix(ro,.62,cov);N=normalize(N+(Tw*(e4.g-.5)+vec3(0.,1.,0.)*(.35+(e4.a-.5)))*.8*cov);}}}
+#endif
+    }
    #endif
    else {float dirt=(1.-smoothstep(.45,.95,vC.a))*(.45+.55*texture(uNoi,vec2(q.x*.23,W.y*.31)).r);alb*=mix(vec3(1.),vec3(.62,.575,.50),dirt*.75);ro=min(1.,ro+dirt*.3);}
   }}
