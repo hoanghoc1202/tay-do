@@ -166,7 +166,7 @@ export class Rooms {
         const w = this.who[r.id];
         if (w) T.say(w, pick(r.hi), 3);
         else if (r.id === 'nha')
-          G.ui.toast(Q.s.home ? pick(r.hi) : 'Nhà của Học đó. Lại gần giường, tủ đồ, tủ lạnh, ti vi rồi bấm E', Q.s.home ? 1800 : 5200);
+          G.ui.toast(Q.s.home ? pick(r.hi) : `Nhà của ${Q.name} đó. Lại gần giường, tủ đồ, tủ lạnh, ti vi rồi bấm E`, Q.s.home ? 1800 : 5200);
         if (r.id === 'nha') Q.s.home = 1;
       }
     }

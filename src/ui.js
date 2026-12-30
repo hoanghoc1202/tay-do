@@ -3,6 +3,7 @@ import { MapView } from './mapview.js';
 import { SPOTS } from './spots.js';
 import { clamp } from './util.js';
 import { gpu } from './render.js';
+import { cleanName, validName, NAME_LIMIT } from './profile.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 export const touchy = matchMedia('(pointer:coarse)').matches;
 const store = {
@@ -38,6 +39,14 @@ export class UI {
       ul.append(b);
     }
     $$('[data-act]').forEach(b => b.onclick = () => this.act(b.dataset.act));
+    $('#start-form').onsubmit = e => {
+      e.preventDefault();
+      this.start();
+    };
+    $('#player-name').oninput = () => {
+      $('#player-name').removeAttribute('aria-invalid');
+      $('#name-error').textContent = '';
+    };
     $$('[data-w]').forEach(b => b.onclick = () => {
       G.sky.set(b.dataset.w);
       this.sync();
@@ -83,8 +92,8 @@ export class UI {
     } else if (a === 'shop') {
       G.quest.view = null;
       this.panel(this.open === 'shop' ? null : 'shop');
-    } else if (a === 'start') G.start();
-    else if (a === 'fresh') G.start(true);
+    } else if (a === 'start') this.start();
+    else if (a === 'fresh') this.start(true);
     else if (a === 'full') {
       const d = document;
       (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.())?.catch?.(() => 0);
@@ -139,12 +148,30 @@ export class UI {
     this.extra();
     $('#go-in').textContent = had ? 'Chơi tiếp' : 'Vào bến Ninh Kiều';
     $('#go-new').hidden = !had;
+    const name = this.G.quest.s.playerName;
+    $('#name-entry').hidden = !!name;
+    $('#player-name').disabled = !!name;
+    $('#intro-story').textContent = name
+      ? `${name} về lại bến Ninh Kiều. Đi bộ, chạy xe, lái ghe, kiếm tiền và lần theo bảy bông sen đèn giấu khắp phố.`
+      : 'Về lại bến Ninh Kiều. Đi bộ, chạy xe, lái ghe, kiếm tiền và lần theo bảy bông sen đèn giấu khắp phố.';
     for (const k of ['music', 'sfx']) {
       const e = $('#v-' + k);
       e.value = this.G.sound.vol[k];
       e.oninput = () => this.G.sound.volume(k, +e.value);
       e.onchange = () => e.blur();
     }
+  }
+  start(fresh = false) {
+    const input = $('#player-name'), name = input.disabled ? this.G.quest.s.playerName : cleanName(input.value);
+    if (!validName(name)) {
+      $('#name-error').textContent = name ? `Tên tối đa ${NAME_LIMIT} ký tự.` : 'Bạn nhập tên nhân vật trước khi vào game nhé.';
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+      return;
+    }
+    input.value = name;
+    input.blur();
+    this.G.start(fresh, name);
   }
   hide(v) {
     document.body.classList.toggle('bare', v);

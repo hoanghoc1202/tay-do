@@ -181,18 +181,19 @@ async function start() {
     store.set(qk, n);
     W.t0 = 0;
   };
-  G.start = fresh => {
+  G.start = (fresh, name) => {
     document.body.classList.remove('intro');
     G.intro = false;
     G.sound.open();
-    const s = G.quest.s;
+    if (name) G.quest.s.playerName = name;
     if (fresh) G.quest.reset();
+    const s = G.quest.s;
     if (!fresh && G.quest.had && s.pos) {
       P.put(s.pos[0], s.pos[1], s.pos[2], -.05, s.pos[3]);
       V.hour = s.hour ?? 16.9;
       W.t0 = 0;
       ui.sync();
-      ui.toast('Chào mừng Học quay lại. Bấm O để coi nhiệm vụ', 4200);
+      ui.toast(`Chào mừng ${G.quest.name} quay lại. Bấm O để coi nhiệm vụ`, 4200);
     } else {
       G.go(SPOTS[0]);
       V.hour = 16.4;
@@ -201,6 +202,8 @@ async function start() {
         if (!G.quest.cur && !G.quest.dl) ui.toast('Linh đang đợi ngoài bến. Đi theo dấu vàng rồi bấm E', 5200);
       });
     }
+    G.quest.save();
+    G.quest.had = true;
   };
   const ui = G.ui = new UI(G);
   G.sound = new Sound(G);
@@ -231,7 +234,10 @@ async function start() {
     const c = e.code;
     if (e.target.tagName === 'INPUT' && c.startsWith('Arrow')) return;
     if (G.intro) {
-      if (c === 'Enter' && e.target.tagName !== 'BUTTON') G.start();
+      if (c === 'Enter' && !e.isComposing && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') {
+        e.preventDefault();
+        ui.start();
+      }
       return;
     }
     if (G.phone.cam) {

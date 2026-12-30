@@ -69,7 +69,7 @@ export class Phone {
     B.textContent = '';
     B.scrollTop = 0;
     $('#ph-back').textContent = at === 'home' ? 'Cất máy' : 'Quay lại';
-    $('#ph-t').textContent = at === 'home' ? 'Điện thoại của Học' : APPS.find(a => a[0] === at)?.[1] || 'Hình đã chụp';
+    $('#ph-t').textContent = at === 'home' ? 'Điện thoại của ' + Q.name : APPS.find(a => a[0] === at)?.[1] || 'Hình đã chụp';
     B.className = at === 'home' ? 'home' : at === 'album' ? 'album' : '';
     if (at === 'home') {
       for (const [id, n, c] of APPS) {
@@ -197,6 +197,7 @@ export class Phone {
   }
   say(k, t) {
     const G = this.G;
+    t = G.quest.text(t);
     G.ui.panel(null);
     const n = { L: 'Linh', T: 'Dì Tư', B: 'Chú Bảy', K: 'Khang Đen' }[k];
     G.sound?.speak(t);
