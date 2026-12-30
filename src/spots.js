@@ -1,5 +1,6 @@
 // Places you can jump to. at = [x, z, look-at x, look-at z, pitch°] on foot, or fly = [x, y, z, yaw°, pitch°].
 import { ROOMS } from './rooms.js';
+import CAI_RANG_SPOTS from '../data/cai-rang-places.json' with { type: 'json' };
 export const SPOTS = [
   ...[3, 0, 1, 2].map(i => ROOMS[i]).map(r => ({ id: r.id, name: r.name, sub: r.sub, at: [...r.P(0, 2.4), ...r.P(0, -4), 1], m: r.P(0, -1), room: 1 })),
   {
@@ -115,5 +116,6 @@ export const SPOTS = [
     m: [-826, -182]
   },
   { id: 'di', name: 'Ngồi tàu dạo sông', sub: 'Một vòng sông Cần Thơ', ride: true, m: [118, 30] },
-  { id: 'tren', name: 'Ngắm từ trên cao', sub: 'Bay phía trên bến sông', fly: [205, 78, 62, -118, -19], m: [205, 62] }
+  { id: 'tren', name: 'Ngắm từ trên cao', sub: 'Bay phía trên bến sông', fly: [205, 78, 62, -118, -19], m: [205, 62] },
+  ...CAI_RANG_SPOTS
 ];

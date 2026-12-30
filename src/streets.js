@@ -16,6 +16,16 @@ const COL = {
   pink: [[238, 204, 196], [234, 178, 152], [250, 236, 206], [246, 244, 238]]
 };
 export const STREETS = {
+  'Lý Thái Tổ': { tr: [D, S], ts: 13, tp: .65, tz: .8, pv: 'grey', med: 'round', ml: 2, ed: 1, wr: 0, hs: { st: [0, 1, 4], fl: [3, 4], aw: .35, pal: COL.pale, sg: [2, 5, 11, 26] } },
+  'Trần Văn Trà': { tr: [B, S], ts: 12, tp: .6, tz: .72, pv: 'beige', med: 'kerb', ml: 1, ed: 0, wr: 1, hs: { st: [0, 1], fl: [2, 4], aw: .45, pal: COL.sea, sg: [0, 8, 17, 25] } },
+  'Nguyễn Ngọc Bích': { tr: [S, B], ts: 13, tp: .6, tz: .7, pv: 'grey', med: 'kerb', ml: 1, ed: 0, wr: 1, hs: { st: [0, 1, 2], fl: [2, 4], aw: .4, pal: COL.pale, sg: [2, 5, 11, 18] } },
+  'Hoàng Thế Thiện': { tr: [D, B], ts: 12, tp: .65, tz: .7, pv: 'cement', med: 'kerb', ml: 1, ed: 0, wr: 1, hs: { st: [0, 1], fl: [2, 4], aw: .5, sg: [0, 1, 8, 25] } },
+  // Regional appearance is inferred; alignment and tagged dimensions come from OSM.
+  'Võ Nguyên Giáp': { tr: [S, S], ts: 16, tp: .7, tz: .8, pv: 'grey', med: 'palm', ml: 2, ed: 1, wr: 0, hs: { st: [0, 4], fl: [2, 5], aw: .25, sg: [2, 5, 26, 43] } },
+  'Đường Nam Sông Hậu': { tr: [D, B], ts: 18, tp: .45, tz: .7, pv: 'cement', med: 'low', ml: 2, ed: 1, wr: 1, hs: { st: [0, 1], fl: [1, 3], aw: .45, sg: [18, 28, 40, 5] } },
+  'Võ Tánh': { tr: [B, null], ts: 14, tp: .45, pv: 'cement', med: 'kerb', ml: 1, ed: 0, wr: 2, fr: .7, hs: { st: [1, 2], fl: [1, 3], aw: .8, pal: COL.old, sg: [0, 1, 8, 22, 48] } },
+  'Nguyễn Việt Dũng': { tr: [B, D], ts: 13, tp: .5, pv: 'cement', med: 'kerb', ml: 1, ed: 0, wr: 2, hs: { st: [1, 0], fl: [1, 3], aw: .7, sg: [18, 48, 2, 10, 22] } },
+  'Trần Chiên': { tr: [D, B], ts: 15, tp: .55, pv: 'cement', med: 'kerb', ml: 1, ed: 0, wr: 1, hs: { st: [1, 0, 2], fl: [1, 3], aw: .65, sg: [0, 8, 18, 25, 48] } },
   'Hòa Bình': {
     tr: [D, S],
     tp: .8,

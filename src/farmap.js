@@ -24,11 +24,13 @@ export function farMap(city, W = 2048) {
   const X = x => (x - city.X0) * k, Z = z => (z - city.Z0) * k;
   const roof = ['#987862', '#8f8a80', '#aaa698', '#84909a', '#8c7c6c', '#bab5a6', '#80644f'];
   for (let i = 0; i < city.nb; i++) {
+    if (city.skip?.has(i)) continue;
     g.fillStyle = roof[(city.bk[i * 4 + 2]) % 7];
     const w = Math.max(1, Math.sqrt(city.bw[i] * city.bd[i]) * k * 1.05);
     g.fillRect(X(city.bx[i]) - w / 2, Z(city.bz[i]) - w / 2, w, w);
   }
   for (const b of city.G) {
+    if (city.skipG?.has(b.i)) continue;
     g.fillStyle = '#b0a898';
     g.beginPath();
     for (let i = 0; i < b.p.length; i += 2) g.lineTo(X(b.p[i]), Z(b.p[i + 1]));

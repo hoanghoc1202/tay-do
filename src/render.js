@@ -446,7 +446,8 @@ export class Renderer {
     if (this.an)
       gl.texParameterf(gl.TEXTURE_2D, this.an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     this.landT = this.tex2(lw, lh, gl.R8, gl.RED, gl.UNSIGNED_BYTE, gl.NEAREST, gl.CLAMP_TO_EDGE, land);
-    this.maskT = this.tex2(128, 112, gl.R8, gl.RED, gl.UNSIGNED_BYTE, gl.NEAREST, gl.CLAMP_TO_EDGE, new Uint8Array(128 * 112));
+    this.maskWidth = this.maskHeight = 1;
+    this.maskT = this.tex2(1, 1, gl.R8, gl.RED, gl.UNSIGNED_BYTE, gl.NEAREST, gl.CLAMP_TO_EDGE, new Uint8Array(1));
     this.mapT = this.tex2(0, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, M, gl.CLAMP_TO_EDGE, map);
   }
   // relief pictures and the table of what every surface is made of
@@ -1314,10 +1315,15 @@ export class Renderer {
     u = this.use('far');
     gl.activeTexture(gl.TEXTURE14);
     gl.bindTexture(gl.TEXTURE_2D, this.maskT);
-    if (w.maskDirty) {
+    if (this.maskWidth !== w.city.NX || this.maskHeight !== w.city.NZ) {
+      this.maskWidth = w.city.NX; this.maskHeight = w.city.NZ;
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, this.maskWidth, this.maskHeight, 0, gl.RED, gl.UNSIGNED_BYTE, w.mask);
+      w.maskDirty = false;
+    } else if (w.maskDirty) {
       w.maskDirty = false;
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 128, 112, gl.RED, gl.UNSIGNED_BYTE, w.mask);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.maskWidth, this.maskHeight, gl.RED, gl.UNSIGNED_BYTE, w.mask);
     }
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(-1, -120);

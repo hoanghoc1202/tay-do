@@ -16,6 +16,7 @@ export class City {
     this.NX = NX;
     this.NZ = NZ;
     this.land = S.land;
+    this.landKnown = S.caiRangLand;
     this.names = h.names;
     this.sig = S.sig;
     this.trees = S.trees;

@@ -353,6 +353,7 @@ export async function paintAll(plates, put, progress, K = 1) {
   };
   const green = (h, s, l, al = 1) => `hsla(${h},${s}%,${l}%,${al})`;
 
+  await layer('BANKGLASS', 223, () => fill('#a5a58e', '#282828'));
   await layer('WHITE', 1, () => fill('#fff'));
   await layer('PLASTER', 2, () => {
     fill('#f5f2ec');

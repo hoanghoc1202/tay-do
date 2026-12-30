@@ -44,7 +44,7 @@ export class World {
     this.T = new Map();
     this.marks = [];
     this.extra = null;
-    this.mask = new Uint8Array(128 * 112);
+    this.mask = new Uint8Array(city.NX * city.NZ);
     this.maskDirty = false;
     this.done = [];
     this.busy = 0;

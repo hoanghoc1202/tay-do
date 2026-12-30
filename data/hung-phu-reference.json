@@ -1,0 +1,26 @@
+{
+  "areaOsmWay": 1457819783,
+  "name": "Khu dân cư Hưng Phú 1",
+  "bank": {
+    "name": "Nam A Bank Cần Thơ",
+    "lat": 10.0183453,
+    "lon": 105.7822219,
+    "formerBuildingOsmWay": 542576784,
+    "floors": 12,
+    "podiumFloors": 2,
+    "front": [0.24209594, 0.97025232],
+    "podiumWidth": 50,
+    "podiumDepth": 44,
+    "towerWidth": 37,
+    "towerDepth": 35,
+    "sources": [
+      "https://www.namabank.com.vn/bo-cao-thay-doi-dia-diem-chi-nhanh-can-tho",
+      "https://baocantho.com.vn/khai-truong-tru-so-moi-nam-a-bank-can-tho-a150928.html",
+      "https://www.google.com/maps/search/?api=1&query=10.0183453,105.7822219&query_place_id=ChIJxzKnVrRjoDERW_fEWgdxr_4"
+    ],
+    "positionReference": "Google Maps place 0x31a063b456a732c7:0xfeaf71075ac4f75b, checked against the current Royal / Ly Thai To address, 2026-12-30",
+    "appearanceReference": "Exterior photo dated June 2026: glass tower, pale horizontal bands, gold tint and lettering, two-storey light-stone podium. No downloaded photos or logos are used as game textures.",
+    "accuracy": "Address, point and 12 floors are referenced. Podium/tower dimensions, glass colours, facade spacing and landscaping are visual estimates, not survey measurements. The old OSM building at this parcel is still tagged as a beer garden.",
+    "discardedPin": "The official locator XML still reports 10.024723,105.77443 near the previous Ninh Kieu address; this pin is not used."
+  }
+}
