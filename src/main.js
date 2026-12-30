@@ -232,6 +232,11 @@ async function start() {
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const c = e.code;
+    if (c === 'F11') {
+      e.preventDefault();
+      if (!e.repeat) ui.act('full');
+      return;
+    }
     if (e.target.tagName === 'INPUT' && c.startsWith('Arrow')) return;
     if (G.intro) {
       if (c === 'Enter' && !e.isComposing && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') {
@@ -282,7 +287,10 @@ async function start() {
       else if (c === 'KeyZ') {
         G.always = !G.always;
         ui.toast(G.always ? 'Bật luôn chạy. Giữ X để bứt tốc, bấm Z để tắt' : 'Đi bộ lại bình thường', 2600);
-      } else if (c === 'Escape') ui.act('close');
+      } else if (c === 'Escape') {
+        if (ui.open) ui.act('close');
+        else ui.full(false);
+      }
     }
     K[c] = 1;
     if (/^(Space|Arrow)/.test(c) && e.target.tagName !== 'BUTTON') e.preventDefault();

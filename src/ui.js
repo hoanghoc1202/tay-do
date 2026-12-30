@@ -96,10 +96,18 @@ export class UI {
     } else if (a === 'start') this.start();
     else if (a === 'fresh') this.start(true);
     else if (a === 'full') {
-      const d = document;
-      (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.())?.catch?.(() => 0);
+      const on = !document.fullscreenElement;
+      store.set('full', on ? 1 : 0);
+      this.full(on);
     }
     this.sync();
+  }
+  // the whole screen: no title bar, no close button. Esc shuts an open panel first, then leaves
+  full(on) {
+    const d = document;
+    if (!on) return d.fullscreenElement && d.exitFullscreen().catch(() => 0);
+    if (d.fullscreenElement || !d.documentElement.requestFullscreen) return;
+    d.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => navigator.keyboard?.lock?.(['Escape', 'F11'])).catch(() => 0);
   }
   // which card is drawing, and moving a saved game between browsers
   extra() {
@@ -172,6 +180,7 @@ export class UI {
     }
     input.value = name;
     input.blur();
+    if (!touchy && store.get('full', 1)) this.full(true);
     this.G.start(fresh, name);
   }
   hide(v) {
