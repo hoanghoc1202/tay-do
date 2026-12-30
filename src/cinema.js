@@ -155,7 +155,11 @@ export function buildHall(b) {
   b.wall(u0 - .2, u1, v0 - 1, v0);
   b.wall(u0 - .2, u1, v1, v1 + .4);
   b.wall(u1, u1 + 1, v0, v1);
-  for (const [u, v] of [[R0 + 1, v0 + .7], [R0 + 5, v0 + .7], [R0 + 9.5, v0 + .7], [R0 + 1, v1 - .6], [R0 + 5, v1 - .6], [R0 + 9.5, v1 - .6]]) b.items.push(['ghe', H.X(u + .4, v + (v < CV ? 1.1 : -1.1)), H.y + rake(u) + .9, H.Z(u + .4, v + (v < CV ? 1.1 : -1.1)), 3.2]);
+  // one spot per row on both aisles, so the key works anywhere on the stairs
+  for (let i = 0; i < ROWS; i++) for (const v of [S0 + .5, S1 - .5]) {
+    const u = R0 + i * PITCH + .78;
+    b.items.push(['ghe', H.X(u, v), H.y + rake(u) + .9, H.Z(u, v), 2.4]);
+  }
 }
 
 export class Cinema {
