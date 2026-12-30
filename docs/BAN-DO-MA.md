@@ -1,0 +1,43 @@
+# Muốn sửa gì thì mở tệp nào
+
+Mọi tệp nằm trong `src`.
+
+## Chia phần cho nhóm
+
+| Phần | Tệp chính |
+|---|---|
+| Cảm giác lái: ga, thắng, độ bám, drift, sang số | `tire.js` |
+| Danh sách loại xe, tốc độ, va chạm, đèn xe | `drive.js` |
+| Hình dáng xe hơi | `autodata.js` (số đo), `auto.js` (dựng), `fleet.js` (đời xe, màu, đèn) |
+| Hình dáng xe máy | `motodata.js` (số đo), `moto.js` (dựng) |
+| Nhân vật Học và camera | `hero.js` |
+| Dáng đi, chạy, đánh | `anim.js`, `fight.js` |
+| Nhiệm vụ và lời thoại | `story.js` (nội dung), `quest.js` (cách chạy) |
+| Câu nói của người đi đường | `say.js` |
+| Tiệm, nhà, đồ mua được | `rooms.js`, `shops.js` |
+| Điện thoại, trộm xe, công an | `phone.js`, `heist.js`, `cops.js` |
+| Từng con đường nhìn ra sao | `streets.js`, `kerbside.js`, `ground.js` |
+| Nhà phố, bảng hiệu | `house.js`, `textures.js` |
+| Địa điểm lớn: bến, chợ, cầu, Vincom, trường, công viên | `places.js`, `landmarks.js`, `big.js`, `sites.js`, `compounds.js` |
+| Điểm nhảy nhanh trên bản đồ | `spots.js` |
+| Người đi bộ và xe cộ trong phố | `town.js`, `traffic.js`, `signals.js` |
+| Chó, mèo, bồ câu, ghe | `critters.js`, `life.js` |
+| Mưa, giờ trong ngày | `weather.js`, `env.js` |
+| Nhạc, tiếng động | `sound.js` |
+| Màn hình, bản đồ nhỏ, cài đặt | `ui.js`, `mapview.js`, `../index.html` |
+| Dựng hình, bóng đổ, nước | `render.js`, `shaders.js`, `world.js`, `tilegen.js` |
+
+## Vài điều cần biết
+
+- Đơn vị là mét. `x` là hướng đông, `z` là hướng nam, `y` là lên cao.
+- Xe: đầu xe là `+z`, bên trái xe là `+x`.
+- `main.js` là nơi bắt đầu, có vòng lặp chính và phần nhận phím, chuột, tay cầm.
+- `worker.js` và `core.js` dựng phố ở luồng riêng cho khỏi giật, nên không đụng được vào trang.
+- Mở console của trình duyệt, gõ `GAME` để xem mọi thứ đang chạy. Ví dụ `GAME.goTo(-100, -140)` để nhảy tới đường Phan Đình Phùng.
+
+## Việc nên làm trước
+
+- Bẻ khóa và đánh nhau: chỉnh cho đã tay hơn.
+- Cái Răng, Bình Thủy, sân bay: ngoài Ninh Kiều còn sơ sài.
+- Nhà và tiệm nhỏ ở các đường phụ mới gần đúng, cần người rành từng khu.
+- Nhiệm vụ mới, thêm chỗ bí ẩn.

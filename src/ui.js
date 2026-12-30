@@ -1,0 +1,569 @@
+// Everything drawn over the 3D picture: start screen, clock, small map, places, big map, settings, touch controls.
+import { MapView } from './mapview.js';
+import { SPOTS } from './spots.js';
+import { clamp } from './util.js';
+import { gpu } from './render.js';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+export const touchy = matchMedia('(pointer:coarse)').matches;
+const store = {
+  get(k, d) {
+    try {
+      const v = localStorage.getItem('taydo.' + k);
+      return v == null ? d : JSON.parse(v);
+    } catch { return d; }
+  },
+  set(k, v) {
+    try { localStorage.setItem('taydo.' + k, JSON.stringify(v)); } catch { }
+  }
+};
+export { store };
+export class UI {
+  constructor(G) {
+    this.G = G;
+    this.map = new MapView(G.city);
+    this.open = null;
+    this.mk = document.createElement('canvas');
+    this.mx = this.mz = 1e9;
+    const ul = $('#spots');
+    for (const s of SPOTS) {
+      const b = document.createElement('button');
+      b.className = 'spot';
+      b.innerHTML = '<b></b><span></span>';
+      b.firstChild.textContent = s.name;
+      b.lastChild.textContent = s.sub;
+      b.onclick = () => {
+        this.panel(null);
+        G.go(s);
+      };
+      ul.append(b);
+    }
+    $$('[data-act]').forEach(b => b.onclick = () => this.act(b.dataset.act));
+    $$('[data-w]').forEach(b => b.onclick = () => {
+      G.sky.set(b.dataset.w);
+      this.sync();
+    });
+    $$('[data-q]').forEach(b => b.onclick = () => {
+      G.quality(b.dataset.q);
+      this.sync();
+    });
+    const t = $('#time');
+    t.oninput = () => {
+      G.V.hour = +t.value;
+      G.flow = false;
+      this.sync();
+    };
+    t.onchange = () => t.blur();
+    $('#flow').onclick = () => {
+      G.flow = !G.flow;
+      this.sync();
+    };
+    this.big();
+    if (touchy) {
+      document.body.classList.add('touch');
+      this.touch();
+    }
+    this.sync();
+  }
+  act(a) {
+    const G = this.G;
+    if (a === 'phone') {
+      if (G.busy || G.quest.dl) return;
+      if (this.open !== 'phone') {
+        G.phone.open();
+        G.snd?.('ui');
+      }
+      this.panel(this.open === 'phone' ? null : 'phone');
+    } else if (a === 'fly') G.toggleFly();
+    else if (a === 'spots' || a === 'map' || a === 'set') this.panel(this.open === a ? null : a);
+    else if (a === 'close') this.panel(null);
+    else if (a === 'hide') this.hide(!document.body.classList.contains('bare'));
+    else if (a === 'job') {
+      if (this.open !== 'job') G.quest.book();
+      this.panel(this.open === 'job' ? null : 'job');
+    } else if (a === 'shop') {
+      G.quest.view = null;
+      this.panel(this.open === 'shop' ? null : 'shop');
+    } else if (a === 'start') G.start();
+    else if (a === 'fresh') G.start(true);
+    else if (a === 'full') {
+      const d = document;
+      (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.())?.catch?.(() => 0);
+    }
+    this.sync();
+  }
+  // which card is drawing, and moving a saved game between browsers
+  extra() {
+    const G = this.G,
+      n = gpu(),
+      nm = (n.match(/(GeForce [RG]TX? ?\d+\w*( Ti)?|Radeon[^,(/]*|Iris[^,(/]*|UHD[^,(/]*|Arc[^,/]*)/i) || [])[0];
+    $('#gpu').textContent = (nm ? 'Đang vẽ bằng card ' + nm.replace(/\(R\)|\(TM\)/g, '').trim() + '. ' : '') + (G.rtx ? 'Giật thì chọn Đẹp.' : 'Máy có card RTX thì mở game bằng tệp Choi-Tay-Do để chạy nhanh hơn nhiều. Giật thì chọn Vừa hoặc Nhẹ.');
+    const b = $('#blur'), sh = () => b.classList.toggle('on', !!G.R.blur);
+    sh();
+    b.onclick = () => {
+      G.R.blur = G.R.blur ? 0 : 1;
+      store.set('blur', G.R.blur);
+      sh();
+    };
+    $('#sv-out').onclick = () => {
+      if (!G.intro) G.quest.save();
+      const o = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k.startsWith('taydo.')) o[k] = localStorage.getItem(k);
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ taydo: 1, o })], { type: 'application/json' }));
+      a.download = 'ban-choi-tay-do.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      this.toast('Đã cất bàn chơi vào thư mục Tải xuống', 3000);
+    };
+    $('#sv-in').onclick = () => {
+      const f = document.createElement('input');
+      f.type = 'file';
+      f.accept = '.json';
+      f.onchange = async () => {
+        try {
+          const d = JSON.parse(await f.files[0].text());
+          if (d.taydo !== 1 || !Object.keys(d.o).length) throw 0;
+          G.quest.save = () => 0;
+          for (const k in d.o)
+            if (k.startsWith('taydo.') && !/\.qr?$/.test(k)) localStorage.setItem(k, String(d.o[k]));
+          location.reload();
+        } catch { this.toast('Tệp này không phải bàn chơi Tây Đô', 3200); }
+      };
+      f.click();
+    };
+  }
+  first(had) {
+    this.extra();
+    $('#go-in').textContent = had ? 'Chơi tiếp' : 'Vào bến Ninh Kiều';
+    $('#go-new').hidden = !had;
+    for (const k of ['music', 'sfx']) {
+      const e = $('#v-' + k);
+      e.value = this.G.sound.vol[k];
+      e.oninput = () => this.G.sound.volume(k, +e.value);
+      e.onchange = () => e.blur();
+    }
+  }
+  hide(v) {
+    document.body.classList.toggle('bare', v);
+    if (v) {
+      this.panel(null);
+      this.toast(touchy ? 'Chạm hai lần để hiện lại' : 'Bấm H để hiện lại', 2600);
+    }
+  }
+  panel(p) {
+    this.open = p;
+    document.body.classList.toggle('mapped', p === 'map');
+    if (p) $('#toast').classList.remove('show');
+    if (p) document.exitPointerLock?.();
+    if (p === 'shop') this.G.quest.shop();
+    for (const k of ['spots', 'map', 'set', 'job', 'shop', 'phone', 'gara'])
+      $('#p-' + k).hidden = p !== k;
+    if (p === 'map') {
+      const V = this.G.V;
+      this.bx = V.pos[0];
+      this.bz = V.pos[2];
+      this.bk = 1.15;
+      this.pin = null;
+      $('#go').hidden = true;
+      this.drawBig();
+    }
+    this.sync();
+  }
+  sync() {
+    const G = this.G, m = G.P.mode;
+    $$('[data-w]').forEach(b => b.classList.toggle('on', b.dataset.w === G.sky?.mode));
+    $('#fly b').textContent = m === 'walk' ? 'Bay ngắm' : 'Xuống đi bộ';
+    $$('[data-act]').forEach(b => b.classList.toggle('on', b.dataset.act === this.open));
+    $$('[data-q]').forEach(b => {
+      const on = b.dataset.q === G.R.qn;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+    });
+    $('#flow').textContent = G.flow ? 'Dừng giờ' : 'Cho giờ trôi';
+    $('#flow').classList.toggle('on', G.flow);
+  }
+  toast(t, ms = 3200) {
+    if (this.G.phone?.cam && ms > 4000) return;
+    const e = $('#toast');
+    e.textContent = t;
+    e.classList.add('show');
+    clearTimeout(this.tt);
+    this.tt = setTimeout(() => e.classList.remove('show'), ms);
+  }
+  // every frame
+  tick(now) {
+    const G = this.G,
+      V = G.V,
+      h = ((V.hour % 24) + 24) % 24,
+      mm = Math.floor(h * 60 + .01),
+      s = String(Math.floor(mm / 60)).padStart(2, '0') + ':' + String(mm % 60).padStart(2, '0');
+    if (s !== this.cs) {
+      this.cs = s;
+      $('#clock').textContent = s;
+      $('#ph-c').textContent = s;
+      if (document.activeElement !== $('#time')) $('#time').value = h;
+    }
+    if (document.body.classList.contains('bare')) return;
+    if (now - (this.pt || 0) > 350) {
+      this.pt = now;
+      let n = '';
+      const x = V.pos[0], z = V.pos[2];
+      if (G.rooms.in) n = G.rooms.in.name;
+      else if (G.P.mode === 'boat') n = 'Sông Cần Thơ';
+      else {
+        let m = 19;
+        for (const p of SPOTS)
+          if (p.at) {
+            const d = Math.hypot(p.m[0] - x, p.m[1] - z);
+            if (d < m) {
+              m = d;
+              n = p.name;
+            }
+          }
+        if (!n) {
+          const P = G.city.places;
+          if (P.deck(x, z, V.pos[1] - 1.64) != null) n = 'Cầu đi bộ Ninh Kiều';
+          else {
+            const [d, q] = P.quay.near(x, z);
+            if (d > -3 && d < 24 && q > 5) n = d < 10 ? 'Bến Ninh Kiều' : 'Công viên Ninh Kiều';
+          }
+        }
+        if (!n) n = G.W.street(x, z);
+        if (!n && G.W.wet(x, z)) n = 'Sông Cần Thơ';
+        if (!n) {
+          n = G.W.street(x, z, 120);
+          if (n) n = 'Gần ' + n;
+        }
+      }
+      if (n && n !== this.pn) {
+        this.pn = n;
+        const e = $('#place b');
+        e.textContent = n;
+        e.animate?.([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      }
+    }
+    this.mini(now);
+  }
+  mini(now) {
+    if (now - (this.mt || 0) < 33) return;
+    this.mt = now;
+    const V = this.G.V, cv = $('#mini'), r = Math.min(2, devicePixelRatio || 1), S = Math.round(cv.clientWidth * r);
+    if (!S) return;
+    if (cv.width !== S) {
+      cv.width = cv.height = S;
+      this.mx = 1e9;
+    }
+    const alt = V.pos[1], k = (alt > 25 ? .42 : .72) * r, B = Math.ceil(S * 1.9);
+    if (Math.hypot(V.pos[0] - this.mx, V.pos[2] - this.mz) * k > S * .2 || this.mkk !== k) {
+      this.mx = V.pos[0];
+      this.mz = V.pos[2];
+      this.mkk = k;
+      if (this.mk.width !== B) this.mk.width = this.mk.height = B;
+      this.map.draw(this.mk.getContext('2d'), B, B, this.mx, this.mz, k, { dpr: r });
+    }
+    const g = cv.getContext('2d'), a = V.yaw - Math.PI;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, S, S);
+    g.save();
+    g.beginPath();
+    g.arc(S / 2, S / 2, S / 2, 0, 7);
+    g.clip();
+    g.translate(S / 2, S / 2);
+    g.rotate(a);
+    const L = this.G.life;
+    g.drawImage(this.mk, -B / 2 - (V.pos[0] - this.mx) * k, -B / 2 - (V.pos[2] - this.mz) * k);
+    g.fillStyle = '#ffd9a0';
+    if (L)
+      for (const b of L.b) {
+        if (b.x == null) continue;
+        const x = (b.x - V.pos[0]) * k, z = (b.z - V.pos[2]) * k;
+        if (x * x + z * z < S * S / 4) {
+          g.beginPath();
+          g.arc(x, z, 2 * r, 0, 7);
+          g.fill();
+        }
+      }
+    for (const p of SPOTS) {
+      if (!p.at) continue;
+      let x = (p.m[0] - V.pos[0]) * k, z = (p.m[1] - V.pos[2]) * k;
+      if (Math.hypot(x, z) > S * .47) continue;
+      g.fillStyle = '#ff6f9f';
+      g.strokeStyle = '#1a2226';
+      g.lineWidth = 1.5 * r;
+      g.beginPath();
+      g.arc(x, z, 4 * r, 0, 7);
+      g.fill();
+      g.stroke();
+    }
+    {
+      const C = this.G.cops;
+      if (C?.stars && C.last && C.unseen > 1.5) {
+        g.fillStyle = 'rgba(90,150,255,.24)';
+        g.beginPath();
+        g.arc((C.last[0] - V.pos[0]) * k, (C.last[1] - V.pos[2]) * k, (55 + C.stars * 9) * k, 0, 7);
+        g.fill();
+      }
+    }
+    const Q = this.G.quest;
+    if (Q) {
+      if (Q.way) {
+        g.strokeStyle = '#ffb02e';
+        g.lineWidth = 3.4 * r;
+        g.lineJoin = g.lineCap = 'round';
+        g.globalAlpha = .9;
+        g.beginPath();
+        Q.way.forEach((p, i) => g[i ? 'lineTo' : 'moveTo']((p[0] - V.pos[0]) * k, (p[1] - V.pos[2]) * k));
+        g.stroke();
+        g.globalAlpha = 1;
+      }
+      for (const [x0, z0, c, w] of Q.dots()) {
+        let x = (x0 - V.pos[0]) * k, z = (z0 - V.pos[2]) * k;
+        const l = Math.hypot(x, z), m = S * .5 - 9 * r;
+        if (l > m) {
+          x *= m / l;
+          z *= m / l;
+        }
+        g.fillStyle = c;
+        g.strokeStyle = '#1a2226';
+        g.lineWidth = 1.8 * r;
+        g.beginPath();
+        g.arc(x, z, w * r, 0, 7);
+        g.fill();
+        g.stroke();
+      }
+    }
+    const nr = S / 2 - 11 * r;
+    g.save();
+    g.translate(0, -nr);
+    g.rotate(-a);
+    g.font = `800 ${12 * r}px "Be Vietnam Pro",sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineWidth = 3 * r;
+    g.strokeStyle = '#172024';
+    g.strokeText('B', 0, 0);
+    g.fillStyle = '#ffb02e';
+    g.fillText('B', 0, 0);
+    g.restore();
+    g.restore();
+    g.translate(S / 2, S / 2);
+    g.fillStyle = '#ffb02e';
+    g.strokeStyle = '#1a2226';
+    g.lineWidth = 2 * r;
+    g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(0, -9 * r);
+    g.lineTo(6.5 * r, 7 * r);
+    g.lineTo(0, 3.6 * r);
+    g.lineTo(-6.5 * r, 7 * r);
+    g.closePath();
+    g.stroke();
+    g.fill();
+  }
+  drawBig() {
+    const cv = $('#big'),
+      r = Math.min(2, devicePixelRatio || 1),
+      W = Math.round(cv.clientWidth * r),
+      H = Math.round(cv.clientHeight * r);
+    if (!W) return;
+    if (cv.width !== W || cv.height !== H) {
+      cv.width = W;
+      cv.height = H;
+    }
+    const g = cv.getContext('2d'), k = this.bk * r;
+    const X = x => (x - this.bx) * k + W / 2, Z = z => (z - this.bz) * k + H / 2, keep = [];
+    g.font = `700 ${13 * r}px "Be Vietnam Pro",sans-serif`;
+    for (const p of SPOTS)
+      if (!p.fly && !p.ride && this.bk >= .28)
+        keep.push([X(p.m[0]) - 9 * r, Z(p.m[1]) - 11 * r, X(p.m[0]) + 14 * r + g.measureText(p.name).width, Z(p.m[1]) + 11 * r]);
+    this.map.draw(g, W, H, this.bx, this.bz, k, { labels: true, dpr: r, keep });
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    const used = [];
+    for (const p of SPOTS) {
+      if (p.fly || p.ride) continue;
+      const x = X(p.m[0]), z = Z(p.m[1]);
+      if (x < -80 || x > W + 80 || z < -20 || z > H + 20) continue;
+      g.fillStyle = '#ff6f9f';
+      g.strokeStyle = '#1a2226';
+      g.lineWidth = 2 * r;
+      g.beginPath();
+      g.arc(x, z, 6 * r, 0, 7);
+      g.fill();
+      g.stroke();
+      if (this.bk < .28 || used.some(u => Math.abs(u[0] - x) < 130 * r && Math.abs(u[1] - z) < 16 * r)) continue;
+      used.push([x, z]);
+      g.font = `700 ${13 * r}px "Be Vietnam Pro",sans-serif`;
+      g.lineWidth = 4 * r;
+      g.strokeStyle = '#172024';
+      g.strokeText(p.name, x + 11 * r, z);
+      g.fillStyle = '#ffd3e2';
+      g.fillText(p.name, x + 11 * r, z);
+    }
+    const Q = this.G.quest;
+    if (Q) {
+      if (Q.way) {
+        g.strokeStyle = '#ffb02e';
+        g.lineWidth = 5 * r;
+        g.lineJoin = g.lineCap = 'round';
+        g.beginPath();
+        Q.way.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](X(p[0]), Z(p[1])));
+        g.stroke();
+      }
+      for (const [x0, z0, c, w, t] of Q.dots()) {
+        const x = X(x0), z = Z(z0);
+        g.fillStyle = c;
+        g.strokeStyle = '#1a2226';
+        g.lineWidth = 2.5 * r;
+        g.beginPath();
+        g.arc(x, z, (w + 2) * r, 0, 7);
+        g.fill();
+        g.stroke();
+        if (t) {
+          g.lineWidth = 4 * r;
+          g.strokeStyle = '#172024';
+          g.strokeText(t, x + 13 * r, z);
+          g.fillStyle = '#ffe2ab';
+          g.fillText(t, x + 13 * r, z);
+        }
+      }
+    }
+    const V = this.G.V, x = X(V.pos[0]), z = Z(V.pos[2]);
+    g.save();
+    g.translate(x, z);
+    g.rotate(Math.PI - V.yaw);
+    g.fillStyle = '#ffb02e';
+    g.strokeStyle = '#1a2226';
+    g.lineWidth = 2.5 * r;
+    g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(0, -13 * r);
+    g.lineTo(9 * r, 10 * r);
+    g.lineTo(0, 5 * r);
+    g.lineTo(-9 * r, 10 * r);
+    g.closePath();
+    g.stroke();
+    g.fill();
+    g.restore();
+    if (this.pin) {
+      const x = X(this.pin[0]), z = Z(this.pin[1]);
+      g.strokeStyle = '#fff';
+      g.lineWidth = 2.5 * r;
+      g.beginPath();
+      g.arc(x, z, 11 * r, 0, 7);
+      g.stroke();
+      const b = $('#go');
+      b.hidden = false;
+      b.style.left = clamp(x / r, 80, W / r - 80) + 'px';
+      b.style.top = clamp(z / r + 18, 60, H / r - 50) + 'px';
+    }
+  }
+  big() {
+    const cv = $('#big'), P = new Map();
+    let moved = 0, gap = 0;
+    const redraw = () => {
+      if (!this.rq)
+        this.rq = requestAnimationFrame(() => {
+          this.rq = 0;
+          this.drawBig();
+        });
+    },
+      zoom = (f, x, y) => {
+        const k = clamp(this.bk * f, .06, 4),
+          W = cv.clientWidth,
+          H = cv.clientHeight,
+          wx = this.bx + (x - W / 2) / this.bk,
+          wz = this.bz + (y - H / 2) / this.bk;
+        this.bx = wx - (x - W / 2) / k;
+        this.bz = wz - (y - H / 2) / k;
+        this.bk = k;
+        redraw();
+      };
+    const loc = e => {
+      const b = cv.getBoundingClientRect();
+      return [e.clientX - b.left, e.clientY - b.top];
+    };
+    cv.onpointerdown = e => {
+      P.set(e.pointerId, loc(e));
+      try { cv.setPointerCapture(e.pointerId); } catch { }
+      moved = P.size > 1 ? 99 : 0;
+    };
+    cv.onpointermove = e => {
+      const o = P.get(e.pointerId);
+      if (!o) return;
+      const n = loc(e);
+      if (P.size > 1) {
+        P.set(e.pointerId, n);
+        const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (gap) zoom(d / gap, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        gap = d;
+        return;
+      }
+      moved += Math.abs(n[0] - o[0]) + Math.abs(n[1] - o[1]);
+      this.bx -= (n[0] - o[0]) / this.bk;
+      this.bz -= (n[1] - o[1]) / this.bk;
+      P.set(e.pointerId, n);
+      redraw();
+    };
+    const up = e => {
+      const o = P.get(e.pointerId);
+      P.delete(e.pointerId);
+      gap = 0;
+      if (o && moved < 6 && e.type === 'pointerup') {
+        this.pin = [this.bx + (o[0] - cv.clientWidth / 2) / this.bk, this.bz + (o[1] - cv.clientHeight / 2) / this.bk];
+        redraw();
+      }
+    };
+    cv.onpointerup = up;
+    cv.onpointercancel = up;
+    cv.addEventListener('wheel', e => {
+      e.preventDefault();
+      zoom(Math.exp(-e.deltaY * .0014), ...loc(e));
+    }, { passive: false });
+    $('#zin').onclick = () => zoom(1.5, cv.clientWidth / 2, cv.clientHeight / 2);
+    $('#zout').onclick = () => zoom(1 / 1.5, cv.clientWidth / 2, cv.clientHeight / 2);
+    $('#go').onclick = () => {
+      const p = this.pin;
+      this.panel(null);
+      if (p) this.G.goTo(p[0], p[1]);
+    };
+    addEventListener('resize', () => { if (this.open === 'map') redraw(); });
+  }
+  touch() {
+    const s = $('#stick'), n = $('#stick i'), I = this.G.I;
+    let id = null;
+    const mv = e => {
+      const b = s.getBoundingClientRect(), r = b.width / 2;
+      let x = (e.clientX - b.left - r) / r, y = (e.clientY - b.top - r) / r;
+      const l = Math.hypot(x, y);
+      if (l > 1) {
+        x /= l;
+        y /= l;
+      }
+      I.jr = x;
+      I.jf = -y;
+      I.jrun = l > 1.25;
+      n.style.transform = `translate(${x * r * .55}px,${y * r * .55}px)`;
+    };
+    s.onpointerdown = e => {
+      id = e.pointerId;
+      s.setPointerCapture(id);
+      mv(e);
+    };
+    s.onpointermove = e => { if (e.pointerId === id) mv(e); };
+    s.onpointerup = s.onpointercancel = () => {
+      id = null;
+      I.jr = I.jf = 0;
+      I.jrun = false;
+      n.style.transform = '';
+    };
+    for (const [q, v] of [['#up', 1], ['#down', -1]]) {
+      const b = $(q);
+      b.onpointerdown = () => I.ju = v;
+      b.onpointerup = b.onpointercancel = b.onpointerleave = () => I.ju = 0;
+    }
+  }
+}

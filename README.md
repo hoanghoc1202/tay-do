@@ -1,0 +1,40 @@
+# Tây Đô
+
+Game 3D thế giới mở ở Ninh Kiều, Cần Thơ. Nhân vật chính là Học: đi bộ, chạy xe, lái ghe, làm nhiệm vụ, mua đồ, đi khám phá phố.
+
+Game chạy trên trình duyệt (Chrome hoặc Edge) và chơi được khi không có mạng. Phần dựng hình 3D tự viết bằng WebGL2, không dùng Unity hay Unreal.
+
+## Chạy thử trên máy bạn
+
+1. Cài [Node.js](https://nodejs.org) bản LTS.
+2. Tải mã nguồn về. Muốn cùng sửa thì làm theo [docs/LAM-CHUNG.md](docs/LAM-CHUNG.md).
+3. Bấm đúp `1-Cai-dat.bat`. Chỉ cần làm một lần.
+4. Bấm đúp `2-Dung-va-choi.bat`. Mỗi lần sửa xong thì bấm lại tệp này để coi kết quả.
+
+Máy Mac hoặc Linux: chạy `npm install`, rồi `npm run dung`, rồi mở `build/game.html`.
+
+## Các lệnh hay dùng
+
+| Lệnh | Để làm gì |
+|---|---|
+| `npm run dung` | Dựng bản thử vào `build/game.html` |
+| `npm run canh` | Canh mã, lưu tệp nào là dựng lại liền |
+| `npm run nen` | Dựng bản nén để gửi cho người chơi |
+| `npm run thu-lai` | Đo tăng tốc, thắng, ôm cua, drift của từng loại xe |
+| `npm run thu-nhiem-vu` | Tự chơi lại các nhiệm vụ để tìm lỗi, cần có Chrome |
+
+## Thư mục
+
+- `src`: mã của game. Muốn sửa phần nào thì coi [docs/BAN-DO-MA.md](docs/BAN-DO-MA.md).
+- `data`: bản đồ, người, âm thanh, phông chữ đã đóng sẵn.
+- `tools`: công cụ tạo ra những thứ trong `data`. Chỉ cần đến khi muốn làm lại bản đồ, người hoặc âm thanh.
+- `test`: các bài chạy thử.
+- `build`: kết quả dựng ra, không đưa lên GitHub.
+
+## Nguồn và bản quyền
+
+- Bản đồ: © những người đóng góp [OpenStreetMap](https://www.openstreetmap.org/copyright), giấy phép ODbL. Phải giữ dòng ghi nguồn trong game. Dữ liệu bản đồ trong `data/city.gz` và `data/city.bin` cũng theo giấy phép này.
+- Nhạc và tiếng động do máy tự tạo bằng mã trong `tools/nhac.py` và `tools/tieng.py`. Giọng nói tạo bằng mô hình đọc tiếng Việt VieNeu.
+- Phông chữ: Be Vietnam Pro, Lobster, Baloo, Big Shoulders Text, Grandstander, Phudu.
+- Kiểu xe dựng theo dáng xe ngoài đời, không dùng logo của hãng. Tên xe thuộc về các hãng.
+- Không đưa vào kho: nhạc có bản quyền, hình chép trên mạng, logo thật, đồ lấy từ game khác.

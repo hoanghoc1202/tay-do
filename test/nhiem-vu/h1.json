@@ -1,0 +1,8 @@
+[{"js":"GAME.start(true);GAME.V.hour=15.5;GAME.sky.set('nang');GAME.sky.r=0;window.ERR=[];addEventListener('error',e=>ERR.push(e.message));{const h=GAME.hero;h.place(-283,-120,3.86,.15);h.cy=3.86;h.cp=-.08}0","tiles":1,"wait":2500,"shot":1},
+{"js":"{const G=GAME,h=G.hero,k=G.quest.kerb(-126,-256);const r=window.r=G.heist.park('roadster',-140,-250,[.02,.10,.46],0)||G.town.add('roadster',k[0],k[1],k[2],[.02,.10,.46]);r.locked=1;r.keep=1;const p=r.at(1.9,0,0);h.place(p[0],p[2],0,0);h.cy=r.yaw-.6;h.cp=-.15}0","tiles":1,"wait":1200},
+{"js":"[!!GAME.town.ride(GAME.hero.x,GAME.hero.z),GAME.heist.locked(r),document.querySelector('#ask').textContent]"},
+{"keys":[["KeyF",60]],"wait":700,"shot":1},
+{"js":"window.AUTO=setInterval(()=>{const p=GAME.heist.pk;if(p&&p.t>.3&&Math.abs(p.x-p.c)<p.w/3)GAME.heist.hit()},10);0","wait":6000},{"js":"[GAME.hero.st,r.stolen,r.hp,GAME.cops.stars,GAME.heist.pk]","shot":1},
+{"js":"GAME.K.KeyW=1;0","wait":1500,"shot":1},{"js":"GAME.K.KeyW=0;GAME.cops.clear(1);r.x=-289.5;r.z=-127.5;r.yaw=3.86;r.vx=r.vz=r.v=0;GAME.hero.cy=3.6;0","tiles":1,"wait":900},
+{"js":"document.querySelector('#ask').textContent","shot":1},{"keys":[["KeyE",60]],"wait":500,"shot":1},
+{"js":"GAME.quest.s.money=20000;GAME.heist.panel();[...document.querySelectorAll('#gara button.pr')].map(b=>b.textContent).join(' / ')"},{"js":"{const b=[...document.querySelectorAll('#gara button.pr')];b[1].click()}0","wait":300},{"js":"{const b=[...document.querySelectorAll('#gara button.pr')];b.find(q=>/Máy/.test(q.textContent)).click();document.querySelectorAll('#gara .sw button')[6].click()}0","wait":500,"shot":1},{"js":"JSON.stringify([GAME.quest.s.kept,GAME.quest.s.tune,GAME.quest.s.own,GAME.quest.s.money,r.mod,ERR])"}]

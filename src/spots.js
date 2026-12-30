@@ -1,0 +1,119 @@
+// Places you can jump to. at = [x, z, look-at x, look-at z, pitch°] on foot, or fly = [x, y, z, yaw°, pitch°].
+import { ROOMS } from './rooms.js';
+export const SPOTS = [
+  ...[3, 0, 1, 2].map(i => ROOMS[i]).map(r => ({ id: r.id, name: r.name, sub: r.sub, at: [...r.P(0, 2.4), ...r.P(0, -4), 1], m: r.P(0, -1), room: 1 })),
+  {
+    id: 'ben',
+    name: 'Bến Ninh Kiều',
+    sub: 'Quảng trường hoa sen bên sông',
+    at: [70.4, -37.8, 81.1, -31.8, 5],
+    m: [56.5, -13.5]
+  },
+  { id: 'tau', name: 'Bến tàu du lịch', sub: 'Xuống cầu phao xem ghe', at: [46, 9, 64, 12, 4], m: [68, 12] },
+  { id: 'cau', name: 'Cầu đi bộ Ninh Kiều', sub: 'Đẹp nhất sau 18 giờ', at: [262, -332, 300, -347, 4], m: [355, -392] },
+  { id: 'cho', name: 'Chợ cổ Cần Thơ', sub: 'Nhà lồng mái ngói bên sông', at: [17, 176, 11, 223, 5], m: [7.4, 222.9] },
+  {
+    id: 'dem',
+    name: 'Chợ đêm Ninh Kiều',
+    sub: 'Cổng đỏ, gian hàng lên đèn',
+    at: [-10, 143.5, -60, 153, 4],
+    m: [-60, 153]
+  },
+  {
+    id: 'ong',
+    name: 'Chùa Ông',
+    sub: 'Hội quán người Hoa, đường Hai Bà Trưng',
+    at: [60.4, -52.2, 50, -57.4, 7],
+    m: [44, -61]
+  },
+  {
+    id: 'hb',
+    name: 'Đại lộ Hòa Bình',
+    sub: 'Trục đường lớn giữa trung tâm',
+    at: [-126, -256, -190, -170, 2],
+    m: [-160, -210]
+  },
+  {
+    id: 'munir',
+    name: 'Chùa Munir Ansay',
+    sub: 'Chùa Khmer giữa trung tâm',
+    at: [-424, 3, -448, -24, 12],
+    m: [-450, -22]
+  },
+  { id: 'phat', name: 'Chùa Phật Học', sub: 'Đại lộ Hòa Bình', at: [-429, 14, -416.5, 28.4, 13], m: [-416, 30] },
+  {
+    id: 'nhatho',
+    name: 'Nhà thờ Chánh tòa',
+    sub: 'Tháp chuông giữa phố',
+    at: [-322, 746, -343, 705, 12],
+    m: [-343, 705]
+  },
+  {
+    id: 'lhp',
+    name: 'Công viên Lưu Hữu Phước',
+    sub: 'Cổng chữ lớn, sân hình cây đàn',
+    at: [-644, 210, -661, 191.2, 5],
+    m: [-665, 187]
+  },
+  {
+    id: 'vxk',
+    name: 'Vincom Xuân Khánh',
+    sub: 'Trung tâm thương mại và tháp Sheraton',
+    at: [-1500, 947, -1472, 976, 16],
+    m: [-1484, 963]
+  },
+  {
+    id: 'vhv',
+    name: 'Vincom Hùng Vương',
+    sub: 'Mặt kính cong bên bùng binh',
+    at: [-884, -1322, -927, -1325, 14],
+    m: [-900, -1322]
+  },
+  {
+    id: 'dhct',
+    name: 'Đại học Cần Thơ',
+    sub: 'Cổng A, khu II đường 3 Tháng 2',
+    at: [-1731, 370, -1752, 356, 4],
+    m: [-1744, 362]
+  },
+  {
+    id: 'ndh',
+    name: 'Nhà điều hành ĐHCT',
+    sub: 'Tòa nhà cao giữa khuôn viên',
+    at: [-1868, 340, -1894, 372, 12],
+    m: [-1884, 360]
+  },
+  { id: 'rua', name: 'Hội trường Rùa', sub: 'Mái ngói hình mai rùa', at: [-1997, 419, -2020, 449, 6], m: [-2008, 434] },
+  {
+    id: 'btct',
+    name: 'Bảo tàng Cần Thơ',
+    sub: 'Cột trắng, bậc thềm cao',
+    at: [-120.5, -212, -128, -187, 7],
+    m: [-124, -199]
+  },
+  {
+    id: 'lotte',
+    name: 'Lotte Mart',
+    sub: 'Tháp tròn mái đĩa, đường Mậu Thân',
+    at: [-2326, -935, -2314, -976, 10],
+    m: [-2320, -950]
+  },
+  { id: 'go', name: 'GO! Cần Thơ', sub: 'Siêu thị đỏ, bãi xe rộng', at: [-262, 2108, -302, 2121, 5], m: [-280, 2114] },
+  {
+    id: 'svd',
+    name: 'Sân vận động Cần Thơ',
+    sub: 'Đường chạy đỏ, khán đài mái xanh',
+    at: [140, -1736, 60, -1700, 1],
+    m: [106, -1720]
+  },
+  { id: 'mt', name: 'Mường Thanh', sub: 'Khách sạn mái kính vút cong', at: [282, -947, 262, -985, 26], m: [274, -962] },
+  {
+    id: 'xang',
+    name: 'Hồ Xáng Thổi',
+    sub: 'Bờ hồ, hoa đăng sáng ban đêm',
+    at: [-826, -174, -826, -200, 0],
+    m: [-826, -182]
+  },
+  { id: 'di', name: 'Ngồi tàu dạo sông', sub: 'Một vòng sông Cần Thơ', ride: true, m: [118, 30] },
+  { id: 'tren', name: 'Ngắm từ trên cao', sub: 'Bay phía trên bến sông', fly: [205, 78, 62, -118, -19], m: [205, 62] }
+];

@@ -1,0 +1,1 @@
+import fs from 'node:fs'; import { City } from '../src/city.js'; const b = fs.readFileSync('data/city.bin'), c = new City(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); for (const i of process.argv.slice(2)) { const g = c.G[+i]; console.log(i, [...g.k].join('/'), [...g.p].map(v => +v.toFixed(1)).join(',')); }
