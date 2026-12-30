@@ -155,7 +155,7 @@ export function buildHall(b) {
   b.wall(u0 - .2, u1, v0 - 1, v0);
   b.wall(u0 - .2, u1, v1, v1 + .4);
   b.wall(u1, u1 + 1, v0, v1);
-  for (const [u, v] of [[R0 + 1, v0 + .7], [R0 + 5, v0 + .7], [R0 + 9.5, v0 + .7], [R0 + 1, v1 - .6], [R0 + 5, v1 - .6], [R0 + 9.5, v1 - .6]]) b.items.push(['ghe', H.X(u + .4, v + (v < CV ? 1.1 : -1.1)), H.y + rake(u) + .9, H.Z(u + .4, v + (v < CV ? 1.1 : -1.1)), 2.4]);
+  for (const [u, v] of [[R0 + 1, v0 + .7], [R0 + 5, v0 + .7], [R0 + 9.5, v0 + .7], [R0 + 1, v1 - .6], [R0 + 5, v1 - .6], [R0 + 9.5, v1 - .6]]) b.items.push(['ghe', H.X(u + .4, v + (v < CV ? 1.1 : -1.1)), H.y + rake(u) + .9, H.Z(u + .4, v + (v < CV ? 1.1 : -1.1)), 3.2]);
 }
 
 export class Cinema {
@@ -426,7 +426,7 @@ export class Cinema {
     const h = this.mall.G.hero, f = this.face(), a = this.view3, d = clamp(turn(h.cy - f), -.7, .7), p = clamp(h.cp, -.4, .4),
       u = R0 + this.seat.i * PITCH + .78, y = this.Y + this.seat.i * RISE, v = S0 + (this.seat.j + .5) * SP;
     let q;
-    if (a === 0) q = [u + 1.9, mix(v, CV, .55), y + 1.98, f + d, .005 + p, .80];
+    if (a === 0) q = [u + 1.9, mix(v, CV, .55), y + 1.98, f + d, -.03 + p, .62];
     else if (a === 1) q = [SU + 6.6, CV, this.Y + SY + SH / 2, f + d, p, 2 * Math.atan(SH / 2 / 6.5) * 1.02];
     else q = [u - 2.0, v - .95, y + 1.42, f + PI - .42 + d, -.10 + p, .95];
     const c = this.PT(q[0], q[1]);

@@ -19,6 +19,7 @@ Mọi tệp nằm trong `src`.
 | Tên tiệm từng tầng Vincom | `malldata.js` |
 | Đồ đạc trong Vincom | `mallkit.js` |
 | Thang máy Vincom | `lift.js` |
+| Rạp phim tầng 5, vé, màn hình | `cinema.js`, phim ở `data/phim.mp4` |
 | Điện thoại, trộm xe, công an | `phone.js`, `heist.js`, `cops.js` |
 | Từng con đường nhìn ra sao | `streets.js`, `kerbside.js`, `ground.js` |
 | Nhà phố, bảng hiệu | `house.js`, `textures.js` |
