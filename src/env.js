@@ -58,7 +58,7 @@ export function envAt(h, o = {}) {
   for (const v of [top, bot]) {
     const l = v[0] * .3 + v[1] * .5 + v[2] * .2;
     const day = sstep(6, 24, al) * (1 - gr * .8);
-    for (let i = 0; i < 3; i++) v[i] = lerp(l, v[i], lerp(.62, .40, day)) * lerp(1, .80, day);
+    for (let i = 0; i < 3; i++) v[i] = lerp(l, v[i], lerp(.62, .27, day)) * lerp(1, .80, day);
   }
   const hh = h % 24,
     win = night * (hh > 12 ? lerp(.62, .2, sstep(21.3, 23.6, hh)) : lerp(.1, .34, sstep(4.2, 5.6, hh))) + .015;

@@ -46,4 +46,6 @@ Trong GitHub Desktop, mở thẻ **History**, bấm chuột phải vào lần l�
 
 ## Nhờ Claude Code viết giúp
 
-Mở Claude Code ngay trong thư mục của kho, nói việc muốn làm. Nên nhắc nó đọc `docs/BAN-DO-MA.md` trước.
+Mở Claude Code ngay trong thư mục của kho rồi nói việc muốn làm. Trong kho có sẵn skill `tay-do`: nó ghi hướng chung của game, hình phải ra sao, cách thử và cách đẩy lên. Claude tự đọc khi làm, hoặc bạn gõ `/tay-do` để nhắc.
+
+Trước khi chạy thử, nhớ kéo bản mới về đã.

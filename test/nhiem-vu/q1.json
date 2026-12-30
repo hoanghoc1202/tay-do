@@ -3,7 +3,7 @@
 {"js":"{const m=GAME.quest.who.L,h=GAME.hero;h.place(m.x+Math.sin(m.yaw)*1.5,m.z+Math.cos(m.yaw)*1.5,m.yaw+3.14,m.y)}","wait":900,"shot":1},
 {"js":"GAME.talk();0","wait":1800,"shot":1},
 {"js":"GAME.talk();0","wait":400},{"js":"GAME.talk();0","wait":400},{"js":"GAME.talk();0","wait":400},{"js":"GAME.talk();0","wait":1500,"shot":1},
-{"js":"[GAME.quest.cur&&GAME.quest.cur.m.id,GAME.quest.cur&&GAME.quest.cur.i,GAME.quest.way&&GAME.quest.way.length]","wait":200},
+{"js":"if(!GAME.quest.cur)GAME.talk();0","wait":900},{"js":"if(!GAME.quest.cur)GAME.talk();0","wait":900},{"js":"if(!GAME.quest.cur)GAME.talk();0","wait":900},{"js":"if(!GAME.quest.cur)GAME.talk();0","wait":900},{"js":"if(!GAME.quest.cur)GAME.talk();0","wait":900},{"js":"[GAME.quest.cur&&GAME.quest.cur.m.id,GAME.quest.cur&&GAME.quest.cur.i,GAME.quest.way&&GAME.quest.way.length]","wait":200},
 {"js":"{const c=GAME.quest.cur.s.pick;GAME.hero.place(c[0],c[1],0,.2)}","wait":900,"shot":1},
 {"js":"{const c=GAME.quest.cur.s.pick;GAME.hero.place(c[0],c[1],0,.2)}","wait":700},{"js":"{const c=GAME.quest.cur.s.pick;GAME.hero.place(c[0],c[1],0,.2)}","wait":900},
 {"js":"{const m=GAME.quest.who.L,h=GAME.hero;h.place(m.x+Math.sin(m.yaw)*1.5,m.z+Math.cos(m.yaw)*1.5,m.yaw+3.14,m.y)}","wait":900},

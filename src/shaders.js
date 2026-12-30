@@ -100,7 +100,7 @@ float shadow(vec3 p,vec3 N){
 // shade of clouds drifting over the town, soft edged
 float cloudSh(vec3 p){if(NIGHT>.5||uGlow.w<.1)return 1.;vec2 w=p.xz+uCam.xz-uSun.xz/max(uSun.y,.25)*420.-uWind.xy*TIME*7.;float n=textureLod(uNoi,w*.00047,0.).r*.68+textureLod(uNoi,w*.0017+.37,0.).g*.32;return 1.-.58*smoothstep(.52,.66,n)*(1.-NIGHT*2.);}
 // real leaves are more olive than paint, and no two trees are the same green. Blossoms keep their colour
-vec3 leafy(vec3 a,vec2 w){float k=smoothstep(.02,.18,(a.g-a.r)/max(a.g,.01));vec3 g=mix(a,vec3(dot(a,vec3(.35,.5,.15))),.10)*mix(vec3(.82,.90,.72),vec3(1.10,1.04,.62),smoothstep(.3,.7,texture(uNoi,w*.011).r));return mix(a,g,k);}
+vec3 leafy(vec3 a,vec2 w){float k=smoothstep(.02,.18,(a.g-a.r)/max(a.g,.01));vec3 g=mix(a,vec3(dot(a,vec3(.35,.5,.15))),.10)*mix(vec3(.82,.84,.70),vec3(1.08,.97,.62),smoothstep(.3,.7,texture(uNoi,w*.011).r));return mix(a,g,k);}
 vec2 lampUV(vec3 p){return (p.xz-uLR.xy)*uLR.z;}
 // warm tubes on the ceiling of the shop or house we are at, spilling a little onto the pavement
 vec3 roomL(vec3 p,vec3 N){if(uRmB.w<=0.)return vec3(0.);vec3 q=rmP(p);if(abs(q.x)>uRmB.x+3.||q.z<-uRmB.y-.02||q.z>5.||q.y>uRmB.z+.02)return vec3(0.);vec3 n=vec3(N.x*uRmA.w-N.z*uRmA.z,N.y,N.x*uRmA.z+N.z*uRmA.w);float s=0.;for(int i=0;i<4;i++){vec3 l=vec3((i&1)==0?-.46:.46,uRmB.z-.12,i<2?-.26:-.72)*vec3(uRmB.x,1.,uRmB.y)-q;float r2=dot(l,l);s+=(max(dot(n,l)/sqrt(r2),0.)*.85+.22)/(1.+r2*.16);}s=s*.62+.30;float o=q.z>-.1?smoothstep(5.,-.1,q.z)*smoothstep(uRmB.x+3.,uRmB.x-1.,abs(q.x))*.30*step(q.y,uRmB.z):1.;return vec3(1.,.93,.80)*uRmB.w*s*o;}
