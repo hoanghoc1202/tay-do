@@ -6,6 +6,7 @@ import { triangulate, area } from './poly.js';
 import { at, nearRoad } from './ground.js';
 import { style } from './streets.js';
 import { SIGNCAT, signAt } from './textures.js';
+import { furnish } from './shopkit.js';
 const W = [255, 255, 255];
 const WALL = [
   [240, 230, 204],
@@ -34,7 +35,7 @@ const CLOTH = [[196, 58, 48], [38, 108, 168], [44, 132, 92], [226, 150, 44], [15
 const RAILC = [[70, 74, 78], [232, 230, 224], [150, 124, 86], [92, 60, 48], [186, 190, 192]];
 const mul = (c, k) => c.map(v => clamp(Math.round(v * k), 0, 255));
 
-export const LIGHTS = [];
+export const LIGHTS = [], INSIDE = []; // INSIDE: furniture of open shops, as props
 let ZH = {};
 const SK = [];
 for (let k = 0; k < 64; k++) SK[((k >> 2) * 4 + (k & 3) * 17) % 64] = k;
@@ -462,36 +463,68 @@ export function hip(H, u0, u1, y, v0, v1, rise, ly, col, ov = .6, curve = 0) {
 
 const FLOOR = [L.FLOORA, L.FLOORB, L.FLOORC];
 function shopFront(H, R, hw, g0, ty, col, trim, near, lod, want = 0, plain = false) { // ground floor facing the street
-  const m = H.m, oh = Math.min(g0 - .55, R.r(2.9, 3.25)), pw = .2, night = R.chance(ty === 0 ? .78 : .35), n = R.n();
+  const m = H.m, oh = Math.min(g0 - .55, R.r(2.9, 3.25)), pw = .2, n0 = R.chance(ty === 0 ? .78 : .35), n = R.n();
   let sk = ZH.sg && R.chance(.5) ? SK[R.pick(ZH.sg)] : -1;
   sk = want || sk < 0 || LAST.includes(sk) ? anySign(R, want) : seen(sk);
   const cat = SHOP = SIGNCAT[signAt(sk)], shopL = [0, L.SHOP1, L.SHOP2, L.SHOP3, L.SHOP4, L.SHOP5, L.SHOP6, L.SHOP7][cat], face = R.pick([L.PLASTER, L.PLASTER, L.CERAMIC, L.STONE, L.PEEL]);
   let kind = ty === 0 ? (n < .62 ? 0 : n < .8 ? 1 : 2) : n < .3 ? 3 : n < .5 ? 1 : n < .68 ? 4 : 5; // 0 open shop 1 shutter 2 glass 3 folding gate 4 wooden doors 5 door and barred window
   if (!near && kind === 0) kind = 3;
+  // open shops are rooms with things in them; some have an aluminium front with the door slid open
+  const alu = kind === 2 && near && !lod && n < .74, room = !lod && near && (kind === 0 || alu), night = n0 || room;
+  if (alu) kind = 0;
   m.g = G.SOLID;
   m.mat(L.PLASTER, col);
   H.front(-hw, hw, oh, g0, 0, 0, 0, hw * .66, (g0 - oh) / 3);
   m.mat(face, face === L.CERAMIC || face === L.STONE ? R.pick([[236, 232, 224], [196, 186, 172], [150, 144, 140], [214, 204, 180]]) : col);
   H.front(-hw, -hw + pw, -.3, oh, 0, 0, 0, .1, 1, 150, 250);
   H.front(hw - pw, hw, -.3, oh, 0, 0, 0, .1, 1, 150, 250);
-  const a = -hw + pw, b = hw - pw, dp = kind === 0 ? 2.4 : kind === 2 ? .5 : .28;
+  const a = -hw + pw, b = hw - pw, dp = kind === 0 ? room ? clamp((H.dd || 6) - 1.2, 2.4, 3.3) : 2.4 : kind === 2 ? .5 : .28;
   m.g = G.DETAIL;
-  const inner = kind === 0 ? [236, 230, 214] : col;
-  m.mat(L.PLASTER, inner, kind === 0 ? F.LIT | F.SIGN : 0, kind === 0 && night ? 90 : 0);
-  if (kind === 0 && (cat === 1 || cat === 6 || cat === 5)) m.ly = L.GOODS;
-  if (kind === 0 && cat === 2) m.ly = L.SHOP2;
+  const inner = room ? [[238, 232, 216], [226, 236, 232], [240, 226, 204], [232, 234, 238], [214, 228, 214]][Math.floor(n * 997) % 5] : kind === 0 ? [236, 230, 214] : col, glow = room ? 34 : night ? 90 : 0;
+  m.mat(L.PLASTER, inner, kind === 0 ? F.LIT | F.SIGN : 0, kind === 0 ? glow : 0);
+  if (kind === 0 && !room && (cat === 1 || cat === 6 || cat === 5)) m.ly = L.GOODS;
+  if (kind === 0 && !room && cat === 2) m.ly = L.SHOP2;
   H.right(a, 0, oh, -dp, 0, 0, 0, dp / 2.4, 1, 190, 235);
   H.left(b, 0, oh, -dp, 0, 0, 0, dp / 2.4, 1, 190, 235);
-  m.ly = L.PLASTER;
-  H.under(a, b, oh, -dp, 0, 170);
+  m.ly = room ? L.WHITE : L.PLASTER;
+  H.under(a, b, oh, -dp, 0, room ? 205 : 170);
   m.mat(L.PAVE, [206, 200, 192], kind === 0 ? F.SIGN : 0, kind === 0 && night ? 40 : 0);
   H.top(a, b, .12, -dp, .02, 0, 0, (b - a) / 2, dp / 2, 200);
   m.mat(L.CONCRETE, [200, 196, 188]);
   H.front(-hw, hw, -.1, .12, .02, 0, 0, hw, .05, 150, 200);
   const w = b - a;
   if (kind === 0) {
-    m.mat(shopL, W, F.SIGN, night ? 105 : 20);
-    H.front(a, b, .12, oh, -dp, 0, 0, Math.max(1, Math.round(w / 4.4)), 1);
+    if (room && cat !== 5 && cat !== 6) {
+      // plain wall, tiled to shoulder height, a doorway with a curtain to the back of the house
+      m.mat(L.PLASTER, inner, F.SIGN, glow);
+      H.front(a, b, 1.45, oh, -dp, 0, 0, w / 3, .6, 200, 235);
+      m.mat(L.CERAMIC, cat === 3 || cat === 7 ? [226, 232, 230] : [236, 232, 222], F.SIGN, glow);
+      H.front(a, b, .12, 1.45, -dp, 0, 0, w / 2.4, .55, 170, 215);
+      if (w > 4.3 && cat !== 2 && cat !== 4 && cat !== 1) {
+        const c = (a + b) / 2, k = [[150, 60, 50], [60, 96, 130], [190, 150, 90], [96, 120, 86]][Math.floor(n * 463) % 4];
+        m.mat(L.WHITE, [30, 27, 25]);
+        H.front(c - .42, c + .42, .12, 2.15, -dp + .012);
+        m.mat(L.AWNING, k, F.SIGN, glow);
+        for (let i = 0; i < 6; i++) H.q([c - .42 + i * .14, .42, -dp + .05 + (i & 1) * .05], [c - .28 + i * .14, .42, -dp + .10 - (i & 1) * .05], [c - .28 + i * .14, 2.12, -dp + .06], [c - .42 + i * .14, 2.12, -dp + .06], i * .1, 0, i * .1 + .1, 1, 170, 235);
+        m.mat(L.WOOD, [150, 110, 76]);
+        for (const [p, q, r, s] of [[c - .5, c - .42, .12, 2.22], [c + .42, c + .5, .12, 2.22], [c - .5, c + .5, 2.15, 2.23]]) H.box(p, q, r, s, -dp, -dp + .06, 'flrt', .6);
+        m.mat(L.WHITE, [240, 238, 230], F.SIGN, glow);
+        m.g = G.DETAIL;
+      }
+      for (const [u, f] of [[a + .004, 'right'], [b - .004, 'left']]) H[f](u, .12, 1.45, -dp, -.05, 0, 0, dp / 2.4, .55, 170, 225);
+    } else {
+      m.mat(shopL, W, F.SIGN, room ? 45 : night ? 105 : 20);
+      H.front(a, b, .12, oh, -dp, 0, 0, Math.max(1, Math.round(w / 4.4)), 1);
+    }
+    if (room) furnish(H, new Rng((H.x * 31 | 0) * 7919 + (H.z * 17 | 0)), INSIDE, cat, a, b, dp, oh);
+    if (alu) {
+      m.mat(L.METAL, [206, 210, 214], F.SHINY);
+      const y1 = oh - .55, q = w * .24;
+      H.box(a, b, y1, y1 + .07, -.14, -.06, 'fbtu');
+      H.box(a, b, oh - .05, oh, -.14, -.06, 'fbu');
+      for (const [u, h] of [[a + .03, oh], [b - .03, oh], [a + q, y1], [b - q, y1], [(a + b) / 2, oh]]) if (h === y1 || Math.abs(u - (a + b) / 2) > .1) H.box(u - .03, u + .03, .12, h, -.14, -.06, 'fblr'); else H.box(u - .03, u + .03, y1, h, -.14, -.06, 'fblr');
+      for (const [p, r] of [[a, a + q], [b - q, b]]) for (const y of [.12, 1.0]) H.box(p, r, y, y + .06, -.13, -.07, 'fbtu');
+    }
   } else if (kind === 1) {
     m.mat(L.SHUTTER, R.pick([[196, 200, 202], [120, 150, 176], [206, 196, 172], [140, 156, 140]]));
     H.front(a, b, .12, oh, -dp, 0, 0, w / 3, 1, 170, 235);
@@ -657,6 +690,7 @@ function tube(H, w, d, fl, R, ty, fc, near, lod, old, sides = 0) {
     cov = !(ty === 0 && near && fl > 1 && !arc && w > 2.8) ? 0 : cq < .13 ? 1 : cq < (st === 3 ? .13 : .3) ? 2 : 0,
     back = fl > 2 && !cov && !arc && !sides && R.chance(.3) ? R.r(1.7, 2.6) : 0;
   m.sd = R.i(255);
+  H.dd = d;
   if (lod) {
     m.g = G.SOLID;
     m.mat(sl, side);
@@ -997,6 +1031,7 @@ function lowHouse(H, w, d, R, lod, urban) {
     sq = R.n(),
     wl = sq < .3 ? L.PARTY : sq < .5 ? L.TIN : sq < .8 ? L.PEEL : L.PLASTER;
   m.sd = R.i(255);
+  H.dd = d;
   m.g = G.SOLID;
   m.mat(wl, wl === L.PARTY ? [230, 226, 220] : wl === L.TIN ? R.pick(SIDEC) : col);
   H.right(hw, -.3, h, -d, 0, 0, 0, d / 3, h / 3, 150, 250);
@@ -1053,6 +1088,7 @@ function lowHouse(H, w, d, R, lod, urban) {
 function villa(H, w, d, fl, R, lod) {
   const m = H.m, hw = w / 2, fh = 3.5, top = fl * fh, col = R.pick(WALL), trim = [250, 248, 242];
   m.sd = R.i(255);
+  H.dd = d;
   m.g = G.SOLID;
   m.mat(L.PLASTER, col);
   const n = Math.max(1, Math.round(w / 3)), k = Math.max(1, Math.round(d / 3.2));
@@ -1250,6 +1286,7 @@ export function hall(H, w, d, fl, R, lod, P) {
     return h;
   }
   m.sd = R.i(255);
+  H.dd = d;
   const u = w / 2;
   m.g = G.SOLID;
   m.mat(L.METAL, col);
@@ -1318,6 +1355,7 @@ export function temple(H, w, d, R, lod, o = {}) {
 function hut(H, w, d, R, lod) {
   const m = H.m, u = w / 2;
   m.sd = R.i(255);
+  H.dd = d;
   m.g = G.SOLID;
   m.mat(R.chance(.6) ? L.TIN : L.WOOD, R.pick([[176, 170, 160], [160, 130, 100], [130, 150, 160]]));
   H.box(-u, u, -.2, 2.5, -d, 0, 'fblr', .4, 160, 240);

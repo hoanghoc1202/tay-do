@@ -1,7 +1,7 @@
 // One 128 m map tile: ground, houses, trees, poles, wires, street furniture and light sources.
 import { parkCar, parkBike } from './fleet.js';
 import { fields, ground, kerbs, paint, bridges, at, pointAt, clear, isA } from './ground.js';
-import { building, shapedBuilding, freshSigns, LIGHTS } from './house.js';
+import { building, shapedBuilding, freshSigns, LIGHTS, INSIDE } from './house.js';
 import { MB, Frame, F, G } from './mesh.js';
 import { M } from './models.js';
 import { L } from './layers.js';
@@ -602,7 +602,7 @@ export function tile(city, t, lod) {
     inst = [],
     lights = [],
     ty = city.tileType?.(t);
-  LIGHTS.length = 0;
+  LIGHTS.length = INSIDE.length = 0;
   ground(city, f, m, land, lod);
   if (!lod) {
     kerbs(city, f, m);
@@ -621,5 +621,6 @@ export function tile(city, t, lod) {
   for (let i = 0, q = city.plantL || []; i < q.length; i += 8)
     if (city.tileOf(q[i], q[i + 2]) === t) lights.push(...q.slice(i, i + 8));
   for (const v of LIGHTS) lights.push(v);
+  for (const v of INSIDE) inst.push(v);
   return { t, lod, m: m.out(), land: land.out(), inst: new Float32Array(inst), lights: new Float32Array(lights) };
 }

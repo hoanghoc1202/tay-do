@@ -18,6 +18,7 @@ Mọi tệp nằm trong `src`.
 | Điện thoại, trộm xe, công an | `phone.js`, `heist.js`, `cops.js` |
 | Từng con đường nhìn ra sao | `streets.js`, `kerbside.js`, `ground.js` |
 | Nhà phố, bảng hiệu | `house.js`, `textures.js` |
+| Đồ đạc bên trong tiệm (kệ, tủ mát, sào áo, quầy, bàn ghế) | `shopkit.js` |
 | Địa điểm lớn: bến, chợ, cầu, Vincom, trường, công viên | `places.js`, `landmarks.js`, `big.js`, `sites.js`, `compounds.js` |
 | Điểm nhảy nhanh trên bản đồ | `spots.js` |
 | Cái Răng, Hưng Phú, tòa Royal / Nam Á Bank, ghe hàng chợ nổi | `cairang.js`, `data/hung-phu-reference.json`; dữ liệu và cách dựng: [CAI-RANG.md](CAI-RANG.md) |

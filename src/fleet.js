@@ -346,7 +346,7 @@ export const MOTO = {
     B: body('exciter'),
     col: [[.01, .06, .42], [.01, .06, .42], blk, red, [.05, .36, .34]],
     v: 1.25,
-    rim: [34, 60, 170]
+    rim: [34, 35, 39]
   },
   winner: {
     name: 'Honda Winner X',
