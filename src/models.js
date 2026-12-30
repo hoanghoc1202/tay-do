@@ -3,6 +3,7 @@ import { L } from './layers.js';
 import { F, G, MB, Frame } from './mesh.js';
 import { Rng, clamp, lerp } from './util.js';
 import { KITS } from './shopkit.js';
+import { KITS2 } from './mallkit.js';
 export const M = {
   SAO: 0,
   BANG: 1,
@@ -1681,7 +1682,7 @@ PROPS[M.LEAF] = m => {
   both(m, c, r, t, l);
   both(m, c, l, b, r);
 };
-Object.assign(PROPS, KITS);
+Object.assign(PROPS, KITS, KITS2);
 export function buildModels() {
   const out = [];
   for (const [set, tr] of [[TREES, 1], [PROPS, 0]])

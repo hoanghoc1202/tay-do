@@ -179,8 +179,25 @@ function xuanKhanh() { // Vincom Plaza Xuân Khánh with the Sheraton tower behi
   m.mat(L.WHITE, [34, 34, 38], F.SHINY);
   H.box(-12, 12, 8, 21.5, 2.6, 2.9, 'flrtu');
   poster(H, 0, 8.7, 22, 11.9, 3.05, 1, 235);
-  m.mat(L.GLASSDOOR, W, F.LIT | F.SHINY, 240);
-  H.front(-14, 14, .2, 5.2, .9, 0, 0, 7, 1);
+  // the lit hall seen through the front doors
+  for (const [y0, y1, c, e] of [[.2, 1.5, [226, 206, 176], 70], [1.5, 3.9, [250, 238, 214], 95], [3.9, 5.2, [255, 246, 226], 130]]) {
+    K.led(m, c, e);
+    H.front(-14, 14, y0, y1, .82);
+  }
+  [[-11.6, [150, 26, 34]], [-7.4, [24, 60, 120]], [-3.6, [28, 28, 34]], [3.6, [186, 24, 36]], [7.4, [20, 96, 86]], [11.6, [36, 30, 40]]].forEach(([u, c]) => {
+    K.led(m, c, 120);
+    H.front(u - 1.6, u + 1.6, 3.0, 3.5, .84);
+    K.led(m, [255, 250, 240], 170);
+    H.front(u - .9, u + .9, 3.18, 3.32, .85);
+    K.led(m, [c[0] * .5 + 90, c[1] * .5 + 84, c[2] * .5 + 80], 60);
+    H.front(u - 1.5, u + 1.5, .9, 2.9, .84);
+  });
+  m.sd = 3;
+  m.mat(L.WHITE, [58, 60, 66], F.SHINY);
+  for (let u = -14; u <= 14; u += 2) H.box(u - .05, u + .05, .2, 5.2, .84, 1.0, 'flr');
+  for (const y of [.2, 2.7, 5.1]) H.box(-14, 14, y, y + .08, .84, 1.0, 'ftu');
+  m.mat(L.WHITE, [206, 210, 216], F.SHINY);
+  for (let u = -13; u <= 13; u += 2) for (const s of [-.12, .12]) H.box(u + s - .02, u + s + .02, 1.0, 1.9, 1.02, 1.06, 'flr');
   m.mat(L.WHITE, [40, 40, 44], F.SHINY);
   H.box(-15, 15, 5.2, 5.9, .3, 4.6, 'flrtu');
   text(H, 'VINCOM', 0, 21.6, 21, 2.75, RED, 255, .4);

@@ -1,5 +1,6 @@
 // Every surface in the game is painted here at start-up on 512px canvases.
 // Mask meaning on walls: white = takes the building colour, grey = keeps its own colour, black = window glass. On cut-outs the mask is coverage.
+import { NAMES as NAMES_M, ROWS, NML } from './malldata.js';
 import { BADGES } from './fleet.js';
 import { L, LN } from './layers.js';
 import { NAMES, lines } from './blockdata.js';
@@ -1129,6 +1130,36 @@ export async function paintAll(plates, put, progress, K = 1) {
     ov(nCloud, .3);
     ov(nFine, .3);
   });
+  await layer('MARBLE', 246, () => { // two by two polished slabs with soft veins
+    fill('#efeae0');
+    const h = S / 2;
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+      const d = R.r(-5, 5);
+      c.save();
+      c.beginPath();
+      c.rect(i * h, j * h, h, h);
+      c.clip();
+      rc(i * h, j * h, h, h, rgb(240 + d, 235 + d, 226 + d));
+      for (let n = 0; n < 9; n++) {
+        let x = i * h + R.r(-40, h), y = j * h + R.r(-40, h), t = R.r(.3, 1.2);
+        c.lineWidth = R.r(.6, 2.6);
+        c.strokeStyle = rgb(178, 160, 136, R.r(.10, .34));
+        c.beginPath();
+        c.moveTo(x, y);
+        for (let q = 0; q < 14; q++) {
+          t += R.r(-.5, .5);
+          c.lineTo(x += Math.cos(t) * 22, y += Math.sin(t) * 22);
+        }
+        c.stroke();
+      }
+      c.restore();
+    }
+    ov(nCloud, .16);
+    for (const q of [0, h]) {
+      rc(q, 0, 1.5, S, 'rgba(120,108,92,.7)');
+      rc(0, q, S, 1.5, 'rgba(120,108,92,.7)');
+    }
+  });
   await layer('CERAMIC', 46, () => {
     fill('#e8e4da');
     const k = S / 16;
@@ -1500,6 +1531,21 @@ export async function paintAll(plates, put, progress, K = 1) {
           c.restore();
         }
       }
+    });
+  // boards of the shops inside Vincom Xuân Khánh
+  for (let q = 0; q < NML; q++)
+    await layer('MALL' + q, 240 + q, () => {
+      fill('#222', G5);
+      NAMES_M.slice(q * ROWS, q * ROWS + ROWS).forEach(([t, , bg, fg], i) => {
+        c.fillStyle = bg;
+        c.fillRect(0, i * 64, S, 64);
+        c.fillStyle = fg;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        let z = 46;
+        do c.font = `800 ${z}px ${FONTS[0]}, "Segoe UI", Arial`; while (c.measureText(t).width > 480 && (z -= 2) > 14);
+        c.fillText(t, 256, i * 64 + 34);
+      });
     });
   for (let q = 0; q < 4; q++)
     await layer('BIG' + q, 120 + q, () => {

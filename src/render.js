@@ -380,6 +380,7 @@ export class Renderer {
     P('spd', S.VS_SPOT, S.FS_SPOT, 'DARK');
     P('spl', S.VS_SPOT, S.FS_SPOT);
     P('col', S.VS_COL, S.FS_COL);
+    P('gls', S.VS_WORLD, S.FS_GLASS, m);
     P('sky', S.VS_FULL, S.FS_SKY);
     P('wat', S.VS_WATER, S.FS_WATER, m);
     P('far', S.VS_FAR, S.FS_FAR);
@@ -705,7 +706,7 @@ export class Renderer {
       const c = this.casc[k];
       U.set(c.ok ? this.shMat(c, cam) : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 9, 9, 1], 16 + k * 16);
     }
-    const lr = this.lr;
+    const lr = this.indoor ? { x: 1e6, z: 1e6, S: this.lr.S } : this.lr;
     U.set([
       ...cam,
       env.time,
@@ -756,7 +757,9 @@ export class Renderer {
         U.set([1, a.span * 2 / a.res, 0, 0], 156);
       } else U[156] = 0;
     }
-    if (this.room) U.set(this.room, 160); else U[167] = 0;
+    if (this.indoor) U.set([this.mirrorY || 0, i === 0 && this.mirrorY ? 1 : 0, 0, -1], 164);
+    else if (this.room) U.set(this.room, 160);
+    else U[167] = 0;
     const p = this.pb;
     if (p && p.n > 5 && i === 0) {
       const a = p.at[p.a], b = p.at[p.b];
@@ -946,7 +949,7 @@ export class Renderer {
     };
     on(true);
     gl.clear(gl.DEPTH_BUFFER_BIT);
-    const g1 = k < 2 ? 1 : 0, solid = ls.concat(w.marks.filter(q => sphIn(P, q.x - C[0], q.y - C[1], q.z - C[2], q.r)));
+    const g1 = k < 2 ? 1 : 0, solid = ls.concat((w.shade || w.marks).filter(q => sphIn(P, q.x - C[0], q.y - C[1], q.z - C[2], q.r)));
     for (let i = 0; i < solid.length;) {
       const U = use('ds');
       let n = 0;
@@ -993,6 +996,7 @@ export class Renderer {
       }
   }
   topDown(w, cam, env) {
+    if (w.indoor) return;
     const lr = this.lr, x = Math.round(cam[0] / 8) * 8 - 256, z = Math.round(cam[2] / 8) * 8 - 256, far = Math.hypot(x - lr.x, z - lr.z);
     if (far < 40 && (lr.ver === w.vers[4] || performance.now() - lr.at < 1200)) return;
     if (far < 150) {
@@ -1183,7 +1187,7 @@ export class Renderer {
         mk = w.marks.filter(m => Math.hypot(m.x - C[0], m.z - C[2]) < 240 + m.r && sphIn(P, m.x - C[0], m.y - C[1], m.z - C[2], m.r));
       let U = this.use('rs');
       this.tiles(ls, C, U, t => t.m, 0, 1);
-      this.tiles(mk, C, U, t => t.m, 0, 1);
+      this.tiles(mk, C, U, t => t.m, 0, w.indoor ? 2 : 1);
       U = this.use('rl');
       this.tiles(ls, C, U, t => t.land, 1, 1);
       gl.disable(gl.CULL_FACE);
@@ -1270,13 +1274,14 @@ export class Renderer {
     this.chores(busy);
     this.bindAll();
     if (q.hq && this.boxT !== 0) this.probe(w, cam, env);
-    const wy = env.water, wet = w.waterNear(cam, P);
+    const ind = w.indoor, wy = ind ? ind.plane(cam[1]) : env.water, wet = ind ? q.refl > .35 : w.waterNear(cam, P);
+    this.mirrorY = ind && wet && cam[1] > wy ? wy : 0;
     let has = 0;
     if (wet && cam[1] > wy) {
       const rc = [cam[0], 2 * wy - cam[1], cam[2]],
         fl = new Float32Array([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]),
         rv = mul(vp, fl);
-      this.frame(1, rv, rc, env, wy - .05, .99999);
+      this.frame(1, rv, rc, env, wy + (ind ? .02 : -.05), .99999);
       gl.bindFramebuffer(gl.FRAMEBUFFER, R.rf);
       gl.viewport(0, 0, R.rw, R.rh);
       gl.depthMask(true);
@@ -1298,7 +1303,7 @@ export class Renderer {
     gl.depthMask(true);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     const ls = this.scene(w, cam, P, env, false, 110 * q.prop);
-    if (q.hq && cam[1] < 26 && !this.nograss) {
+    if (q.hq && cam[1] < 26 && !this.nograss && !w.indoor) {
       const U = this.use('gra'), F = A.focus || cam;
       gl.uniform4f(U.uFt, this.foot ? this.foot[0] : 1e6, this.foot ? this.foot[1] : 1e6, .42, 0);
       gl.disable(gl.CULL_FACE);
@@ -1313,7 +1318,16 @@ export class Renderer {
     }
     gl.disable(gl.CULL_FACE);
     let u;
-    if (wet || cam[1] > 25) {
+    if (ind) {
+      u = this.use('gls');
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
+      this.tiles(w.marks, cam, u, t => t.glass, 0, 0);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+    }
+    if (!ind && (wet || cam[1] > 25)) {
       u = this.use('wat');
       gl.uniform1f(u.uY, wy);
       gl.uniform1i(u.uNb, w.nw || 0);
@@ -1326,6 +1340,7 @@ export class Renderer {
       gl.drawArrays(gl.TRIANGLES, 0, this.big.n);
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
+    if (!w.indoor) {
     u = this.use('far');
     gl.activeTexture(gl.TEXTURE14);
     gl.bindTexture(gl.TEXTURE_2D, this.maskT);
@@ -1344,6 +1359,7 @@ export class Renderer {
     gl.bindVertexArray(this.big.v);
     gl.drawArrays(gl.TRIANGLES, 0, this.big.n);
     gl.disable(gl.POLYGON_OFFSET_FILL);
+    }
     u = this.use('sky');
     gl.uniformMatrix4fv(u.uIVP, false, inv(vj));
     gl.depthMask(false);
@@ -1360,7 +1376,7 @@ export class Renderer {
           gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, t.lights.n);
           this.stat.calls++;
         }
-      if (w.markLights) {
+      if (w.markLights && !w.indoor) {
         gl.bindVertexArray(w.markLights.v);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, w.markLights.n);
       }

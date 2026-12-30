@@ -201,6 +201,7 @@ export class World {
     if (o.lights) R.freeSet(o.lights);
   }
   pick(cam, far, r0) {
+    if (this.indoor) return [];
     const L = [];
     for (const e of this.T.values()) {
       const o = e[1] || e[0];
@@ -213,6 +214,7 @@ export class World {
     return L.sort((a, b) => a.d - b.d);
   }
   waterNear(cam, P) {
+    if (this.indoor) return false;
     for (const e of this.T.values()) {
       const o = e[1] || e[0];
       if (!o.wet) continue;
@@ -258,6 +260,7 @@ export class World {
     return o;
   }
   wet(x, z) {
+    if (this.indoor) return false;
     const o = this.cell(x, z);
     return o.wet ?? this.wet0(x, z);
   }
@@ -277,6 +280,7 @@ export class World {
     return false;
   }
   floor(x, z, y) {
+    if (this.indoor) return this.indoor.floor(x, z, y);
     if (roomAt(x, z)) return Y0;
     const c = this.city, b = c.places.deck(x, z, y);
     if (b != null) return b;
@@ -348,6 +352,7 @@ export class World {
     return o;
   }
   hit(x, z, r, y) {
+    if (this.indoor) return this.indoor.hit(x, z, r, y);
     return houseAt(this.city, x, z, r) !== -1 || this.solid(x, z, r, y);
   }
   solid(x, z, r, y = 0) {
@@ -379,6 +384,7 @@ export class World {
     return false;
   }
   prop(x, z, r) {
+    if (this.indoor) return false;
     if (bump(x, z, r)) return true;
     const c = this.city, T = c.T;
     for (const [ox, oz] of [[0, 0], [2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]]) {

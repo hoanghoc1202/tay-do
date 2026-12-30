@@ -272,6 +272,7 @@ export const SHOP = [
   { id: 'banhmi', name: 'Ổ bánh mì thịt', sub: 'Ăn vô khỏe liền, đầy máu', cost: 20, use: 'hp' },
   { id: 'nuocmia', name: 'Ly nước mía', sub: 'Hết mệt, đầy hơi', cost: 10, use: 'st' },
   { id: 'caphe', name: 'Cà phê sữa lon', sub: 'Một phút chạy hoài không mệt', cost: 25, use: 'cof' },
+  { id: 'noan', name: 'Một phần lẩu nướng', sub: 'No tới chiều, đầy máu', cost: 60, use: 'hp' },
   { id: 'phaobong', name: 'Bó pháo bông', sub: 'Bắn sáng trời bến sông', cost: 60, use: 'fire' },
   { id: 'chay', name: 'Tập chạy bến sông', sub: 'Chạy nhanh hơn, lâu mệt hơn', cost: 200, up: 'run', max: 3 },
   { id: 'boi', name: 'Lớp bơi sông', sub: 'Bơi nhanh hơn', cost: 180, up: 'swim', max: 3 },

@@ -280,6 +280,7 @@ export class UI {
       }
       if (!n && district) n = district;
       const region = G.city.h.caiRang;
+      if (G.mall.on) n = 'Vincom Xuân Khánh · ' + G.mall.name;
       if (!G.rooms.in && region) {
         if (region.bank && Math.hypot(x - region.bank.point[0], z - region.bank.point[1]) < 70) n = region.bank.name;
         else if (Math.hypot(x - region.market[0], z - region.market[1]) < 420 && G.W.wet(x, z)) n = 'Chợ nổi Cái Răng';

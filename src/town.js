@@ -505,6 +505,7 @@ export class Town {
   }
   // ---- getting a vehicle: free ones, parked ones, or someone else's
   ride(x, z) {
+    if (this.W.indoor) return null;
     let b = null, d = 3.4;
     for (const r of this.rides) {
       if (r.gone || r.rider || r.sunk || r.show) continue;
@@ -622,6 +623,12 @@ export class Town {
   // ---- every frame
   step(dt) {
     const G = this.G, he = G.hero, foot = G.P.mode === 'walk' && !G.free && !G.intro;
+    if (this.W.indoor) {
+      this.eye = [he.x, he.y, he.z];
+      for (const m of this.men) if (!m.dead) this.move(m, dt, he, foot);
+      if (this.men.some(m => m.dead)) this.men = this.men.filter(m => !m.dead);
+      return;
+    }
     this.eye = foot ? [he.x, he.y, he.z] : G.V.pos;
     const Q = QUOTA[G.R.qn] || QUOTA.med;
     this.quota = [Q[0] * (this.late || 1), Q[1] * (this.late || 1) * (1 - .45 * (G.opt?.rain || 0))];

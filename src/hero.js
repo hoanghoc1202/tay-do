@@ -866,7 +866,7 @@ export class Hero {
     const base = this.y;
     for (let d = .3; d <= want + .15; d += .16) {
       const x = ax - f[0] * d, y = C[1] - f[1] * d, z = az - f[2] * d;
-      if (W.hit(x, z, .16, y > base + 2.6 ? 99 : base) || rm && bump(x, z, .1, y)) {
+      if (W.indoor ? W.indoor.shut(x, y, z) : W.hit(x, z, .16, y > base + 2.6 ? 99 : base) || rm && bump(x, z, .1, y)) {
         dist = max(.35, d - .22);
         break;
       }

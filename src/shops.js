@@ -12,7 +12,9 @@ const HOME = {
   tulanh: ['Tủ lạnh', 'Có sẵn đồ ăn, khỏi tốn tiền'],
   tv: ['Ti vi', 'Đổi đài nghe nhạc'],
   sotay: ['Bàn viết', 'Coi sổ nhiệm vụ, cất bàn chơi'],
-  catalog: ['Cuốn danh sách xe', 'Coi hết xe đang bán']
+  catalog: ['Cuốn danh sách xe', 'Coi hết xe đang bán'],
+  thang: ['Thang máy', 'Bấm gọi, đợi cửa mở rồi bước vô'],
+  phim: ['Vé coi phim', 'Hai tiếng trong rạp, coi xong khỏe re']
 },
   DO = {
     giuong: 'Đi ngủ',
@@ -20,7 +22,9 @@ const HOME = {
     tulanh: 'Lấy đồ ăn',
     tv: 'Đổi đài',
     sotay: 'Coi sổ',
-    catalog: 'Coi danh sách xe'
+    catalog: 'Coi danh sách xe',
+    thang: 'Gọi thang máy',
+    phim: 'Mua vé  ·  80 xu'
   };
 export class Rooms {
   constructor(G) {
@@ -48,7 +52,7 @@ export class Rooms {
     let b = null, m = 9;
     for (const o of r.items) {
       const dx = o.x - h.x, dz = o.z - h.z, d = hypot(dx, dz);
-      if (d > o.R) continue;
+      if (d > o.R || abs(o.y - h.y) > 2.6) continue;
       const f = (dx * sin(h.yaw) + dz * cos(h.yaw)) / (d || 1),
         c = (dx * sin(h.cy) + dz * cos(h.cy)) / (d || 1),
         q = Math.max(f, c);
@@ -99,6 +103,8 @@ export class Rooms {
       return true;
     }
     if (o.id === 'giuong') this.sleep(o);
+    else if (o.id === 'phim') this.film();
+    else if (o.id === 'thang') G.mall.lift.call(o);
     else if (o.id === 'tudo') {
       Q.view = 'tu';
       G.ui.panel('shop');
@@ -122,6 +128,21 @@ export class Rooms {
       }
     }
     return true;
+  }
+  film() {
+    const G = this.G, Q = G.quest, s = Q.s, h = G.hero;
+    if (s.money < 80) return G.ui.toast(`Còn thiếu ${vn(80 - s.money)} xu nữa`, 2400);
+    s.money -= 80;
+    G.snd?.('money');
+    h.b.play('give', .8, { in: .12 });
+    Q.bars(1);
+    Q.fade('Hai tiếng sau…', () => {
+      G.V.hour = (G.V.hour + 2) % 24;
+      h.hp = h.max;
+      h.st1 = 100;
+      Q.save();
+      G.after(1, () => G.ui.toast(pick(['Phim hay dữ! Khúc cuối ai cũng rớt nước mắt', 'Phim cười muốn xỉu. Bắp rang hết hồi nào không hay', 'Phim ma mà cả rạp la còn sợ hơn phim']), 3600));
+    });
   }
   sleep(o) {
     const G = this.G, h = G.hero, Q = G.quest, V = G.V;
@@ -155,11 +176,11 @@ export class Rooms {
     }
     this.full -= dt;
     const walk = G.P.mode === 'walk';
-    if ((this.t -= dt) < 0 && G.W.marksReady) {
+    if ((this.t -= dt) < 0 && G.W.marksReady && !G.mall.on) {
       this.t = .4;
       this.crew(T, Q, h);
     }
-    const r = walk ? roomAt(h.x, h.z) : null;
+    const r = walk ? G.mall.on ? G.mall.room : roomAt(h.x, h.z) : null;
     if (r !== this.in) {
       this.in = r;
       if (r && h.st === 'foot') {
@@ -170,7 +191,7 @@ export class Rooms {
         if (r.id === 'nha') Q.s.home = 1;
       }
     }
-    this.it = walk && !Q.dl && !G.busy && !G.ui.open ? this.look() : null;
+    this.it = walk && !Q.dl && !G.busy && !G.ui.open && !G.mall.lift.in ? this.look() : null;
     this.label();
   }
   crew(T, Q, h) {
@@ -263,6 +284,11 @@ export class Rooms {
   }
   // light of the nearest place, for the shader
   light(env) {
+    if (this.G.mall.on) {
+      this.G.R.room = null;
+      this.G.mall.light(env);
+      return;
+    }
     const c = this.G.V.pos;
     let b = null, m = 90;
     for (const r of ROOMS) {

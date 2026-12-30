@@ -411,7 +411,7 @@ export class Sound {
       foot = P.mode === 'walk';
     const r = foot && he.st === 'ride' ? he.ride : null;
     for (const s of he.steps) {
-      const [n, k] = W.city.places.deck?.(he.x, he.z, he.y) != null || he.y < -.35 ? ['go', 2] : W.grass?.(he.x, he.z) ? ['co', 2] : ['buoc', 4];
+      const [n, k] = W.indoor ? ['buoc', 4] : W.city.places.deck?.(he.x, he.z, he.y) != null || he.y < -.35 ? ['go', 2] : W.grass?.(he.x, he.z) ? ['co', 2] : ['buoc', 4];
       this.play(n + (1 + (random() * k | 0)), (.16 + s * .30), null, .92 + random() * .16);
     }
     if ((this.at = (this.at || 0) - dt) < 0) {
@@ -420,7 +420,7 @@ export class Sound {
         z = V.pos[2],
         q = W.city.places.quay,
         [d] = q.near(x, z),
-        low = clamp(1 - (V.pos[1] - 3) / 60, .1, 1),
+        low = W.indoor ? .12 : clamp(1 - (V.pos[1] - 3) / 60, .1, 1),
         river = clamp(1 - max(0, d - 2) / 42, 0, 1),
         wet = foot && (he.st === 'swim' || r?.K.type === 'boat');
       let cars = 0;
@@ -429,7 +429,7 @@ export class Sound {
       this.set(this.L.pho, clamp(.10 + cars * .045, 0, .5) * low * (wet ? .4 : 1));
       this.set(this.L.de, night ? .10 * low : 0);
       this.set(this.L.chim, night ? 0 : (h < 9 ? .3 : .13) * low);
-      this.set(this.L.gio, clamp((V.pos[1] - 14) / 50, 0, .7) + (r ? clamp(abs(r.v) / 26, 0, 1) ** 2 * .5 : 0));
+      this.set(this.L.gio, (W.indoor ? .03 : clamp((V.pos[1] - 14) / 50, 0, .7)) + (r ? clamp(abs(r.v) / 26, 0, 1) ** 2 * .5 : 0));
       this.set(this.L.mua, (G.opt?.rain || 0) * (r && r.K.type === 'car' ? .45 : .8) * low);
       {
         const c = G.cops?.near();

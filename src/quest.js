@@ -22,7 +22,7 @@ const within = (h, [a, b]) => a < b ? h >= a && h < b : h >= a || h < b,
   FRESH = () => ({
     v: 1,
     playerName: '',
-    money: 60,
+    money: 10000,
     xp: 0,
     lv: 1,
     done: {},
@@ -60,7 +60,7 @@ export class Quest {
     this.cabT = 25;
     this.t = 0;
     this.inst = [];
-    this.shown = s?.money ?? 60;
+    this.shown = s?.money ?? 10000;
     this.apply();
     G.beaten = m => this.beaten(m);
     G.faint = () => this.faint();
@@ -77,7 +77,7 @@ export class Quest {
   save() {
     const h = this.G.hero;
     if (h.st === 'foot' && !h.air && this.G.P.mode === 'walk' && !this.G.intro)
-      this.s.pos = [+h.x.toFixed(1), +h.z.toFixed(1), +h.yaw.toFixed(2), +h.y.toFixed(1)];
+      this.s.pos = this.G.mall?.on ? this.G.mall.out() : [+h.x.toFixed(1), +h.z.toFixed(1), +h.yaw.toFixed(2), +h.y.toFixed(1)];
     this.s.hour = +(this.G.V.hour % 24).toFixed(2);
     this.G.store.set('save', this.s);
   }
@@ -1294,6 +1294,7 @@ export class Quest {
   }
   bring(id) {
     const G = this.G, h = G.hero, own = this.s.own;
+    if (G.mall.on) return G.ui.toast('Ra ngoài đường rồi gọi xe nghen', 2400);
     if (!own.length) {
       G.ui.toast('Chưa có xe riêng. Bấm N để coi xe bán.', 3000);
       return;

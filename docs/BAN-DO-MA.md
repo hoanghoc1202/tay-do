@@ -15,6 +15,10 @@ Mọi tệp nằm trong `src`.
 | Nhiệm vụ và lời thoại | `story.js` (nội dung), `quest.js` (cách chạy) |
 | Câu nói của người đi đường | `say.js` |
 | Tiệm, nhà, đồ mua được | `rooms.js`, `shops.js` |
+| Bên trong Vincom Xuân Khánh: dựng tầng, tiệm, đi lại | `mall.js` |
+| Tên tiệm từng tầng Vincom | `malldata.js` |
+| Đồ đạc trong Vincom | `mallkit.js` |
+| Thang máy Vincom | `lift.js` |
 | Điện thoại, trộm xe, công an | `phone.js`, `heist.js`, `cops.js` |
 | Từng con đường nhìn ra sao | `streets.js`, `kerbside.js`, `ground.js` |
 | Nhà phố, bảng hiệu | `house.js`, `textures.js` |
