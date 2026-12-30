@@ -9,6 +9,7 @@ import { Rng, hash, clamp, noise2 } from './util.js';
 import { style, facing } from './streets.js';
 import { median, whitewash, arches } from './kerbside.js';
 import { pip2, plateList, promenade } from './places.js';
+import { caiRangTile } from './cairang.js';
 
 // houses near a 16 m cell, worked out once; the test itself stays exact
 function nearHouses(city, i, j, key) {
@@ -615,6 +616,7 @@ export function tile(city, t, lod) {
   const g = sub(f);
   dress(city, t, g, m, lod, inst, lights);
   promenade(city, t, g, m, lod, inst, lights, houseAt);
+  caiRangTile(city, t, m, lod, inst, lights);
   for (const p of city.plant?.get(t) || []) if (!lod || p[0] < 20) inst.push(...p);
   for (let i = 0, q = city.plantL || []; i < q.length; i += 8)
     if (city.tileOf(q[i], q[i + 2]) === t) lights.push(...q.slice(i, i + 8));

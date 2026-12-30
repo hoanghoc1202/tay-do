@@ -20,6 +20,7 @@ Mọi tệp nằm trong `src`.
 | Nhà phố, bảng hiệu | `house.js`, `textures.js` |
 | Địa điểm lớn: bến, chợ, cầu, Vincom, trường, công viên | `places.js`, `landmarks.js`, `big.js`, `sites.js`, `compounds.js` |
 | Điểm nhảy nhanh trên bản đồ | `spots.js` |
+| Cái Răng, Hưng Phú, tòa Royal / Nam Á Bank, ghe hàng chợ nổi | `cairang.js`, `data/hung-phu-reference.json`; dữ liệu và cách dựng: [CAI-RANG.md](CAI-RANG.md) |
 | Người đi bộ và xe cộ trong phố | `town.js`, `traffic.js`, `signals.js` |
 | Chó, mèo, bồ câu, ghe | `critters.js`, `life.js` |
 | Lá rơi, bướm, đàn cò, chim én, đom đóm, cá quẫy, khói bếp | `ambient.js` |
@@ -41,6 +42,6 @@ Mọi tệp nằm trong `src`.
 ## Việc nên làm trước
 
 - Bẻ khóa và đánh nhau: chỉnh cho đã tay hơn.
-- Cái Răng, Bình Thủy, sân bay: ngoài Ninh Kiều còn sơ sài.
+- Cái Răng đã có dữ liệu địa lý mở rộng và mô hình Hưng Phú / Nam Á Bank; cần đối chiếu thêm từng mặt tiền. Bình Thủy và sân bay còn sơ sài.
 - Nhà và tiệm nhỏ ở các đường phụ mới gần đúng, cần người rành từng khu.
 - Nhiệm vụ mới, thêm chỗ bí ẩn.

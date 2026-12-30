@@ -180,5 +180,23 @@ export class MapView {
         break;
       }
     }
+    if (k / r >= .5) {
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.font = `500 ${11 * r}px "Be Vietnam Pro",sans-serif`;
+      const accepted = keep.slice();
+      for (const [name, kind, px, pz] of c.h.caiRang?.pois || []) {
+        const x = X(px), z = Z(pz), width = g.measureText(name).width;
+        if (x < 12 * r || x + width > W - 16 * r || z < 14 * r || z > H - 14 * r) continue;
+        const box = [x - 4 * r, z - 8 * r, x + width + 12 * r, z + 8 * r];
+        if (accepted.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+        let crowded = false;
+        for (let i = 0; i < used.length; i += 2) if (used[i] > box[0] && used[i] < box[2] && Math.abs(used[i + 1] - z) < 13 * r) { crowded = true; break; }
+        if (crowded) continue;
+        accepted.push(box);
+        g.fillStyle = /hospital|clinic|pharmacy/.test(kind) ? '#ffa4ba' : /school|university/.test(kind) ? '#9bc7f4' : '#b7d8ba';
+        g.beginPath(); g.arc(x, z, 2.7 * r, 0, 7); g.fill();
+        g.strokeStyle = '#172024'; g.lineWidth = 3 * r; g.strokeText(name, x + 7 * r, z); g.fillText(name, x + 7 * r, z);
+      }
+    }
   }
 }

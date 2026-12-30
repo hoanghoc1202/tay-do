@@ -15,6 +15,8 @@ Máy Mac hoặc Linux: chạy `npm install`, rồi `npm run dung`, rồi mở `b
 
 Lần đầu vào game, nhập tên nhân vật (tối đa 24 ký tự). Tên được lưu cùng tiến trình và dùng trong hội thoại, điện thoại. Bàn chơi cũ chưa có tên sẽ hỏi một lần khi chơi tiếp, giữ nguyên tiến trình.
 
+Khu Cái Răng đã được mở rộng theo OpenStreetMap, có chợ nổi, Ba Láng, Thường Thạnh, Cảng Cái Cui và phần chi tiết KDC Hưng Phú 1 / Nam A Bank tại tòa Royal. Bấm **P → Địa điểm** để tới. Xem [phạm vi, nguồn và mức độ chính xác](docs/CAI-RANG.md).
+
 ## Các lệnh hay dùng
 
 | Lệnh | Để làm gì |

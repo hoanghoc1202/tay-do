@@ -4,6 +4,7 @@ import { SPOTS } from './spots.js';
 import { clamp } from './util.js';
 import { gpu } from './render.js';
 import { cleanName, validName, NAME_LIMIT } from './profile.js';
+import { caiRangDistrict, caiRangNeighborhood } from './cairang.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 export const touchy = matchMedia('(pointer:coarse)').matches;
 const store = {
@@ -238,6 +239,9 @@ export class UI {
       this.pt = now;
       let n = '';
       const x = V.pos[0], z = V.pos[2];
+      const district = caiRangDistrict(G.city, x, z);
+      const neighborhood = caiRangNeighborhood(G.city, x, z);
+      $('#place span').textContent = neighborhood ? neighborhood + ' · Hưng Phú, Cần Thơ' : district ? district + ', Cần Thơ' : 'Ninh Kiều, Cần Thơ';
       if (G.rooms.in) n = G.rooms.in.name;
       else if (G.P.mode === 'boat') n = 'Sông Cần Thơ';
       else {
@@ -264,6 +268,12 @@ export class UI {
           n = G.W.street(x, z, 120);
           if (n) n = 'Gần ' + n;
         }
+      }
+      if (!n && district) n = district;
+      const region = G.city.h.caiRang;
+      if (!G.rooms.in && region) {
+        if (region.bank && Math.hypot(x - region.bank.point[0], z - region.bank.point[1]) < 70) n = region.bank.name;
+        else if (Math.hypot(x - region.market[0], z - region.market[1]) < 420 && G.W.wet(x, z)) n = 'Chợ nổi Cái Răng';
       }
       if (n && n !== this.pn) {
         this.pn = n;

@@ -115,6 +115,7 @@ export function paintRelief() {
 
 // [relief, metres per repeat, depth, roughness, metal]
 const P = {
+  BANKGLASS: ['PAINT', 1, 0, .14, .1],
   WHITE: ['PAINT', 1.1, .45, .52, 0], PLASTER: ['STUCCO', 1.15, .85, .90, 0], CEMENT: ['CONC', .9, .95, .92, 0], ASPHALT: ['GRAVEL', .62, .85, .88, 0],
   CONCRETE: ['CONC', 1.9, .85, .88, 0], PAVE: ['CONC', .9, .6, .80, 0], PLAZA: ['CONC', 1.1, .45, .66, 0], TIN: ['STEEL', 1.4, .8, .46, .55], TILE: ['CONC', .8, .8, .78, 0],
   BRICK: ['CONC', .7, .9, .90, 0], WOOD: ['WOOD', .9, .9, .62, 0], METAL: ['PAINT', .9, .6, .44, .45], SHUTTER: ['PAINT', 1.6, .7, .46, .30], GATE: ['PAINT', 1.3, .6, .44, .20],

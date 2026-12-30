@@ -6,6 +6,7 @@ import { compounds } from './compounds.js';
 import { M } from './models.js';
 import { L } from './layers.js';
 import { F, G, Frame } from './mesh.js';
+import { caiRangAdorn, CAI_RANG_ROADS } from './cairang.js';
 export const pip2 = (x, z, p) => {
   let c = false;
   for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2)
@@ -21,7 +22,8 @@ export function plateList(city) {
     if (d > 3200) continue;
     w.set(n, (w.get(n) || 0) + e.L / (1 + (d / 900) ** 2));
   }
-  return [...w].sort((a, b) => b[1] - a[1]).slice(0, 128).map(v => v[0]);
+  const priority = city.h.caiRang ? CAI_RANG_ROADS.filter(n => city.names.includes(n)) : [];
+  return [...new Set([...priority, ...[...w].sort((a, b) => b[1] - a[1]).map(v => v[0])])].slice(0, 128);
 }
 
 // a line with arc length and left-hand normals; at(s,d) gives a point d metres to the left, near(x,z) the reverse
@@ -233,7 +235,8 @@ export function adorn(city) {
     if (e.cls === 9 && !e.custom && e.h && (Math.hypot(e.x[0] - 447, e.z[0] + 449) < 2 || Math.hypot(e.x[e.n - 1] - 447, e.z[e.n - 1] + 449) < 2)) e.custom = 1;
   }
   // houses that make room for hand-made buildings
-  const K = city.h.shapes['Chùa Khmer Muniransay']?.flat(), skip = city.skip = new Set();
+  const K = city.h.shapes['Chùa Khmer Muniransay']?.flat(), skip = city.skip = new Set(city.h.caiRang?.replacedBuildings || []);
+  city.skipG = new Set(city.h.caiRang?.replacedShapes || []);
   for (let i = 0; i < city.nb; i++) {
     const x = city.bx[i], z = city.bz[i];
     if (x < -490 || x > 300 || z < -330 || z > 170) continue;
@@ -257,8 +260,9 @@ export function adorn(city) {
         const i = Math.floor((x - city.X0) / C / B), j = Math.floor((z - city.Z0) / C / B);
         if (i >= 0 && j >= 0 && i < W && j * W + i < D.length) D[j * W + i] += a;
       };
-    for (let i = 0; i < city.nb; i++) put(city.bx[i], city.bz[i], city.bw[i] * city.bd[i]);
+    for (let i = 0; i < city.nb; i++) if (!skip.has(i)) put(city.bx[i], city.bz[i], city.bw[i] * city.bd[i]);
     for (const g of city.G) {
+      if (city.skipG.has(g.i)) continue;
       let a = 0, p = g.p, n = p.length;
       for (let i = 0; i < n; i += 2) a += p[i] * p[(i + 3) % n] - p[(i + 2) % n] * p[i + 1];
       a = Math.abs(a) / 2;
@@ -270,6 +274,7 @@ export function adorn(city) {
     for (let j = 0; j < h.LH; j++)
       for (let i = 0; i < h.LW; i++) {
         const n = j * h.LW + i, v = city.land[n];
+        if (city.landKnown?.[n]) continue;
         if (v !== 1 && v !== 5 && v !== 7) continue;
         const u = i / B - .5,
           w = j / B - .5,
@@ -305,13 +310,13 @@ export function adorn(city) {
           }
     }
   }
-  city.skipG = new Set();
   if (K)
     for (const g of city.G)
       if (pip2(g.p[0], g.p[1], K) || pip2((g.p[0] + g.p[4]) / 2, (g.p[1] + g.p[5]) / 2, K)) city.skipG.add(g.i);
   sites(city);
   compounds(city);
   openRooms(city);
+  caiRangAdorn(city);
   return P;
 }
 // quay wall, railing, lamps, benches, hedges and trees of the waterfront inside one tile
