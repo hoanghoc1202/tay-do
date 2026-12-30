@@ -1280,10 +1280,18 @@ const signpost = (m, i, y, lod) => {
   m.g = G.CUT;
   m.mat(L.STREET, W, F.SIGN, 45);
   H.front(-.34, .34, y - .34, y + .34, .045, u, .75, u + .25, 1);
-  m.mat(L.STREET, [110, 114, 118]);
-  H.back(-.34, .34, y - .34, y + .34, .04, u, .75, u + .25, 1);
+  m.g = G.SOLID;
+  m.mat(L.WHITE, [150, 154, 158]);
+  if (i === 2) H.back(-.31, .31, y - .31, y + .31, .04, 0, 0, 1, 1);
+  else {
+    const c = m.v(0, y, .04, 0, 0, -1, .5, .5), n = lod ? 10 : 22, P = Array.from({ length: n + 1 }, (_, k) => {
+      const a = k / n * 6.28319;
+      return m.v(Math.cos(a) * .318, y + Math.sin(a) * .318, .04, 0, 0, -1, .5 + Math.cos(a) * .5, .5 + Math.sin(a) * .5);
+    });
+    for (let k = 0; k < n; k++) m.tri(c, P[k + 1], P[k]);
+  }
 };
-const FRUIT = [[226, 120, 20], [206, 36, 30], [236, 196, 40], [96, 160, 50], [150, 46, 90], [240, 150, 60]];
+const FRUIT = [[232, 138, 52], [196, 62, 52], [234, 200, 88], [168, 186, 104], [112, 58, 84], [236, 172, 96]];
 PROPS[M.BOARD] = (m, R, lod) => aboard(m, 0, lod);
 PROPS[M.BOARD2] = (m, R, lod) => aboard(m, 3, lod);
 PROPS[M.SIGNP] = (m, R, lod) => signpost(m, 0, 2.35, lod);
@@ -1302,13 +1310,51 @@ const heap = (m, R, x, y, z, r, col, lod, fl = 0) => {
     m.cyl(x, y + .11, z, r * .9, y + .25, r * .25, 7, true);
     return;
   }
-  const c0 = [...col];
-  for (const [n, q, h] of [[9, .74, .135], [7, .5, .185], [4, .24, .235], [1, 0, .265]])
-    for (let k = 0; k < n; k++) {
-      const a = k / n * 6.2832 + q * 5, t = .86 + .26 * R.n();
-      m.mat(L.WHITE, c0.map(v => Math.min(255, v * t)), fl);
-      m.ball(x + Math.cos(a) * q * r, y + h + R.n() * .012, z + Math.sin(a) * q * r, r * .215, 6, 4);
-    }
+  // each colour is its own fruit: orange, rambutan, mango, pomelo, mangosteen, papaya
+  const kind = FRUIT.indexOf(col), leaf = (px, py, pz, a, l, c = [70, 122, 44]) => {
+    const g = m.g;
+    m.g = G.CUT;
+    m.mat(L.LEAF1, c, F.LEAF | fl);
+    const dx = Math.cos(a) * l, dz = Math.sin(a) * l, V = [[-dz * .5, 0, dx * .5, 0, 0], [dz * .5, 0, -dx * .5, 1, 0], [dx + dz * .5, l * .5, dz - dx * .5, 1, 1], [dx - dz * .5, l * .5, dz + dx * .5, 0, 1]].map(([u, v, w, U, T]) => m.v(px + u, py + v, pz + w, 0, 1, 0, U, T, 240));
+    m.tri(V[0], V[1], V[2]);
+    m.tri(V[0], V[2], V[3]);
+    m.g = g;
+  };
+  const tone = (k, warm = 0) => m.mat(L.WHITE, [Math.min(255, col[0] * k + warm), Math.min(255, col[1] * k), Math.min(255, col[2] * k)], fl);
+  if (kind === 2 || kind === 5) { // long fruit laid side by side
+    const lg = kind === 5 ? .17 : .115, w = kind === 5 ? .052 : .042;
+    for (const [n, q, h] of kind === 5 ? [[6, .5, .15], [3, .25, .235]] : [[9, .66, .145], [7, .40, .20], [4, .17, .25]])
+      for (let k = 0; k < n; k++) {
+        const a = k / n * 6.2832 + q * 5, b = a + 1.2 + R.r(-.5, .5), cx = x + Math.cos(a) * q * r, cz = z + Math.sin(a) * q * r, ex = Math.cos(b) * lg / 2, ez = Math.sin(b) * lg / 2;
+        tone(.88 + .24 * R.n(), kind === 2 ? R.r(-30, 10) : 0);
+        const P = [-1, -.7, -.2, .3, .75, 1].map(t => [cx + ex * t, y + h + .012 * (1 - t * t), cz + ez * t]);
+        m.tube(P, t => w * Math.sqrt(Math.max(.02, 1 - (2 * t - 1) ** 2)) * (1.12 - .24 * t), 7);
+      }
+  } else {
+    const big = kind === 3, small = kind === 1 || kind === 4;
+    for (const [n, q, h] of big ? [[5, .62, .17], [1, 0, .20], [3, .3, .29]] : small ? [[13, .82, .135], [10, .58, .165], [7, .34, .20], [3, .14, .235]] : [[9, .74, .14], [7, .47, .19], [4, .22, .245], [1, 0, .29]])
+      for (let k = 0; k < n; k++) {
+        const a = k / n * 6.2832 + q * 5, px = x + Math.cos(a) * q * r, pz = z + Math.sin(a) * q * r, py = y + h + R.n() * .012, f = r * (big ? .34 : small ? .155 : .205);
+        tone(.84 + .3 * R.n());
+        m.ball(px, py, pz, f, small ? 6 : 8, small ? 4 : 6, big ? 1.08 : .96);
+        if (kind === 4) { // green cap of a mangosteen
+          m.mat(L.WHITE, [118, 146, 70], fl);
+          m.cyl(px, py + f * .82, pz, f * .62, py + f * 1.02, f * .3, 5, true);
+        } else if (big ? k % 2 === 0 : R.chance(small ? .3 : .22)) leaf(px, py + f * .85, pz, R.n() * 6.28, f * (big ? 1 : 1.7));
+        if (kind === 1 && R.chance(.45)) for (let t = 0; t < 2; t++) leaf(px, py + f * .5, pz, R.n() * 6.28, f * .8, [226, 96, 50]);
+      }
+  }
+  // price card on a stick
+  if (R.chance(.7)) {
+    const H = new Frame(m, x, z + r * .55, 0, 1);
+    m.mat(L.WOOD, [196, 160, 110], fl);
+    H.box(-.006, .006, y + .1, y + .42, -.006, .006, 'fblr');
+    m.mat(L.WHITE, [250, 246, 226], fl);
+    H.box(-.075, .075, y + .38, y + .48, -.004, .004, 'fblrtu');
+    m.mat(L.WHITE, [200, 40, 34], fl);
+    H.box(-.05, .012, y + .415, y + .45, .004, .006, 'f');
+    H.box(.026, .052, y + .415, y + .45, .004, .006, 'f');
+  }
 };
 function stand(m) {
   const H = new Frame(m, 0, 0, 0, 1);
@@ -1363,9 +1409,9 @@ PROPS[M.BONSAI] = (m, R, lod) => {
   m.mat(L.BARK, [170, 140, 110]);
   m.tube([[0, .4, 0], [.08, .8, .04], [-.06, 1.2, -.02], [.02, 1.5, 0]], t => .06 - .035 * t, 5);
   crown(m, R, {
-    blobs: [[.2, 1.1, .1, .3], [-.24, 1.35, -.05, .32], [.04, 1.72, 0, .36]],
-    C: [0, 1.35, 0],
-    E: [.6, .6, .6],
+    blobs: [[.30, 1.28, .12, .30], [-.30, 1.34, -.08, .31], [.04, 1.70, .02, .36], [-.06, 1.36, .30, .29], [.05, 1.40, -.30, .29]],
+    C: [0, 1.42, 0],
+    E: [.62, .56, .62],
     ly: L.FLOWER,
     col: [255, 236, 240],
     n: 8,
@@ -1691,6 +1737,7 @@ export function buildModels() {
         const m = new MB(0, 0, tr ? 1000 : +k === M.CRUISE ? 1200 : +k >= M.TOUR && +k <= M.GHE ? 1500 : 2000, 1024);
         m.sd = 0;
         set[k](m, new Rng(+k * 97 + 11), lod);
+        m.orient();
         const o = m.out();
         o.id = +k;
         o.lod = lod;

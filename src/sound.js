@@ -28,6 +28,20 @@ const MAP = {
   dog: ['sua', .7],
   meow: ['meo', .5]
 };
+// short noises made on the spot: f(time, noise) for d seconds
+const SYN = {
+  nhai: [.42, (t, n) => { let v = 0; for (const [a, k] of [[0, 1], [.05, .7], [.17, .8], [.21, .5], [.31, .45]]) if (t > a) v += n() * k * Math.exp(-(t - a) * 55); return v * .8; }],
+  hut: [.75, (t, n) => n() * .42 * Math.sin(Math.PI * t / .75) * (.55 + .45 * Math.sin(t * 150 + 9 * Math.sin(t * 23)))],
+  vai: [.55, (t, n) => n() * .22 * Math.sin(Math.PI * t / .55) * (.6 + .4 * Math.sin(t * 40))],
+  lach: [.13, (t, n) => (n() * .5 + Math.sin(t * 1900) * .4) * Math.exp(-t * 60) + (t > .06 ? n() * .4 * Math.exp(-(t - .06) * 80) : 0)],
+  nuoc: [1.4, (t, n) => n() * .24 * Math.min(1, t * 9, (1.4 - t) * 5) * (.8 + .2 * Math.sin(t * 61))],
+  xeo: [1.3, (t, n) => n() * (.16 + (Math.random() < .01 ? .6 : 0)) * Math.min(1, t * 12, (1.3 - t) * 4)]
+}, SOFT = { nhai: .35, hut: .5, vai: .30, lach: .8, nuoc: .30, xeo: .9 };
+const synth = (C, k) => {
+  const [d, f] = SYN[k], b = C.createBuffer(1, d * C.sampleRate | 0, C.sampleRate), a = b.getChannelData(0), n = () => Math.random() * 2 - 1;
+  for (let i = 0, p = 0; i < a.length; i++) a[i] = p += (f(i / C.sampleRate, n) - p) * SOFT[k];
+  return b;
+};
 export class Sound {
   constructor(G) {
     this.G = G;
@@ -276,7 +290,7 @@ export class Sound {
     return [d, clamp((x * -cos(V.yaw) + z * sin(V.yaw)) / max(d, 2.5), -.85, .85)];
   }
   play(k, v = 1, src, rate = 1, far = 40, to = this.sfx) {
-    const b = this.B[k];
+    const b = this.B[k] ||= SYN[k] ? synth(this.ctx, k) : undefined;
     if (!b) return null;
     let pan = 0;
     if (src) {

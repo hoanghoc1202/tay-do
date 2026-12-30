@@ -12,6 +12,13 @@ const HOME = {
   tulanh: ['Tủ lạnh', 'Có sẵn đồ ăn, khỏi tốn tiền'],
   tv: ['Ti vi', 'Đổi đài nghe nhạc'],
   sotay: ['Bàn viết', 'Coi sổ nhiệm vụ, cất bàn chơi'],
+  bon: ['Bồn rửa', 'Rửa mặt cho tỉnh'],
+  bep: ['Bếp ga', 'Có mì gói với trứng, nấu cái rột'],
+  bantho: ['Bàn thờ ông bà', 'Thắp nén nhang'],
+  sofa: ['Ghế sa lông', 'Ngồi coi ti vi'],
+  ghean: ['Ghế đẩu', 'Ngồi vô bàn'],
+  quat: ['Công tắc quạt trần', 'Bật tắt quạt'],
+  quayao: ['Quầy phụ kiện', 'Nón, kính, ba lô và áo kiểu'],
   catalog: ['Cuốn danh sách xe', 'Coi hết xe đang bán'],
   ghe: ['Ghế phòng chiếu', 'Có vé rồi thì ngồi xuống coi phim'],
   thang: ['Thang máy', 'Bấm gọi, đợi cửa mở rồi bước vô'],
@@ -20,7 +27,14 @@ const HOME = {
   DO = {
     giuong: 'Đi ngủ',
     tudo: 'Mở tủ đồ',
-    tulanh: 'Lấy đồ ăn',
+    tulanh: 'Mở tủ lấy cơm ăn',
+    bon: 'Rửa mặt',
+    bep: 'Nấu tô mì',
+    bantho: 'Thắp nhang',
+    sofa: 'Ngồi xuống',
+    ghean: 'Ngồi xuống',
+    quat: 'Bật tắt quạt',
+    quayao: 'Coi áo kiểu, nón, kính',
     tv: 'Đổi đài',
     sotay: 'Coi sổ',
     catalog: 'Coi danh sách xe',
@@ -45,7 +59,7 @@ export class Rooms {
   good(id) { return SHOP.find(o => o.id === id); }
   owned(o) {
     const s = this.G.quest.s;
-    return o.own ? s.own.includes(o.id) : (o.wear || o.leg) && s.closet.includes(o.id);
+    return o.own ? s.own.includes(o.id) : (o.wear || o.leg || o.gear) && s.closet.includes(o.id);
   }
   // the thing within reach that Học is looking at
   look() {
@@ -74,7 +88,7 @@ export class Rooms {
     const g = this.good(o.id), Q = this.G.quest;
     if (!g) return '';
     if (this.owned(g))
-      return 'E|' + (g.own ? 'Gọi ' + g.name.toLowerCase() : Q.s.wear === g.id || Q.s.leg === g.id ? 'Đang mặc rồi' : 'Mặc vô');
+      return 'E|' + (g.own ? 'Gọi ' + g.name.toLowerCase() : Q.on(g) ? g.gear ? 'Cất đi' : 'Đang mặc rồi' : g.gear ? 'Đeo vô' : 'Mặc vô');
     return `E|Mua  ·  ${vn(Q.price(g))} xu`;
   }
   use() {
@@ -89,15 +103,13 @@ export class Rooms {
         G.ui.toast('Món này đủ bậc rồi', 2000);
         return true;
       }
+      if (had && Q.on(g) && !g.gear && !g.own) return true;
       if (Q.buy(g.id)) {
-        h.b.play('give', .8, { in: .12 });
-        if (!had && !g.up)
-          G.ui.toast(g.use ? ({
-            hp: 'Ăn xong khỏe re, đầy máu',
-            st: 'Mát tới ruột, hết mệt',
-            cof: 'Tỉnh như sáo: một phút chạy hoài không mệt',
-            fire: 'Đốt lên rồi, chạy ra ngoài ngó lên trời đi!'
-          })[g.use] : g.own ? 'Xe đậu sẵn ngoài lề rồi đó, ra lấy đi' : 'Mua rồi, mặc liền: ' + g.name.toLowerCase(), 3200);
+        const dress = g.wear || g.leg || g.gear;
+        if (!dress) h.b.play('give', .8, { in: .12 });
+        if (g.food) G.after(.7, () => G.hands.take(g.food));
+        else if (!had && !g.up && !dress) G.ui.toast(g.use === 'fire' ? 'Đốt lên rồi, chạy ra ngoài ngó lên trời đi!' : 'Xe đậu sẵn ngoài lề rồi đó, ra lấy đi', 3200);
+        else if (!had && dress) G.ui.toast('Mua rồi, bận liền: ' + g.name.toLowerCase(), 2600);
         const w = this.who[this.in.id];
         if (!had && w)
           G.town.say(w, pick(['Cảm ơn nghen!', 'Bữa sau ghé nữa nghen.', 'Lựa khéo dữ!', 'Dạ em cảm ơn anh.'].slice(0, w.fem ? 4 : 3)), 2.6);
@@ -110,6 +122,11 @@ export class Rooms {
     else if (o.id === 'thang') G.mall.lift.call(o);
     else if (o.id === 'tudo') {
       Q.view = 'tu';
+      if (this.in?.id === 'nha') G.hands.want.tudo = 1;
+      G.ui.panel('shop');
+      G.snd?.('ui');
+    } else if (o.id === 'quayao') {
+      Q.view = 'ao';
       G.ui.panel('shop');
       G.snd?.('ui');
     } else if (o.id === 'catalog') {
@@ -120,16 +137,7 @@ export class Rooms {
     else if (o.id === 'sotay') {
       Q.save();
       G.ui.act('job');
-    } else if (o.id === 'tulanh') {
-      if (this.full > 0) G.ui.toast('No quá rồi, lát nữa ăn tiếp', 2000);
-      else {
-        this.full = 60;
-        h.hp = h.max;
-        h.st1 = 100;
-        h.b.play('give', 1, { in: .15 });
-        G.ui.toast('Cơm nguội với cá kho, ngon hết sẩy. Đầy máu', 2800);
-      }
-    }
+    } else G.hands.home(o);
     return true;
   }
   sleep(o) {

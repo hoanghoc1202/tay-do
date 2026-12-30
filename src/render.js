@@ -770,7 +770,7 @@ export class Renderer {
       ...env.zen,
       env.rain || 0,
       ...env.hor,
-      0,
+      env.cab || 0,
       ...env.glow,
       env.cloud,
       this.w0[0],

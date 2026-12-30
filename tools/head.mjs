@@ -6,7 +6,7 @@ const G = (d, s) => exp(-d * d / (2 * s * s)); // soft brush
 const chain = (x, y, z, P, k) => { let d = 99; for (let i = 0; i < P.length - 1; i++) d = smin(d, cone(x, y, z, P[i], P[i + 1], P[i][3], P[i + 1][3]), k); return d; };
 const fine = (P, n = 4) => { const o = []; for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(i - 1, 0)], b = P[i], c = P[i + 1], d = P[Math.min(i + 2, P.length - 1)]; for (let j = 0; j < n; j++) { const t = j / n, t2 = t * t, t3 = t2 * t; o.push(b.map((_, k) => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t3))); } } o.push(P[P.length - 1]); return o; };
 export function makeHead(o = {}) {
-  const c = { skull: 1, wide: 1, cheek: 1, bone: 1, jaw: 1, chin: 1, chinZ: 0, nose: 1, noseW: 1, bridge: 0, lip: 1, mouthW: 25.5, smile: .6, eyeH: .9, eyeR: 15.2, ex: 31.4, ear: 1, earOut: 18, neck: 53, tilt: 0, eyeW: 1, tight: 0, straight: 0, tip: 1, browY: 0, sock: 0, adam: 1, age: 0, cord: 1, iris: 6.05, irisX: -.5, irisY: .35, fem: 0, noseY: 0, ...o };
+  const c = { skull: 1, wide: 1, cheek: 1, bone: 1, jaw: 1, chin: 1, chinZ: 0, nose: 1, noseW: 1, bridge: 0, lip: 1, mouthW: 25.5, smile: .6, eyeH: .9, eyeR: 15.2, ex: 31.4, ear: 1, earOut: 18, neck: 53, tilt: 0, eyeW: 1, tight: 0, straight: 0, tip: 1, browY: 0, sock: 0, adam: 1, age: 0, cord: 1, long: 0, hollow: 0, trap: 0, iris: 6.05, irisX: -.5, irisY: .35, fem: 0, noseY: 0, ...o };
   // ---- eyes
   const E = [c.ex, -.3, 66.6], R = c.eyeR, HW = 14.9 * c.eyeW, U = x => (x - E[0]) / HW, base = u => lerp(-2.1, .9 + c.tilt, (u + 1) / 2);
   const yu = u => { const q = max(0, 1 - pow(abs(u), 2.1)); return base(u) + 4.75 * c.eyeH * pow(q, .8) * (1 + .04 * u) * lerp(.72, 1, ss(-1, -.45, u)); }, yl = u => { const q = max(0, 1 - pow(abs(u), 2.5)); return base(u) - 3.75 * pow(q, .85) * (1 + .2 * u); };
@@ -18,7 +18,7 @@ export function makeHead(o = {}) {
   const HX = fine([[7, 0, 1.5, 1.6], [3, 6, 3.6, 2.0], [1.2, 14, 4.2, 2.3], [4.5, 22.5, 4.4, 2.6], [12, 28, 4.6, 2.8], [20.5, 27.4, 4.8, 2.9], [27.4, 21, 5.4, 2.8], [30.6, 11, 6.2, 2.6], [30.2, 0, 6.2, 2.4], [26.6, -10, 5.2, 2.3], [21, -18, 3.6, 2.5]]), AX = fine([[11, 19.5, 2.6, 1.7], [18.5, 15.5, 4.0, 2.2], [22.5, 7, 4.8, 2.5], [22, -3, 4.6, 2.4], [17.5, -11, 3.6, 2.3], [11, -14.2, 3.2, 2.2]]);
   const ear = (x, y, z) => { const px = x - EO[0], py = y - EO[1], pz = z - EO[2], q = hypot(px - 6, py, pz + 15); if (q > 52) return max(q - 40, 9); const a = (px * A[0] + py * A[1] + pz * A[2]) / ek, b = (px * Bv[0] + py * Bv[1] + pz * Bv[2]) / ek, n = (px * Nn[0] + py * Nn[1] + pz * Nn[2]) / ek; let d = ell(a, b, n, 14.8, 4, 1.4, 15.2, 24.2, 3.0); d = smin(d, ell(a, b, n, 10.5, -20.5, 2.2, 9.6, 9.6, 3.1), 6); d = smin(d, chain(a, b, n, HX, 1.2), 1.8); d = smin(d, chain(a, b, n, AX, 1.5), 2.2); d = smax(d, -ell(a, b, n, 10.8, -1.5, 5.6, 8.6, 11.5, 6.2), 2.4); d = smin(d, ell(a, b, n, 1.6, -3.5, 3.2, 3.2, 5.4, 3.4), 2.2); d = smin(d, ell(a, b, n, 8, -4, -6, 12, 17, 6), 5); return d * ek; };
   // ---- neck
-  const neck = (x0, y, z) => { const x = sqrt(x0 * x0 + 49); const t = clamp((-y - 45) / 110, 0, 1), r = lerp(c.neck * .985, c.neck * 1.07, t * t), zc = lerp(-17, -30, t); let d = hypot(x0, (z - zc) * .955) - r; if (c.cord > .5) d = smin(d, cone(x, y, z, [50, -50, -14], [15, -168, 22], 9 * c.cord, 8 * c.cord), 18); else d = smin(d, cone(x, y, z, [44, -60, -20], [22, -172, 6], 8, 9), 40); d = smin(d, cone(x, y, z, [22, -62, -52], [30, -150, -60], c.fem ? 15 : 20, c.fem ? 21 : 26), 34); d = smin(d, cone(x, y, z, [30, c.fem ? -142 : -128, -50], [128, c.fem ? -198 : -186, -40], 22, 30), 38); if (c.adam) d -= 1.7 * c.adam * G(x, 6) * G(y + 126, 7) * ss(0, 25, z); return smax(d, y + 26, 30); };
+  const neck = (x0, y, z) => { const x = sqrt(x0 * x0 + 49); const t = clamp((-y - 45) / 110, 0, 1), r = lerp(c.neck * .985, c.neck * 1.07, t * t), zc = lerp(-17, -30, t); let d = hypot(x0, (z - zc) * .955) - r; if (c.cord > .5) d = smin(d, cone(x, y, z, [50, -50, -14], [15, -168, 22], 9 * c.cord, 8 * c.cord), 18); else d = smin(d, cone(x, y, z, [44, -60, -20], [22, -172, 6], 8, 9), 40); d = smin(d, cone(x, y, z, [22, -62, -52], [30, -150, -60], c.fem ? 15 : 20 - 5 * c.trap, c.fem ? 21 : 26 - 5 * c.trap), 34); d = smin(d, cone(x, y, z, [30, c.fem ? -142 : -128 - 14 * c.trap, -50], [128, c.fem ? -198 : -186 - 12 * c.trap, -40], 22, 30), 38); if (c.adam) d -= 1.7 * c.adam * G(x, 6) * G(y + 126, 7) * ss(0, 25, z); return smax(d, y + 26, 30); };
   // ---- skull and face
   const face = (X, y, z) => {
     const x = abs(X), w = c.wide; let d = ell(x, y, z, 0, 33, -3, 76.5 * w * c.skull, 74.5 * c.skull, 91 * c.skull);
@@ -26,11 +26,12 @@ export function makeHead(o = {}) {
     d = smin(d, ell(x, y, z, 0, -24, 27, 63.5 * w, 58, 60.5), 30); // middle of the face
     d = smin(d, ell(x, y, z, 48.5 * w, -15.5, 45, 21.5 * c.bone, 16, 26), 24); // cheekbones
     d = c.fem ? smin(d, ell(x, y, z, 32 * w, -36, 50, 23.5 * c.cheek, 24, 30), 26) : smin(d, ell(x, y, z, 36.5 * w, -43, 47, 26 * c.cheek, 26, 31.5 * lerp(1, c.cheek, .5)), 24); // cheeks
-    d = smin(d, cone(x, y, z, [47.5 * c.jaw, -60, 10], [(c.fem ? 13 : 18) * c.jaw, c.fem ? -88 : -90.5, 63 + c.chinZ], c.fem ? 13 : 15, c.fem ? 12.5 : 13.5), 26 - 9 * c.tight); // jaw bone
+    d = smin(d, cone(x, y, z, [47.5 * c.jaw, -60, 10], [(c.fem ? 13 : 18) * c.jaw, c.fem ? -88 : -90.5 - c.long, 63 + c.chinZ], c.fem ? 13 : 15, c.fem ? 12.5 : 13.5), 26 - 9 * c.tight); // jaw bone
     d = smin(d, ell(x, y, z, 0, -69, 45, 48 * c.jaw - 4 * c.tight, 29, 44), 24);
-    d = smin(d, ell(x, y, z, 0, -92.5, 74.5 + c.chinZ, 19.5 * c.chin, 13.8, 17.2), 13); // chin
+    d = smin(d, ell(x, y, z, 0, -92.5 - c.long, 74.5 + c.chinZ, 19.5 * c.chin, 13.8, 17.2), 13); // chin
     d += 1.3 * G(hypot(x - 59 * w, y - 26, (z - 46) * .7), 13); // temples
     d += .9 * G(hypot(x - 54, y + 48, (z - 45) * .7), 11) * (2 - c.cheek + 1.1 * c.tight);
+    if (c.hollow) d += c.hollow * G(hypot((x - 50) * .9, (y + 50) * .8, (z - 42) * .5), 13);
     d = smin(d, ell(x, y, z, 23, 16.5 + c.browY, c.fem ? 75.5 : 77.5, 29, 8.2, 13.5), 15); // brow bone
     d = smax(d, -ell(x, y, z, 31.5, -1.5, 104 - c.sock, 19.5, 11.5, 22), 13); // sockets
     d = smin(d, sph(x, y, z, E[0], E[1], E[2], R + 1.75), 5.5); // lids over the eyeball
@@ -74,8 +75,8 @@ export const skinPaint = (H, o = {}, hair) => (X, y, z) => {
     c = mix(c, [base[0] * .88, base[1] * .75, base[2] * .69], (o.fem ? .16 : .5) * ss(1.5, .8, abs(u)) * (.75 * ss(cr + 8, cr, y) * ss(up - 1, up + 1, y) + .8 * band(y, dn - 4, 5.5))); // darker lids
     c = mix(c, [base[0] * .62, base[1] * .44, base[2] * .38], (o.fem ? .42 : .55) * band(y, cr, .9) * ss(1.2, .85, abs(u - .05)));
     if (o.fem) { c = mix(c, [206, 128, 118], .34 * ss(-.7, .9, u) * ss(1.35, 1.0, u) * ss(cr + 5, cr - 1, y) * ss(up - .5, up + .6, y)); c = mix(c, [250, 214, 200], .35 * band(y, dn - 3.2, 2.2) * ss(.95, .5, abs(u))); const wx = u - 1, wy = y - H.yu(.96) - 7.5 * (u - .96); c = mix(c, [40, 26, 24], .9 * ss(-.06, .02, wx) * ss(.24, .10, wx) * ss(1.1 - 3.4 * max(0, wx), .3 - 1.2 * max(0, wx), abs(wy))); }
-    c = mix(c, [44, 28, 24], .9 * ss(1.09, .99, abs(u)) * ss(-1.3, -.4, y - up) * ss(1.15 + (o.lash || 0), .5, y - up)); // upper lash line
-    c = mix(c, [150, 92, 80], .75 * ss(1.05, .95, abs(u)) * ss(.6, .1, y - dn) * ss(-.9, -.35, y - dn)); c = mix(c, [88, 58, 50], .3 * ss(1.03, .9, abs(u)) * ss(-.35, -.7, y - dn) * ss(-1.7, -1, y - dn));
+    c = mix(c, [44, 28, 24], (o.rim ? .8 * ss(1.02, .80, u) : .9) * ss(1.09, .99, abs(u)) * ss(-1.3, -.4, y - up) * ss(1.15 + (o.lash || 0), .5, y - up)); // upper lash line
+    c = mix(c, [150, 92, 80], .75 * (o.rim ?? 1) * ss(1.05, .95, abs(u)) * ss(.6, .1, y - dn) * ss(-.9, -.35, y - dn)); c = mix(c, [88, 58, 50], .3 * (o.rim ?? 1) * ss(1.03, .9, abs(u)) * ss(-.35, -.7, y - dn) * ss(-1.7, -1, y - dn));
     if (u < -.86 && u > -1.12 && y < up + .6 && y > dn - .6) c = mix(c, [214, 128, 118], .8);
     const t = (x - 14.5) / 40; if (t > -.12 && t < 1.06) { const [, by, bh] = H.brow(clamp(t, 0, 1)), v = (y - by) / bh; if (o.fem) { const st = n3(X * 1.1 + y * 2.6, y * 1.1 - X * .5, 3); c = mix(c, o.browCol, (o.browA ?? 1) * ss(1.05, .45, abs(v + .12)) * ss(-.06, .30, t) * ss(1.03, .90, t) * (.62 + .5 * st)); } else c = mix(c, o.browCol || [52, 38, 33], .6 * (o.browA ?? 1) * ss(1.25, .2, abs(v)) * ss(-.08, .2, t) * ss(1.04, .82, t)); } // soft shade under the brow hairs
   }

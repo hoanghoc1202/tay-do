@@ -1,5 +1,30 @@
 // Packs people models and pictures into one binary for the game: data/people.bin  (json header length u32, json, then blobs)
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
+// node tools/pack-people.mjs --only hoc    swaps just this person (model and pictures) into data/people.bin
+const ONLY = process.argv[2] === '--only' ? process.argv[3] : null;
+if (ONLY) {
+  const f = fs.readFileSync('data/people.bin'), n = f.readUInt32LE(0), h = JSON.parse(f.subarray(4, 4 + n)), D = f.subarray(4 + n), dir = 'build/people/', out = []; let at = 0;
+  const put = b => { const o = [at, b.length]; out.push(b); at += b.length; const p = (4 - at % 4) % 4; if (p) { out.push(Buffer.alloc(p)); at += p; } return o; }, old = ([a, l]) => put(Buffer.from(D.subarray(a, a + l)));
+  const j = JSON.parse(fs.readFileSync(dir + ONLY + '.json')), mine = new Set(j.tex.filter(t => t !== 'atlasf')), k = h.kinds.find(q => q.name === ONLY);
+  fs.writeFileSync('build/pack1.py', `
+import sys
+from PIL import Image
+import numpy as np
+for n in sys.argv[1:]:
+    s=np.array(Image.open('build/people/'+n+'.png').convert('RGBA'))
+    Image.fromarray(s[...,:3]).save('build/people/'+n+'.webp',quality=94,method=6)
+    Image.fromarray(s[...,3]).save('build/people/'+n+'a.webp',quality=84,method=6)
+`);
+  const jobs = [...mine].flatMap(t => ['c', 'n'].filter(q => fs.existsSync(dir + t + '-' + q + '.png')).map(q => t + '-' + q));
+  execFileSync(process.env.PYTHON || 'python', ['-P', 'build/pack1.py', ...jobs]);
+  const b = Buffer.from(fs.readFileSync(dir + ONLY + '.bin')), map = j.tex.map(t => h.tex.findIndex(q => q.name === t)); let o = 0;
+  if (map.includes(-1)) throw Error('new picture: run the full packer');
+  for (const [nv, ni] of j.lods) { for (let v = 0; v < nv; v++) { const p = o + v * 24 + 20; if (b[p] >= 200) b[p] = 200 + map[b[p] - 200]; } o += nv * 32 + ni * 2; }
+  const kinds = h.kinds.map(q => q === k ? { ...q, sk: j.sk, sc: j.sc, lods: j.lods, bin: put(b) } : { ...q, bin: old(q.bin) });
+  const tex = h.tex.map(t => { const r = { name: t.name }; for (const [q, e] of [['c', '-c'], ['ca', '-ca'], ['n', '-n'], ['na', '-na']]) if (t[q]) r[q] = mine.has(t.name) ? put(fs.readFileSync(dir + t.name + e + '.webp')) : old(t[q]); return r; });
+  const H = Buffer.from(JSON.stringify({ ...h, kinds, tex })), hp = Buffer.alloc((4 - H.length % 4) % 4, 32), L = Buffer.alloc(4); L.writeUInt32LE(H.length + hp.length);
+  fs.writeFileSync('data/people.bin', Buffer.concat([L, H, hp, ...out])); console.log('people.bin', (at / 1e6).toFixed(2), 'MB, swapped', ONLY); process.exit(0);
+}
 const NAMES = ['hoc', 'nam1', 'nam2', 'nam3', 'tay', 'nu1', 'nu2', 'nu3', 'nu4', 'nu5'], D = 'build/people/', layers = [], kinds = [], blobs = []; let at = 0;
 const put = b => { const o = [at, b.length]; blobs.push(b); at += b.length; const pad = (4 - at % 4) % 4; if (pad) { blobs.push(Buffer.alloc(pad)); at += pad; } return o; };
 const J = NAMES.map(n => JSON.parse(fs.readFileSync(D + n + '.json')));

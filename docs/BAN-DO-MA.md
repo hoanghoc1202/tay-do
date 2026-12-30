@@ -8,9 +8,12 @@ Mọi tệp nằm trong `src`.
 |---|---|
 | Cảm giác lái: ga, thắng, độ bám, drift, sang số | `tire.js` |
 | Danh sách loại xe, tốc độ, va chạm, đèn xe | `drive.js` |
+| Khoang lái nhìn từ trong xe (phím V) | `cabin.js` (táp lô, vô lăng, kim, cần gạt mưa), `hero.js` đoạn `camera` |
 | Hình dáng xe hơi, siêu xe, xe mui trần | `autodata.js` (số đo), `auto.js` (dựng), `fleet.js` (đời xe, màu, đèn, biển số), `rides.js` (mâm, cánh gió, khoang mui trần) |
 | Hình dáng xe máy | `motodata.js` (số đo), `moto.js` (dựng) |
 | Nhân vật Học và camera | `hero.js` |
+| Ăn uống, thay đồ, đồ trong nhà, mua hàng rong | `hands.js` (động tác ở `anim.js`, đoạn `acts`), hình đồ vật cầm tay ở `gear.js` |
+| Mặt, tóc, dáng của Học | `tools/cast.mjs` (mục `hoc`), rồi chạy `node tools/people.mjs hoc` và `node tools/pack-people.mjs --only hoc` |
 | Dáng đi, chạy, đánh | `anim.js`, `fight.js` |
 | Nhiệm vụ và lời thoại | `story.js` (nội dung), `quest.js` (cách chạy) |
 | Câu nói của người đi đường | `say.js` |
@@ -22,9 +25,11 @@ Mọi tệp nằm trong `src`.
 | Rạp phim tầng 5, vé, màn hình | `cinema.js`, phim ở `data/phim.mp4` |
 | Điện thoại, trộm xe, công an | `phone.js`, `heist.js`, `cops.js` |
 | Từng con đường nhìn ra sao | `streets.js`, `kerbside.js`, `ground.js` |
-| Nhà phố, bảng hiệu | `house.js`, `textures.js` |
+| Nhà phố, tòa nhà lớn (hàm `dress`, `rooftop`), bảng hiệu | `house.js`, `textures.js` |
+| Lồng đèn | `lantern.js` |
 | Chung cư trệt + một tầng, dãy tiệm và cầu thang chung Phan Đình Phùng giữa Hải Thượng Lãn Ông và Ngô Đức Kế | `phandinhphung.js`; mặt sàn/va chạm lối đi ở `world.js` |
 | Đồ đạc bên trong tiệm (kệ, tủ mát, sào áo, quầy, bàn ghế) | `shopkit.js` |
+| Chùa Ông, chợ cổ, nhà thờ Chánh tòa, chùa Munir Ansay, chùa Phật Học, nhà cổ Bình Thủy (dựng theo hình thật; `PLOTS` là khoảnh đất không mọc cây, `floor()` là nền bước lên được) | `famous.js` |
 | Địa điểm lớn: bến, chợ, cầu, Vincom, trường, công viên | `places.js`, `landmarks.js`, `big.js`, `sites.js`, `compounds.js` |
 | Tượng đài Bác Hồ, bệ đá, sân bậc thang và cảnh quan ở bến Ninh Kiều | `ninhkieu.js`; tích hợp mặt sàn ở `world.js` |
 | Điểm nhảy nhanh trên bản đồ | `spots.js` |

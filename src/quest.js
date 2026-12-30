@@ -306,6 +306,7 @@ export class Quest {
       }
       return;
     }
+    if (G.hands.lock > 0) return;
     if (h.st === 'sit') return void G.loose.use();
     if (h.st !== 'foot') return;
     if (this.rod) return this.pull();
@@ -333,6 +334,10 @@ export class Quest {
       if (G.loose.use()) return;
       if (this.shore()) this.cast2();
       return;
+    }
+    if (m.job === 'vendor') {
+      const w = G.hands.stall(m.x, m.z) || G.hands.stall(h.x, h.z);
+      if (w) return void G.hands.buy(w, m);
     }
     m.talk = 3.4;
     m.yaw0 ??= m.yaw;
@@ -1249,12 +1254,10 @@ export class Quest {
       s = this.s,
       G = this.G,
       h = G.hero,
-      own = o.own && s.own.includes(id) || (o.wear || o.leg) && s.closet.includes(id);
+      own = o.own && s.own.includes(id) || (o.wear || o.leg || o.gear) && s.closet.includes(id);
     if (own) {
-      if (o.wear || o.leg) {
-        s[o.leg ? 'leg' : 'wear'] = id;
-        this.apply();
-        G.snd?.('ui');
+      if (o.wear || o.leg || o.gear) {
+        if (!this.on(o) || o.gear) G.hands.put(id);
       } else this.bring(id);
       this.save();
       return true;
@@ -1267,19 +1270,13 @@ export class Quest {
     }
     s.money -= cost;
     G.snd?.('money');
-    if (o.use === 'hp') h.hp = h.max;
-    else if (o.use === 'st') h.st1 = 100;
-    else if (o.use === 'cof') G.rooms.cof = 60;
-    else if (o.use === 'fire') this.boom = 10;
-    else if (o.leg) {
+    if (o.use === 'fire') this.boom = 10;
+    else if (o.wear || o.leg || o.gear) {
       s.closet.push(id);
-      s.leg = id;
+      G.hands.put(id);
     } else if (o.up) {
       s.up[o.up]++;
       G.ui.toast(o.name + ': lên bậc ' + (s.up[o.up] - 1), 2600);
-    } else if (o.wear) {
-      s.closet.push(id);
-      s.wear = id;
     } else if (o.own) {
       s.own.push(id);
       this.bring(id);
@@ -1289,6 +1286,8 @@ export class Quest {
     this.bars(1);
     return true;
   }
+  // is he wearing it now
+  on(o) { return o.gear ? this.s.gear?.[o.gear] === o.id : o.wear ? this.s.wear === o.id : !!o.leg && this.s.leg === o.id; }
   price(o) {
     return o.up ? round(o.cost * (1 + (this.s.up[o.up] - 1) * .8)) : o.cost;
   }
@@ -1471,7 +1470,7 @@ export class Quest {
           const m = G.town.near(h.x, h.z, 2.1, h, o => o.st !== 'flee' && o.st !== 'fight');
           if (this.rod) t = 'E|' + (this.rod.on ? 'Giật cần lẹ!' : 'Thu cần');
           else if (this.facing()) t = 'E|Câu cá';
-          else if (m && !m.foe && !m.cop) t = 'E|' + (m.job === 'vendor' ? 'Coi hàng' : 'Nói chuyện');
+          else if (m && !m.foe && !m.cop) t = 'E|' + (m.job === 'vendor' ? (w => w ? `Mua ${w.sell[1]}  ·  ${w.sell[2]} xu` : 'Coi hàng')(G.hands.stall(m.x, m.z) || G.hands.stall(h.x, h.z)) : 'Nói chuyện');
           else {
             const p = G.pets.near(h.x, h.z);
             if (p) t = 'E|' + (p.cat ? 'Kêu mèo' : 'Vuốt chó');
@@ -1675,9 +1674,10 @@ export class Quest {
   goods(box) {
     const s = this.s,
       v = this.view,
-      mine = o => o.own ? s.own.includes(o.id) : (o.wear || o.leg) && s.closet.includes(o.id);
+      mine = o => o.own ? s.own.includes(o.id) : (o.wear || o.leg || o.gear) && s.closet.includes(o.id);
     if (v === 'xe') return SHOP.filter(o => o.own && o.cost);
-    if (v === 'tu') return SHOP.filter(o => (o.wear || o.leg) && mine(o));
+    if (v === 'ao') return SHOP.filter(o => (o.nu || o.gear || o.wear || o.leg) && o.cost);
+    if (v === 'tu') return SHOP.filter(o => (o.wear || o.leg || o.gear) && mine(o));
     for (const r of ROOMS) {
       const b = document.createElement('button');
       b.className = 'good';
@@ -1703,7 +1703,7 @@ export class Quest {
     h.textContent = `Bạn có ${vn(s.money)} xu`;
     box.append(h);
     for (const o of this.goods(box)) {
-      const own = o.own && s.own.includes(o.id) || (o.wear || o.leg) && s.closet.includes(o.id),
+      const own = o.own && s.own.includes(o.id) || (o.wear || o.leg || o.gear) && s.closet.includes(o.id),
         full = o.up && s.up[o.up] >= 1 + o.max,
         c = this.price(o),
         b = document.createElement('button');
@@ -1715,9 +1715,9 @@ export class Quest {
       else b.children[0].hidden = true;
       b.querySelector('b').textContent = o.name + (o.up ? ` (bậc ${s.up[o.up] - 1}/${o.max})` : '');
       b.querySelector('span').textContent = o.sub;
-      b.lastChild.textContent = full ? 'Đủ rồi' : own ? (o.wear || o.leg ? s.wear === o.id || s.leg === o.id ? 'Đang mặc' : 'Mặc' : 'Gọi xe') : vn(c) + ' xu';
+      b.lastChild.textContent = full ? 'Đủ rồi' : own ? (o.wear || o.leg ? this.on(o) ? o.gear ? 'Cất đi' : 'Đang mặc' : o.gear ? 'Đeo' : 'Mặc' : 'Gọi xe') : vn(c) + ' xu';
       b.onclick = () => {
-        if (this.buy(o.id)) { if (own && o.own) this.G.ui.panel(null); else this.shop(); }
+        if (this.buy(o.id)) { if (own && o.own || o.wear || o.leg || o.gear) this.G.ui.panel(null); else this.shop(); }
       };
       box.append(b);
     }

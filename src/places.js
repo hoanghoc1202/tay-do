@@ -1,4 +1,5 @@
 // Hand-made layout of the Ninh Kieu waterfront: smooth quay, promenade, lawns, plazas. Shared by the workers and the page.
+import { PLOTS } from './famous.js';
 import { openRooms } from './rooms.js';
 import { segDist, clamp, sstep, hash } from './util.js';
 import { sites } from './sites.js';
@@ -178,7 +179,16 @@ export function adorn(city) {
       return v < -11.6 ? Math.abs(u) > 20 - r || v < -16.2 + r || v > -11.7 - r && Math.abs(u) > 1.2 - r * .5 || [-16, -10, 10, 16].some(p => Math.abs(u - p) < .05 + r && (Math.abs(v + 15.4) < .05 + r || Math.abs(v + 12.6) < .05 + r)) : Math.abs(u) > 1.2 - r;
     };
   }
-  P.nearFoot = p => p.x > 225 && Math.abs(P.foot.near(p.x, p.z)[0]) < 5.5;
+  // open square in front of the bridge gate: [distance out from the gate, distance sideways]
+  const gate = P.foot.at(P.foot.L), front = (x, z) => {
+    const dx = x - gate.x, dz = z - gate.z;
+    return [dx * gate.ux + dz * gate.uz, Math.abs(dx * gate.uz - dz * gate.ux)];
+  };
+  P.nearFoot = p => {
+    if (p.x < 200) return false;
+    const [a, b] = front(p.x, p.z);
+    return a > -6 && a < 36 && b < 11 + Math.max(0, a) * .25 || p.x > 225 && Math.abs(P.foot.near(p.x, p.z)[0]) < 8;
+  };
   // height of the footbridge deck under a point, null when off the bridge
   P.deck = (x, z, y) => {
     const b = P.foot.bb;
@@ -194,6 +204,10 @@ export function adorn(city) {
     if (x > bb[0] && x < bb[2] && z > bb[1] && z < bb[3]) {
       const [d, s] = q.near(x, z);
       r = Math.max(1.1 - d, d - 9.4, 5 - s, s - (q.L - 2));
+      if (s > 300 && s < 420) {
+        const [a, b] = front(x, z);
+        r = Math.min(r, Math.max(-1 - a, a - 21, b - 7.5 - a * .16));
+      }
       if (d > 0 && d < 60) {
         r = Math.min(r, Math.max(30 - s, s - 108, 1.1 - d, d - 39));
         r = Math.min(r, Math.hypot(x - PL.x, z - PL.z) - PL.r, segDist(x, z, PL.x, PL.z, 41, -19.5) - 5.2);
@@ -230,6 +244,26 @@ export function adorn(city) {
       }
     }
   ];
+  // no trees growing through the footbridge or in front of its gate
+  city.special.push({
+    bb: [P.foot.bb[0] - 34, P.foot.bb[1] - 34, P.foot.bb[2] + 34, P.foot.bb[3] + 34],
+    bare: true,
+    fn: (x, z) => {
+      const [d, s] = P.foot.near(x, z);
+      return Math.abs(d) < 8.5 && s > -14 && s < P.foot.L || P.nearFoot({ x, z });
+    }
+  });
+  for (const [x0, z0, fx, fz, u0, u1, v0, v1] of PLOTS) {
+    const r = Math.max(-u0, u1, -v0, v1) * 1.5;
+    city.special.push({
+      bb: [x0 - r, z0 - r, x0 + r, z0 + r],
+      bare: true,
+      fn: (x, z) => {
+        const a = x - x0, b = z - z0, u = a * fz - b * fx, v = a * fx + b * fz;
+        return u > u0 && u < u1 && v > v0 && v < v1;
+      }
+    });
+  }
   // map paths replaced by hand-made ones
   for (const e of city.E) {
     if (e.cls >= 8 && Math.hypot(e.x[0] - 65, e.z[0] + 3) < 3 || e.cls >= 8 && Math.hypot(e.x[e.n - 1] - 65, e.z[e.n - 1] + 3) < 3) e.custom = e.custom || 1;
@@ -238,7 +272,7 @@ export function adorn(city) {
   }
   // houses that make room for hand-made buildings
   const K = city.h.shapes['Chùa Khmer Muniransay']?.flat(), skip = city.skip = new Set(city.h.caiRang?.replacedBuildings || []);
-  city.skipG = new Set(city.h.caiRang?.replacedShapes || []);
+  city.skipG = new Set([...(city.h.caiRang?.replacedShapes || []), 3040, 3200]); // old market and cathedral are hand-made
   for (let i = 0; i < city.nb; i++) {
     const x = city.bx[i], z = city.bz[i];
     if (x < -490 || x > 300 || z < -330 || z > 170) continue;
@@ -249,7 +283,7 @@ export function adorn(city) {
       if (Math.abs(d) < 7 && s > -9 && s < nl.L + 3) skip.add(i);
     }
   }
-  for (const i of [129876, 129877, 129878, 129879]) skip.add(i);
+  for (const i of [129876, 129877, 129878, 129879, 38260, 40211]) skip.add(i);
   city.clear = [[54, -55, 9], [-433, -6, 10], [-424, 20, 11], [-328, 734, 13], [12, 192, 7]];
   // thinly built blocks are gardens, not bare concrete
   {

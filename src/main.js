@@ -34,6 +34,7 @@ import { Heist } from './heist.js';
 import { Fight } from './fight.js';
 import { Rooms } from './shops.js';
 import { Loose } from './loose.js';
+import { Hands } from './hands.js';
 import { route, smooth } from './route.js';
 const $ = s => document.querySelector(s),
   G = window.GAME = { ready: false, flow: true },
@@ -223,6 +224,7 @@ async function start() {
   G.rooms = new Rooms(G);
   G.mall = new Mall(G);
   G.loose = new Loose(G);
+  G.hands = new Hands(G);
   W.grass = (x, z) => {
     const t = W.city.landAt(x, z);
     if (t !== 0 && t !== 2 && t !== 4) return false;
@@ -276,7 +278,11 @@ async function start() {
       else if (c === 'KeyB') ui.act('fly');
       else if (c === 'KeyF') G.use?.();
       else if (c === 'KeyE') { if (!G.rooms.use() && (G.mall.on || !G.heist.enter())) G.talk?.(); } else if (c === 'KeyV') {
-        if (hero.st === 'ride' && hero.ride.K.type !== 'boat' && hero.ck > 1.3 && !hero.hood) hero.hood = 1;
+        if (hero.st === 'ride' && hero.ride.K.type !== 'boat' && (hero.hood || hero.ck > 1.3)) { // far, driver's seat, bonnet, near
+          hero.hood = !hero.hood ? 2 : hero.hood === 2 ? 1 : 0;
+          if (!hero.hood) hero.ck = .62;
+          ui.toast(['Sát sau xe', 'Trên mui xe', hero.ride.K.type === 'car' ? 'Ngồi trong xe. Kéo chuột để nhìn quanh' : 'Nhìn từ mắt người lái'][hero.hood], 1800);
+        }
         else {
           hero.hood = 0;
           hero.ck = hero.ck > 1.3 ? .62 : hero.ck < .8 ? 1 : 1.6;
@@ -449,7 +455,7 @@ async function start() {
         I.dodge = !!K.KeyQ;
         I.back = !!K.KeyC;
         I.slow = !!K.AltLeft;
-        I.lock = !!(ui.open || G.busy || G.phone.cam || G.heist.pk);
+        I.lock = !!(ui.open || G.busy || G.phone.cam || G.heist.pk || G.hands.lock > 0);
         if (G.flow && !ui.open) V.hour = (V.hour + dt / 60) % 24;
       }
     }
@@ -488,6 +494,7 @@ async function start() {
       G.heist.step(dt);
     }
     G.rooms.step(dt);
+    G.hands.step(dt);
     G.mall.step(dt);
     if (!ind && !G.mall.on) {
       G.loose.step(dt);
@@ -509,6 +516,10 @@ async function start() {
     G.sky.step(dt);
     const env = envAt(V.hour, G.opt || {});
     env.time = now / 1000;
+    if (hero.inCab && hero.ride?.K.C && !hero.ride.K.C.open && P.mode === 'walk' && !G.free) { // inside a car: no rain on the seats, eyes used to the shade
+      env.cab = 1;
+      env.exp *= 1.14;
+    }
     G.rooms.light(env);
     const pr = G.dpr || Math.min(devicePixelRatio || 1, touchy ? 1.6 : 1.5);
     R.size(innerWidth * pr | 0, innerHeight * pr | 0, R.q.scale * G.dyn);
@@ -517,6 +528,7 @@ async function start() {
     A.focus = P.mode === 'walk' && !G.free ? [hero.x + f[0] * 8, hero.y + 1, hero.z + f[1] * 8] : [V.pos[0] + f[0] * 14, 1, V.pos[2] + f[1] * 14];
     if (!G.intro && P.mode === 'walk' && !(G.phone.cam && !G.phone.self)) hero.draw(A, dt);
     town.draw(A, dt, env);
+    G.hands.draw(A);
     if (!G.mall.on) {
       G.quest.draw(A, env);
       G.cops.draw(A, env);
@@ -531,7 +543,7 @@ async function start() {
     G.sound.step(dt);
     R.foot = P.mode === 'walk' && !G.free && hero.st === 'foot' ? [hero.x, hero.z] : null;
     {
-      const r = P.mode === 'walk' && !G.free && !G.intro && hero.st === 'ride' && !hero.hood ? hero.ride : null, K = r?.K;
+      const r = P.mode === 'walk' && !G.free && !G.intro && hero.st === 'ride' && hero.hood !== 1 ? hero.ride : null, K = r?.K;
       R.car = K && K.type !== 'boat' ? K.type === 'car' ? [r.x, r.y + K.C.top * .5 + .15, r.z, r.yaw, K.half[0] + .14, K.C.top * .5 + .11, K.half[1] + .16] : [r.x, r.y + .92, r.z, r.yaw, .5, .90, K.half[1] + .15] : null;
     }
     R.render(W, V, env);
