@@ -7,6 +7,7 @@ import { M } from './models.js';
 import { L } from './layers.js';
 import { F, G, Frame } from './mesh.js';
 import { caiRangAdorn, CAI_RANG_ROADS } from './cairang.js';
+import { memorialClear, memorialPaving, MEMORIAL_BOUNDS } from './ninhkieu.js';
 export const pip2 = (x, z, p) => {
   let c = false;
   for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2)
@@ -206,7 +207,7 @@ export function adorn(city) {
       const [d, s] = nl.near(x, z);
       r = Math.min(r, Math.max(Math.abs(d) - NIGHT.hw, -s, s - nl.L));
     }
-    return r;
+    return Math.min(r, memorialPaving(x, z));
   };
   P.quayW = (x, z) => {
     if (x < bb[0] + 40 || x > bb[2] || z < bb[1] + 20 || z > bb[3]) return null;
@@ -215,6 +216,7 @@ export function adorn(city) {
     return [d, sstep(0, 9, Math.min(s, q.L - s))];
   };
   city.special = [
+    { bb: MEMORIAL_BOUNDS, bare: true, fn: memorialClear },
     { bb, bare: true, fn: (x, z) => {
       const [d, s] = q.near(x, z);
       return d > -3 && d < 27.5 && s > 24 && s < q.L - 2;
@@ -326,7 +328,7 @@ export function promenade(city, t, f, m, lod, inst, lights, house) {
   const q = P.quay,
     x0 = f.x0,
     z0 = f.z0,
-    put = (id, x, y, z, rot, sc = 1, col = 0xffffff, sd) => inst.push(id, x, y, z, rot, sc, col, sd ?? hash(Math.round(x * 10), Math.round(z * 10)) * 253 | 0),
+    put = (id, x, y, z, rot, sc = 1, col = 0xffffff, sd) => memorialClear(x, z) || inst.push(id, x, y, z, rot, sc, col, sd ?? hash(Math.round(x * 10), Math.round(z * 10)) * 253 | 0),
     here = p => p.x >= x0 && p.x < x0 + 128 && p.z >= z0 && p.z < z0 + 128;
   if (x0 < P.night.bb[2] + 9 && x0 + 128 > P.night.bb[0] - 9 && z0 < P.night.bb[3] + 9 && z0 + 128 > P.night.bb[1] - 9) nightMarket(P.night, m, lod, put, here, lights);
   for (const c of LOTUS_AT) {

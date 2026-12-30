@@ -167,6 +167,7 @@ function bankBuilding(bank, m, lod, inst, lights) {
   // Modest paved setbacks on both street fronts, not a large tower plaza.
   m.g = G.SOLID; m.mat(L.CONCRETE, [181, 181, 170], F.WET);
   frame.box(u0, u1, 0, .12, v0, v1);
+  bankFence(bank, frame, m, lod);
   m.mat(L.CEMENT, [205, 201, 185], F.WET);
   frame.box(u0, -w / 2 - .4, .12, .17, -d - 1, 10);
   frame.box(-w / 2 - .4, u1, .12, .17, 3.3, 10);
@@ -249,6 +250,38 @@ function bankBuilding(bank, m, lod, inst, lights) {
       lights.push(frame.X(u, 1.5), 4, frame.Z(u, 1.5), 1, .84, .48, 16, 1);
     }
     for (const v of [-9, -24]) inst.push(M.CAU, frame.X(-w / 2 - 4, v), .17, frame.Z(-w / 2 - 4, v), 0, .75, 0xffffff, 21);
+  }
+}
+
+// Estimated boundary fence. Two generous openings preserve the front entrance
+// and the access from Quang Trung; keep the public sidewalk outside the fence.
+export function bankFenceBoxes(bank) {
+  const [u0, v0, u1] = bank.siteBounds, v = 3.25, side = u0 + .5;
+  return [[side, -7, v - .1, v + .1], [7, u1 - .5, v - .1, v + .1],
+    [side - .1, side + .1, v0 + .5, -23], [side - .1, side + .1, -15, v],
+    [u1 - .6, u1 - .4, v0 + .5, v], [side, u1 - .5, v0 + .4, v0 + .6]];
+}
+function bankFence(bank, frame, m, lod) {
+  for (const [a, b, c, d] of bankFenceBoxes(bank)) {
+    const horizontal = b - a > d - c, len = horizontal ? b - a : d - c;
+    m.g = G.SOLID; m.mat(L.STONE, [179, 177, 158], F.WET);
+    frame.box(a - .06, b + .06, .17, .47, c - .06, d + .06);
+    m.mat(L.METAL, [55, 66, 68], F.SHINY);
+    for (const y of [.58, 1.69]) frame.box(a, b, y, y + .065, c, d);
+    const n = Math.ceil(len / (lod ? .55 : .18));
+    for (let i = 0; i <= n; i++) {
+      const u = horizontal ? a + len * i / n : (a + b) / 2;
+      const v = horizontal ? (c + d) / 2 : c + len * i / n;
+      frame.box(u - .025, u + .025, .45, 1.94, v - .025, v + .025);
+    }
+    m.mat(L.STONE, [201, 199, 179], F.WET);
+    const posts = Math.ceil(len / 3);
+    for (let i = 0; i <= posts; i++) {
+      const u = horizontal ? a + len * i / posts : (a + b) / 2;
+      const v = horizontal ? (c + d) / 2 : c + len * i / posts;
+      frame.box(u - .16, u + .16, .17, 2.04, v - .16, v + .16);
+      frame.box(u - .2, u + .2, 2.04, 2.12, v - .2, v + .2);
+    }
   }
 }
 

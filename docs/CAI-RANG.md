@@ -15,6 +15,8 @@ Nguồn tọa độ là dữ liệu cộng đồng OSM, không phải hồ sơ �
 
 ## Nam Á Bank và mức độ mô phỏng
 
+Sân ngân hàng có hàng rào song sắt trên chân tường thấp, trụ xây và hai khoảng mở: lối chính phía Lý Thái Tổ và lối bên phía Quang Trung. Hàng rào có va chạm, không đặt trên phần vỉa hè công cộng. Kiểu hàng rào và kích thước hiện là ước lượng theo yêu cầu bổ sung, chưa có ảnh cận cảnh để đối chiếu.
+
 Nam A Bank Cần Thơ được dựng riêng tại tòa Royal, lô 3A đường Lý Thái Tổ, KDC Hưng Phú 1, góc ngã ba với Quang Trung. Điểm tham chiếu được đối chiếu ở `10.0183453, 105.7822219`; lối vào mô hình bám điểm này thay vì tâm khu quán cũ. Có 12 tầng nổi, khối đế hai tầng, tháp kính ánh vàng thon cao, nẹp ngang sáng, các ô cửa mở nhỏ, chữ vàng trên hai mặt mái, mái kính lối vào và cây cảnh. Chiều cao mô hình khoảng 49,65 m tính đến biển chữ là ước lượng, không phải chiều cao đã được đo ngoài đời.
 
 Hai ảnh mặt đường/trên cao do người dùng cung cấp được dùng để đối chiếu tỷ lệ, hướng mặt tiền, sân trước và nhà thấp mái xanh bên cạnh về phía đông. Mô hình có vỉa hè lát ô trên hai mặt đường, sân vào, vạch đỗ xe và khối nhà mái xanh có va chạm riêng. Dọn các nhà mô phỏng cũ lấn sân, vỉa hè và lòng đường gần ngã ba; giữ nguyên tuyến đường và mã nhà cũ. Các đoạn Quang Trung / Lý Thái Tổ sát ngân hàng dùng cây họ cau thưa, dải phân cách có cau và đèn đôi, giảm quầy hàng giả lập để mặt tiền thông thoáng theo ảnh. Vị trí và loài cây cụ thể vẫn là ước lượng. Các dãy nhà ngoài phạm vi này vẫn phụ thuộc dữ liệu OSM và mô phỏng của bản đồ nền.

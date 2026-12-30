@@ -1,0 +1,10 @@
+# Khu tượng đài Bác Hồ ở bến Ninh Kiều
+
+Mô hình trong `src/ninhkieu.js` dựng bằng hình học, không đưa ảnh tham chiếu vào texture. Gồm tượng đồng giơ tay phải, bệ đá nâu đỏ có dòng chữ, lư hương, trang trí hoa sen bằng khung kim loại, sân nâng và bậc thang rộng có dải đá giữa, đèn năm quả cầu, cờ và chậu cây cắt tròn. Bậc thang đi lên được; bệ tượng, bồn cây và cột đèn có va chạm.
+
+- Tỷ lệ tượng cao khoảng 7,2 m, bệ 3,6 m theo [Du lịch Cần Thơ](https://canthotourism.vn/vi/benninhkieu) và [Cục Du lịch Quốc gia Việt Nam](https://vietnamtourism.vn/index.php/tourism/items/1679/1).
+- Bố cục cảnh quan đối chiếu ảnh Street View do người dùng cung cấp (ảnh ghi tháng 5/2026).
+- Hướng toàn bộ sân và tượng được xoay 180° theo lần sửa hướng của người dùng, mặt hướng về phía Thủ Khoa Huân. Sân dưới bậc thang kéo tới mép ngoài vỉa hè Thủ Khoa Huân theo đoạn đường trong dữ liệu bản đồ, cắt chéo theo mép đường; chừa nguyên lòng đường. Điểm nhảy nhanh trong menu P tự lấy hướng từ cấu hình mô hình.
+- Vị trí tâm trong game, kích thước sân, chi tiết khuôn mặt, cây và hoa trang trí là mô phỏng ước lượng; chưa phải bản khảo sát hoặc quét 3D.
+
+Kiểm tra riêng: `node test/play.mjs tuong-dai test/tuong-dai.json`. Bài kiểm tra chụp nắng, mây, mưa, chiều và đêm; kiểm tra xoay đúng 180°, sân chạm mép vỉa hè Thủ Khoa Huân, đường đi lên sân và va chạm bệ tượng.

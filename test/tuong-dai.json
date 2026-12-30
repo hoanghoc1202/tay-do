@@ -1,0 +1,41 @@
+[
+  {
+    "js": "GAME.start(true);GAME.free=true;GAME.flow=0;GAME.ui.toast=()=>{};document.body.classList.add('bare');Object.assign(GAME.V,{hour:10,pos:[80.97093512813484, 5, -89.76021480711238],yaw:-0.12062366858010272,pitch:.12,fov:1.12});0",
+    "wait": 1600,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "(()=>{const fx=4/Math.hypot(33,4),fz=-33/Math.hypot(33,4),p=(u,v)=>[77+fz*u+fx*v,-57-fx*u+fz*v];if(Math.abs(fx*(-4/Math.hypot(33,4))+fz*(33/Math.hypot(33,4))+1)>1e-8)throw Error('Chua xoay dung 180 do');const c=GAME.W.city,e=c.E.find(e=>c.names[e.name]==='Thủ Khoa Huân'&&e.x[e.n-1]>70),i=e.n-1,dx=e.x[i]-e.x[i-1],dz=e.z[i]-e.z[i-1],l=Math.hypot(dx,dz),nx=-dz/l,nz=dx/l,setback=e.hw+e.swR,end=u=>(setback-nx*(77-e.x[i]+fz*u)-nz*(-57-e.z[i]-fx*u))/(nx*fx+nz*fz);if(end(0)<22)throw Error('Sanh van qua ngan');let y=.15;for(let v=end(0)-.05;v>=4.9;v-=.07){const[x,z]=p(0,v),h=GAME.W.floor(x,z,y);if(GAME.W.hit(x,z,.3,y)||GAME.W.prop(x,z,.3)||h==null||Math.abs(h-y)>.15)throw Error('Duong len tu Thu Khoa Huan bi chan o '+v);y=h;}for(const u of [-14,0,14]){const q=p(u,end(u)),d=nx*(q[0]-e.x[i])+nz*(q[1]-e.z[i]);if(Math.abs(d-setback)>.02)throw Error('Sanh chua cham me via he');const a=p(u,end(u)-.1);if(Math.abs(GAME.W.floor(...a,.18)-.18)>.02)throw Error('San thieu mat di');}if(!GAME.W.hit(...p(0,0),.3,1.35))throw Error('Be tuong thieu va cham');return {xoay:180,sanhToiThuKhoaHuan:true,chieuDaiTuTam:end(0),bacThang:'on',sanCao:y};})()"
+  },
+  {
+    "js": "GAME.V.hour=11;Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0},{\"cl\": 0.95, \"gray\": 0.36});0",
+    "wait": 1800,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "GAME.V.hour=15;Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0},{\"rain\": 1, \"gray\": 1, \"wet\": 1});0",
+    "wait": 1800,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "GAME.V.hour=17.4;Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0},{\"cl\": 0.3});0",
+    "wait": 1800,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "GAME.V.hour=20;Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0},{\"cl\": 0.3});0",
+    "wait": 1800,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "Object.assign(GAME.V,{hour:10,pos:[105,17,-88],yaw:-.65,pitch:-.32});Object.assign(GAME.opt,{cl:.2,gray:0,wet:0,rain:0});0",
+    "wait": 1500,
+    "tiles": true,
+    "shot": true
+  }
+]

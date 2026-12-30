@@ -5,6 +5,7 @@ import { BADGES } from './fleet.js';
 import { L, LN } from './layers.js';
 import { NAMES, lines } from './blockdata.js';
 import { Rng, clamp } from './util.js';
+import { PDP_SIGNS } from './phandinhphung.js';
 const S = 512, TAU = Math.PI * 2;
 const ctx2 = (w = S, h = S) => {
   const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -1496,6 +1497,34 @@ export async function paintAll(plates, put, progress, K = 1) {
     rc(x, y, w, 2, 'rgba(0,0,0,.35)');
     rc(x, y + h - 2, w, 2, 'rgba(0,0,0,.35)');
   };
+  for (let q = 0; q < 2; q++) {
+    await layer('PDP' + q, 210 + q, () => {
+      fill('#34372f', G5);
+      for (let i = 0; i < 4; i++) board(PDP_SIGNS[q * 4 + i] || PDP_SIGNS[4], 0, i * 128, S, 128, 5);
+    });
+  }
+  await layer('MEMORIAL', 214, () => {
+    fill('#997665', G5);
+    ov(nCloud, .12);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#e6c572';
+    for (const [text, y, size] of [['CHỦ TỊCH', 140, 40], ['HỒ CHÍ MINH', 210, 53], ['(1890 – 1969)', 274, 30]]) {
+      fit(text, 470, size, FONTS[0], 700); c.fillText(text, 256, y);
+    }
+  });
+  await layer('BRONZE', 215, () => {
+    fill('#eeebe2');
+    ov(nFine, .035);
+  });
+  await layer('MEMSTONE', 216, () => {
+    fill('#d8d4cb');
+    ov(nFine, .06);
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+      rc(i * 256 + 1, j * 256 + 1, 254, 254, rgb(214 + R.r(-5, 5), 210 + R.r(-5, 5), 201 + R.r(-5, 5)));
+    }
+    rc(0, 0, 1, S, '#a29d92'); rc(256, 0, 1, S, '#a29d92');
+    rc(0, 0, S, 1, '#a29d92'); rc(0, 256, S, 1, '#a29d92');
+  });
   for (let q = 0; q < 24; q++) {
     await layer('SIGN' + q, q < 16 ? 90 + q : 184 + q, () => {
       fill('#222', G5);

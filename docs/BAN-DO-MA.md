@@ -23,8 +23,10 @@ Mọi tệp nằm trong `src`.
 | Điện thoại, trộm xe, công an | `phone.js`, `heist.js`, `cops.js` |
 | Từng con đường nhìn ra sao | `streets.js`, `kerbside.js`, `ground.js` |
 | Nhà phố, bảng hiệu | `house.js`, `textures.js` |
+| Chung cư trệt + một tầng, dãy tiệm và cầu thang chung Phan Đình Phùng giữa Hải Thượng Lãn Ông và Ngô Đức Kế | `phandinhphung.js`; mặt sàn/va chạm lối đi ở `world.js` |
 | Đồ đạc bên trong tiệm (kệ, tủ mát, sào áo, quầy, bàn ghế) | `shopkit.js` |
 | Địa điểm lớn: bến, chợ, cầu, Vincom, trường, công viên | `places.js`, `landmarks.js`, `big.js`, `sites.js`, `compounds.js` |
+| Tượng đài Bác Hồ, bệ đá, sân bậc thang và cảnh quan ở bến Ninh Kiều | `ninhkieu.js`; tích hợp mặt sàn ở `world.js` |
 | Điểm nhảy nhanh trên bản đồ | `spots.js` |
 | Cái Răng, Hưng Phú, tòa Royal / Nam Á Bank, ghe hàng chợ nổi | `cairang.js`, `data/hung-phu-reference.json`; dữ liệu và cách dựng: [CAI-RANG.md](CAI-RANG.md) |
 | Người đi bộ và xe cộ trong phố | `town.js`, `traffic.js`, `signals.js` |

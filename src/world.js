@@ -5,6 +5,8 @@ import { houseAt } from './tilegen.js';
 import { pip2, bulge, LOTUS_AT, GAPS } from './places.js';
 import { sd } from './sites.js';
 import { roomAt, bump, Y0 } from './rooms.js';
+import { pdpAccess } from './phandinhphung.js';
+import { memorialAccess } from './ninhkieu.js';
 const SIZE = {
   20: .16,
   21: .2,
@@ -281,6 +283,8 @@ export class World {
   }
   floor(x, z, y) {
     if (this.indoor) return this.indoor.floor(x, z, y);
+    const access = pdpAccess(x, z, y) || memorialAccess(x, z, y);
+    if (access && !access.blocked) return access.floor;
     if (roomAt(x, z)) return Y0;
     const c = this.city, b = c.places.deck(x, z, y);
     if (b != null) return b;
@@ -353,6 +357,8 @@ export class World {
   }
   hit(x, z, r, y) {
     if (this.indoor) return this.indoor.hit(x, z, r, y);
+    const access = pdpAccess(x, z, y, r) || memorialAccess(x, z, y, r);
+    if (access) return access.blocked || this.solid(x, z, r, y);
     return houseAt(this.city, x, z, r) !== -1 || this.solid(x, z, r, y);
   }
   solid(x, z, r, y = 0) {

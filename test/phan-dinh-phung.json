@@ -1,0 +1,14 @@
+[
+  {
+    "js": "GAME.start(true); GAME.free=true; GAME.flow=0; Object.assign(GAME.V,{hour:10,pos:[-167,3.8,359],yaw:1.44,pitch:0,fov:1.2}); 0",
+    "wait": 1500,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "(()=>{const fx=Math.sin(4.58),fz=Math.cos(4.58),p=(u,v)=>[-154.3+fz*u+fx*v,353.2-fx*u+fz*v];for(let v=.2;v<3.8;v+=.15){const[x,z]=p(6.35,v);if(GAME.W.prop(x,z,.27))throw Error('Do vat che loi vao cau thang');}let y=.15;for(let v=.1;v>=-6.6;v-=.06){const[x,z]=p(6.35,v),h=GAME.W.floor(x,z,y);if(h==null||GAME.W.hit(x,z,.27,y)||Math.abs(h-y)>.25)throw Error('Cau thang bi chan o '+v);y=h;}for(let u=-8;u<30;u+=.2){const[x,z]=p(u,-6.7);if(GAME.W.hit(x,z,.27,3.75)||Math.abs(GAME.W.floor(x,z,3.75)-3.75)>.01)throw Error('Hanh lang bi chan');}return {cauThang:'on',hanhLang:'on'};})()"
+  },
+  {
+    "js": "(()=>{const b=GAME.W.city.h.caiRang.bank,[fx,fz]=b.front,p=(u,v)=>[b.x+fx*b.podiumDepth/2+fz*u+fx*v,b.z+fz*b.podiumDepth/2-fx*u+fz*v];if(!GAME.W.solid(...p(-12,3.25),.3,0)||GAME.W.solid(...p(0,3.25),.3,0)||GAME.W.solid(...p(-24.5,-19),.3,0))throw Error('Hang rao hoac cong ngan hang sai va cham');return {hangRao:'on',haiCong:'thong'};})()"
+  }
+]

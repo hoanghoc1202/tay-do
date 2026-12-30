@@ -9,6 +9,8 @@ import { wire } from './tilegen.js';
 import { hip, gable, temple, shapedBuilding } from './house.js';
 import { pointAt } from './ground.js';
 import { Rng, clamp, lerp } from './util.js';
+import { bankFenceBoxes } from './cairang.js';
+import { memorialMesh } from './ninhkieu.js';
 const W = [255, 255, 255], TILE = [196, 92, 62];
 let SOL, LT;
 const fin = (m, name, max = 0) => {
@@ -905,6 +907,7 @@ export function landmarks(city) {
     footbridge(city),
     pier(city),
     letters(city),
+    fin(memorialMesh({ solid, lamp }), 'tuong-dai-ho-chi-minh', 1000),
     gate(city),
     chuaOng(),
     khmer(),
@@ -916,5 +919,11 @@ export function landmarks(city) {
     ...roomMarks({ fin, SOL, LT }),
     ...blockMarks(city, { fin, solid, lamp })
   ].filter(Boolean);
+  const bank = city.h.caiRang?.bank;
+  if (bank) {
+    const [fx, fz] = bank.front;
+    const H = new Frame(null, bank.x + fx * bank.podiumDepth / 2, bank.z + fz * bank.podiumDepth / 2, fx, fz);
+    for (const [a, b, c, d] of bankFenceBoxes(bank)) solid(H, a - .2, b + .2, c - .2, d + .2);
+  }
   return { list, lights: new Float32Array(LT), solids: new Float32Array(SOL) };
 }

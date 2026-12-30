@@ -488,6 +488,9 @@ export function style(city, e) {
     if (e.link || e.cls === 7 || e.cls === 8) Z = { ...Z, tr: [null, null] };
     cache.set(k, Z);
   }
+  if (n === 'Phan Đình Phùng' && e.z.every(z => z >= 342 && z <= 390)) {
+    Z = { ...Z, tr: [T.BANG, T.BANG], ts: 17, tp: .65, tz: .48, wr: 2, stl: 0, brd: 0 };
+  }
   const bank = city.h.caiRang?.bank;
   if (bank && (n === 'Quang Trung' || n === 'Lý Thái Tổ') && e.x.some((x, i) => Math.hypot(x - bank.x, e.z[i] - bank.z) < 145)) {
     // The supplied corner photos show an open frontage with palms, not dense

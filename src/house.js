@@ -7,6 +7,7 @@ import { at, nearRoad } from './ground.js';
 import { style } from './streets.js';
 import { SIGNCAT, signAt } from './textures.js';
 import { furnish } from './shopkit.js';
+import { pdpFront, pdpBuilding } from './phandinhphung.js';
 const W = [255, 255, 255];
 const WALL = [
   [240, 230, 204],
@@ -1393,6 +1394,7 @@ export function building(city, i, m, lod, wet, f) {
     }
   }
   if (sp) return 0;
+  if (ty < 4 && pdpFront(H, w, d)) return pdpBuilding(H, w, d, lod);
   R.n();
   const old = city.bx[i] > -420 && city.bx[i] < 80 && city.bz[i] > -160 && city.bz[i] < 460;
   if (wet) {
