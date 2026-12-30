@@ -218,7 +218,8 @@ function plant(city) {
     for (const [a, b, c, d, s] of [[-676, 203, -754, 118.5, -1], [-640.5, 171, -716, 87, 1]]) {
       row(a, b, c, d, 9, (x, z, i) => put(i % 5 === 2 ? M.PHUONG : M.SAO, x, z, i, .92 + hash(i, s) * .16));
       const ox = fz * -s * 6, oz = fx * s * 6;
-      row(a + ox * -1 - fx * 4, b + oz * -1 - fz * 4, c + ox * -1 - fx * 4, d + oz * -1 - fz * 4, 11, (x, z, i) => {
+      // ox/oz point into the park. Reversing them put the furniture in traffic.
+      row(a + ox - fx * 4, b + oz - fz * 4, c + ox - fx * 4, d + oz - fz * 4, 11, (x, z, i) => {
         if (i % 2) put(M.BENCH, x, z, Math.atan2(-ox, -oz)); else put(M.PLANTER, x, z, i);
         if (i % 3 === 0) lamp(x - ox * .35, z - oz * .35);
       });
