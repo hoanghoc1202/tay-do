@@ -5,7 +5,7 @@ import { loft, hull, bike as bikeFar, car as carFar } from './models.js';
 import { lerp } from './util.js';
 import { pkl, cano } from './rides2.js';
 import { tiem } from './heist.js';
-import { AUTO, MOTO, PARKED, moto } from './fleet.js';
+import { AUTO, MOTO, PARKED, moto, puv } from './fleet.js';
 import { auto } from './auto.js';
 const { sin, cos, abs, max, min, PI, sqrt, sign, pow, hypot } = Math,
   W = [255, 255, 255],
@@ -35,39 +35,6 @@ const nrm = v => {
   const l = hypot(...v) || 1;
   return v.map(q => q / l);
 };
-// joined sections with chosen faces only
-function skinned(m, S, pick, partOf = () => 0) {
-  const n = S[0].length,
-    N = S.map(r => r.map(() => [0, 0, 0])),
-    f = (a, b, c) => {
-      const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], g = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-      return [e[2] * g[1] - e[1] * g[2], e[0] * g[2] - e[2] * g[0], e[1] * g[0] - e[0] * g[1]];
-    };
-  for (let i = 1; i < S.length; i++)
-    for (let j = 0; j < n; j++) {
-      const k = (j + 1) % n, q = f(S[i - 1][j], S[i][j], S[i - 1][k]), r = f(S[i][k], S[i - 1][k], S[i][j]);
-      for (const [a, b] of [[i - 1, j], [i, j], [i - 1, k], [i, k]])
-        for (let z = 0; z < 3; z++) N[a][b][z] += q[z] + r[z];
-    }
-  const C = new Map(),
-    id = (i, j, p) => {
-      const k = i * 1000 + j + p * 1e6;
-      let v = C.get(k);
-      if (v == null) {
-        m.part = p;
-        C.set(k, v = m.v(S[i][j][0], S[i][j][1], S[i][j][2], ...nrm(N[i][j]), .5, .5, S[i][j][3] ?? 255));
-        m.part = 0;
-      }
-      return v;
-    };
-  for (let i = 1; i < S.length; i++)
-    for (let j = 0; j < n; j++) {
-      if (!pick(i, j)) continue;
-      const k = (j + 1) % n, p = partOf(i, j), a = id(i - 1, j, p), b = id(i, j, p), c = id(i, k, p), d = id(i - 1, k, p);
-      m.tri(a, c, b);
-      m.tri(a, d, c);
-    }
-}
 const cap = (m, R, flip, ao) => {
   let x = 0, y = 0, z = 0;
   for (const p of R) {
@@ -123,11 +90,41 @@ function tyre(m, r, w, lod, o = {}) { // around the x axis at the origin
         g = [0, -d * wd, c * wd],
         P = [[a[0], a[1] - g[1], a[2] - g[2]], [b[0], b[1] - g[1] * 1.5, b[2] - g[2] * 1.5], [b[0], b[1] + g[1] * 1.5, b[2] + g[2] * 1.5], [a[0], a[1] + g[1], a[2] + g[2]]];
       const Q = s > 0 ? P : P.slice().reverse();
+      if (o.car && !lod) {
+        // a spoke with a raised spine and sides, so light runs along it
+        const w1 = wd * (o.wide || 1.25), w2 = w1 * 1.5, A = [x * 1.04, c * R0, d * R0], B = [x * .90, c * ri * .97, d * ri * .97],
+          of = (p, k, dx) => [p[0] - dx * x, p[1] - d * k, p[2] + c * k],
+          fc = (p, q, u, v) => s > 0 ? m.quad(...p, ...q, ...u, ...v) : m.quad(...v, ...u, ...q, ...p);
+        const l0 = of(A, -w1, .06), l1 = of(B, -w2, .06), r0 = of(A, w1, .06), r1 = of(B, w2, .06), L0 = of(A, -w1, .3), L1 = of(B, -w2, .3), K0 = of(A, w1, .3), K1 = of(B, w2, .3);
+        fc(l0, l1, B, A);
+        fc(A, B, r1, r0);
+        fc(L0, L1, l1, l0);
+        fc(r0, r1, K1, K0);
+        continue;
+      }
       m.quad(...Q[0], ...Q[1], ...Q[2], ...Q[3]);
       if (!o.car) {
         const Z = Q.slice().reverse();
         m.quad(...Z[0], ...Z[1], ...Z[2], ...Z[3]);
       }
+    }
+    if (o.car && !lod) {
+      const ring = (x0, x1, r0, r1, N = 28) => {
+        for (let k = 0; k < N; k++) {
+          const a = k / N * 2 * PI, b = (k + 1) / N * 2 * PI, p = [x0, cos(a) * r0, sin(a) * r0], q = [x1, cos(a) * r1, sin(a) * r1], u = [x1, cos(b) * r1, sin(b) * r1], v = [x0, cos(b) * r0, sin(b) * r0];
+          s > 0 ? m.quad(...p, ...q, ...u, ...v) : m.quad(...v, ...u, ...q, ...p);
+        }
+      };
+      ring(x * .93, x * .88, ri * .93, ri * 1.0);
+      // brake disc and caliper behind the spokes
+      m.mat(L.WHITE, [118, 120, 124], F.SHINY);
+      ring(x * .52, x * .52, ri * .34, ri * .74, 20);
+      m.mat(L.WHITE, o.cal || [58, 60, 64], F.SHINY);
+      for (let k = 0; k < 4; k++) {
+        const a = -.5 + k * .25, b = a + .25, y = (t, q) => [x * .60, sin(t) * q, cos(t) * q], p = y(a, ri * .52), q = y(a, ri * .84), u = y(b, ri * .84), v = y(b, ri * .52);
+        s > 0 ? m.quad(...v, ...u, ...q, ...p) : m.quad(...p, ...q, ...u, ...v);
+      }
+      m.mat(L.WHITE, met, F.SHINY);
     }
     if (o.car) {
       const c = m.v(x * 1.05, 0, 0, s, 0, 0, .5, .5);
@@ -341,355 +338,64 @@ export function bike(m, ga, lod) {
 }
 const AK = .092;
 export const CARS = {
-  sport: {
-    L: 2.24,
-    w: .97,
-    belt: .86,
-    top: 1.20,
-    hood: .80,
-    nose: .55,
-    zh: .92,
-    boot: .92,
-    zb: -1.72,
-    wf: 1.38,
-    wr: -1.30,
-    R: .33,
-    tf: .06,
-    tr: -.72,
-    tw: .60,
-    sill: .14,
-    sport: 1
-  },
-  roadster: {
-    L: 2.12,
-    w: .90,
-    belt: .86,
-    top: 1.24,
-    hood: .82,
-    nose: .62,
-    zh: .74,
-    boot: .88,
-    zb: -.98,
-    wf: 1.34,
-    wr: -1.24,
-    R: .325,
-    tf: .30,
-    tr: -.6,
-    tw: .62,
-    sill: .16,
-    open: 1,
-    sy: .46
-  },
+  sport: AUTO.sport,
+  roadster: AUTO.roadster,
   ...AUTO
 };
 export function car(m, kind, lod, taxi) {
-  if (CARS[kind].f) return auto(m, kind, lod, taxi, { pod, tyre });
-  const C = CARS[kind],
-    H = new Frame(m, 0, 0, 0, 1),
-    paint = () => m.mat(L.WHITE, W, PNT),
-    dk = (c = DARK, f = 0) => m.mat(L.WHITE, c, f),
-    RA = C.R + .055;
-  m.g = G.SOLID;
-  m.part = 0;
-  const Z = new Set([
-    -C.L,
-    -C.L + .05,
-    -C.L + .14,
-    -C.L + .3,
-    C.L,
-    C.L - .05,
-    C.L - .14,
-    C.L - .3,
-    ...(C.f && !lod ? [.022, .09, .21, .4].flatMap(d => [C.L - d, d - C.L]) : []),
-    C.zh,
-    C.zb,
-    C.zh + .25,
-    0.02,
-    .98
-  ].map(v => +v.toFixed(3)));
-  for (const z of [C.wf, C.wr])
-    for (let k = 0; k <= (lod ? 4 : 8); k++) Z.add(+(z - RA * cos(k / (lod ? 4 : 8) * PI)).toFixed(3));
-  for (let z = -C.L + .5; z < C.L - .4; z += lod ? .9 : .3)
-    if (![...Z].some(q => abs(q - z) < .1)) Z.add(+z.toFixed(3));
-  const zs = [...Z].sort((a, b) => a - b);
-  const low = z => {
-    let y = C.sill + (C.f ? .06 : .14) * pow(max(0, abs(z) - C.L + .45) / .45, 2);
-    for (const q of [C.wf, C.wr]) {
-      const d = abs(z - q);
-      if (d <= RA + 1e-3) y = max(y, C.R + sqrt(max(0, RA * RA - d * d)) * .98);
-    }
-    return y;
-  },
-    wid = z => C.w * (1 - (C.f ? .09 : .16) * pow(abs(z) / C.L, 5) - (C.f ? .07 : .10) * pow(max(0, (abs(z) - C.L + .16) / .16), 2)),
-    top = z => z > C.zh ? lerp(C.belt, lerp(C.hood, C.nose, pow((z - C.zh) / (C.L - C.zh), 2.4)), min(1, (z - C.zh) / .25)) - .05 * pow(max(0, (z - C.L + .14) / .14), 2) : z < C.zb ? C.boot - .03 * pow((z - C.zb) / (C.L + C.zb || 1), 2) - .05 * pow(max(0, (-z - C.L + .14) / .14), 2) : lerp(C.boot, C.belt, min(1, max(0, (z - C.zb) / 1.2)));
-  const S = zs.map(z => {
-    const w = wid(z), l = low(z), t = top(z), a = z > C.zh || z < C.zb ? .018 : 0, h = t - l, r = [];
-    const pts = [[.955, 0], [1, .16], [1.0, .45], [.985, .72], [.945, .90], [.86, .985]];
-    for (let k = pts.length - 1; k >= 0; k--)
-      r.push([-w * pts[k][0], l + h * pts[k][1], z, k === 0 ? 120 : k === 1 ? 210 : 255]);
-    for (let k = 0; k < pts.length; k++)
-      r.push([w * pts[k][0], l + h * pts[k][1], z, k === 0 ? 120 : k === 1 ? 210 : 255]);
-    r.push([w * .45, t + a, z], [-w * .45, t + a, z]);
-    return r;
-  }),
-    nS = S[0].length;
-  const door = (i, j) => !lod && zs[i - 1] >= .019 && zs[i] <= .981 && j >= 6 && j <= 10;
-  paint();
-  skinned(m, S, (i, j) => j !== 5 && !(zs[i - 1] >= C.zb + .1 && zs[i] <= C.zh - .05 && j >= 11 && j <= 13 && C.open), (i, j) => door(i, j) ? 5 : 0);
-  m.mat(L.WHITE, [24, 24, 27]);
-  skinned(m, S, (i, j) => j === 5);
-  paint();
-  cap(m, S[S.length - 1], true);
-  cap(m, S[0], false);
-  // windows and roof
-  if (C.open) openTop(m, C, H, lod, paint, dk);
-  else {
-    const rg = (y, zf, zr, w, bf, br) => {
-      const P = [];
-      const F1 = [0, .5, .86, 1], z = (u) => zf + bf * (1 - u * u), q = u => zr - br * (1 - u * u);
-      for (const u of F1) P.push([u * w, y, z(u)]);
-      for (const k of [.36, .63]) P.push([w * 1.015, y, lerp(zf, zr, k)]);
-      for (const u of [1, .86, .5, 0, -.5, -.86, -1]) P.push([u * w, y, q(abs(u))]);
-      for (const k of [.63, .36]) P.push([-w * 1.015, y, lerp(zf, zr, k)]);
-      for (const u of [-1, -.86, -.5]) P.push([u * w, y, z(abs(u))]);
-      return P;
-    },
-      yb = C.belt - .015,
-      G0 = rg(yb, C.zh - .02, C.zb - .02, C.w * .872, .09, .06),
-      G1 = rg(C.top - .055, C.tf, C.tr, C.tw + .015, .06, .05),
-      Gm = G0.map((p, i) => {
-        const q = G1[i], t = .55;
-        return [lerp(p[0], q[0], t) * 1.018, lerp(p[1], q[1], t), lerp(p[2], q[2], t)];
-      });
-    m.mat(L.WHITE, [20, 26, 31], F.SHINY);
-    const dw = j => !lod && j === 3;
-    skinned(m, lod ? [G0, G1] : [G0, Gm, G1], () => true, (i, j) => dw(j) ? 5 : 0);
-    C.roof2 ? dk([20, 21, 24], F.SHINY) : paint();
-    const R1 = G1.map(p => [p[0] * .99, C.top - .02, (p[2] - (C.tf + C.tr) / 2) * .985 + (C.tf + C.tr) / 2]),
-      R2 = G1.map(p => [p[0] * .80, C.top, (p[2] - (C.tf + C.tr) / 2) * .86 + (C.tf + C.tr) / 2]),
-      R3 = G1.map(p => [p[0] * .3, C.top + .012, (p[2] - (C.tf + C.tr) / 2) * .4 + (C.tf + C.tr) / 2]);
-    loft(m, [G1.map(p => [p[0] * 1.012, p[1] - .012, p[2] + .012 * sign(p[2] - (C.tf + C.tr) / 2)]), R1, R2, R3], true, false, true);
-    {
-      const n = R3.length,
-        ct = m.v(0, C.top + .013, (C.tf + C.tr) / 2, 0, 1, 0, .5, .5),
-        I = R3.map(p => m.v(p[0], p[1], p[2], 0, 1, 0, .5, .5));
-      for (let i = 0; i < n; i++) {
-        const a = I[i], b = I[(i + 1) % n];
-        m.tri(ct, a, b);
-        m.tri(ct, b, a);
-      }
-    }
-    const pil = (k, r, c, o = 1.004) => {
-      c ? dk(c, F.SHINY) : paint();
-      for (const s of [1, -1]) {
-        const i = s > 0 ? k : (18 - k) % 18;
-        m.tube([G0[i], Gm[i], G1[i]].map(p => [p[0] * o, p[1], p[2]]), r, lod ? 4 : 6);
-      }
-    };
-    pil(3, .026);
-    pil(4, .022, [22, 23, 26]);
-    pil(5, .018, [22, 23, 26]);
-    pil(6, kind === 'sedan' ? .040 : .034);
-  }
-  // lamps, grille, plates, mirrors, handles, door gaps
-  const E = C.L, yl = lerp(C.sill + .14, C.nose, .72), yt = lerp(C.sill + .14, C.boot, .74);
-  for (const s of [1, -1]) {
-    if (!C.f) {
-      m.mat(L.WHITE, [250, 250, 244], F.SIGN | F.SHINY, 130);
-      m.sd = 1;
-      if (C.sport || C.open || C.lux)
-        pod(m, C.sport ? [[s * C.w * .74, yl + .055, E - .36, .10, .02, 3], [s * C.w * .70, yl + .045, E - .20, .17, .045, 3], [s * C.w * .62, yl + .015, E + .015, .13, .03, 3]] : [[s * C.w * .74, yl + .05, E - .26, .10, .04, 3], [s * C.w * .705, yl + .03, E - .12, .155, .075, 3], [s * C.w * .66, yl + .015, E + .022, .12, .06, 3]], 'z', lod ? 6 : 12);
-      else
-        pod(m, [[s * C.w * .70, yl + .02, E - .24, .13, .035, 3], [s * C.w * .665, yl, E - .11, .155, .058, 3], [s * C.w * .60, yl - .015, E - .005, .12, .045, 3]], 'z', lod ? 6 : 10);
-      dk([16, 16, 18], F.SHINY);
-      pod(m, [[s * C.w * .635, yt, -E + .022, .124, .062, 3], [s * C.w * .70, yt + .01, -E + .125, .155, .082, 3], [s * C.w * .76, yt + .03, -E + .27, .118, .054, 3]], 'z', lod ? 6 : 10);
-      m.mat(L.WHITE, [168, 8, 14], F.SIGN | F.SHINY, 100);
-      m.sd = 2;
-      pod(m, [[s * C.w * .64, yt, -E - .03, .115, .052, 3], [s * C.w * .70, yt + .01, -E + .05, .165, .074, 3], [s * C.w * .765, yt + .03, -E + .22, .135, .055, 3]], 'z', lod ? 6 : 10);
-      m.mat(L.WHITE, [240, 130, 24], F.SIGN | F.SHINY, 90);
-      m.sd = s > 0 ? 3 : 4;
-      pod(m, [[s * C.w * .62, yl - .11, E - .06, .05, .022, 3], [s * C.w * .60, yl - .11, E + .004, .045, .02, 3]], 'z', 6);
-    }
-    m.sd = 0;
-    m.part = s > 0 && !lod ? 5 : 0;
-    paint();
-    pod(m, [[s * (C.w + .02), C.belt + .05, C.zh - .28, .055, .035, 2.6], [s * (C.w + .055), C.belt + .075, C.zh - .21, .095, .062, 2.8], [s * (C.w + .055), C.belt + .075, C.zh - .13, .06, .04, 2.6]], 'z', 8);
-    if (!lod) {
-      m.mat(L.WHITE, [168, 188, 204], F.SHINY);
-      H.back(s * (C.w + .055) - .07, s * (C.w + .055) + .07, C.belt + .03, C.belt + .12, C.zh - .285);
-    }
-    m.part = 0;
-    if (!lod) {
-      const side = (z, y) => {
-        const w = wid(z), l = low(z), t = top(z), v = (y - l) / (t - l);
-        const P = [[0, .955], [.16, 1], [.45, 1], [.72, .985], [.90, .945], [.985, .86]];
-        let i = 1;
-        while (i < 5 && P[i][0] < v) i++;
-        const a = P[i - 1], b = P[i];
-        return s * (w * lerp(a[1], b[1], min(1, max(0, (v - a[0]) / (b[0] - a[0])))) + .0015);
-      };
-      dk([14, 14, 16]);
-      for (const z of [.98, .02, -.92]) {
-        if (z < C.wr + RA + .02 && z < 0) continue;
-        m.tube([.02, .3, .5, .7, .88, .97].map(v => {
-          const y = lerp(low(z) + .03, top(z), v);
-          return [side(z, y), y, z];
-        }), .0042, 3);
-      }
-      dk(STEEL, F.SHINY);
-      for (const z of [.12, -.82]) {
-        m.part = s > 0 && z > 0 ? 5 : 0;
-        const y = C.belt - .16;
-        m.tube([[side(z, y) + s * .004, y, z - .0], [side(z, y) + s * .024, y + .004, z + .03], [side(z, y) + s * .024, y + .004, z + .13], [side(z, y) + s * .004, y, z + .16]], .010, 5);
-        m.part = 0;
-      }
-    }
-  }
-  if (!C.f) {
-    dk([20, 21, 24]);
-    H.box(-C.w * .46, C.w * .46, yl - .055, yl + .035, E - .05, E + .006, 'f');
-    H.box(-C.w * .56, C.w * .56, C.sill + .16, C.sill + .30, E - .05, E + .006, 'f');
-    H.box(-C.w * .60, C.w * .60, C.sill + .12, C.sill + .22, -E - .008, -E + .05, 'b');
-    if (!lod) {
-      dk(STEEL, F.SHINY);
-      H.box(-C.w * .46, C.w * .46, yl - .012, yl - .002, E, E + .01, 'ft');
-      H.box(-C.w * .46, C.w * .46, yl + .036, yl + .046, E - .01, E + .01, 'ft');
-      m.ball(0, yl + .012, E + .008, .04, 10, 6, .8);
-    }
-    m.mat(L.WHITE, [242, 243, 240]);
-    H.front(-.24, .24, C.sill + .30, C.sill + .41, E + .012);
-    H.back(-.24, .24, yt - .20, yt - .07, -E - .014);
-    if (!lod) {
-      m.mat(L.WHITE, [30, 32, 36]);
-      for (let i = 0; i < 7; i++) {
-        const x = -.19 + i * .058;
-        if (i === 3) continue;
-        H.front(x, x + .032, C.sill + .325, C.sill + .385, E + .015);
-        H.back(x, x + .032, yt - .17, yt - .10, -E - .017);
-      }
-    }
-  }
-  if (!lod && !C.f) {
-    const bw = C.w * .50, yb1 = C.sill + .36, ze = -E - .004;
-    dk([15, 15, 17]);
-    m.tube([[-bw, yt + .12, ze + .05], [-bw * .98, yb1, ze - .004], [bw * .98, yb1, ze - .004], [bw, yt + .12, ze + .05]], .005, 3);
-    m.tube([[-C.w * .84, yb1 - .02, ze + .03], [0, yb1 - .025, ze - .006], [C.w * .84, yb1 - .02, ze + .03]], .005, 3);
-    dk(STEEL, F.SHINY);
-    H.box(-bw * .62, bw * .62, yt - .035, yt - .018, ze - .008, ze + .02, 'btu');
-    m.tube([[C.w * .5, C.sill + .06, -E + .1], [C.w * .5, C.sill + .06, -E - .03]], .026, 8);
-  }
-  if (!C.f) extras(m, C, H, lod, paint, dk, yl);
-  if (!lod && !C.open) { // dark inside, seen when the door is open
-    const x = C.w * .84, y0 = .30, y1 = C.top - (C.sport ? .17 : .08), z0 = C.zb + .25, z1 = C.zh - .02;
-    const u0 = max(z0, C.tr + .06), u1 = C.tf - .03;
-    dk([44, 45, 50]);
-    m.quad(-x, y0, z0, -x, y0, z1, -x * .7, y1, u1, -x * .7, y1, u0);
-    m.quad(x, y0, z1, -x, y0, z1, -x, y0, z0, x, y0, z0);
-    m.quad(-x, y0, z1, x, y0, z1, x, C.belt, z1, -x, C.belt, z1);
-    m.quad(x, y0, z0, -x, y0, z0, -x * .7, y1, u0, x * .7, y1, u0);
-    m.quad(-x, y1, u1, x * .7, y1, u1, x * .7, y1, u0, -x * .7, y1, u0);
-    dk([64, 62, 62]);
-    for (const s of [1, -1]) {
-      H.box(s * .38 - .24, s * .38 + .24, .34, .56, -.15, .38, 'fblrt');
-      H.box(s * .38 - .23, s * .38 + .23, .56, 1.16, -.28, -.12, 'fblrt');
-    }
-    dk([26, 27, 30]);
-    H.box(-x, x, .62, C.belt - .03, z1 - .34, z1 - .02, 'bt');
-    m.tube(Array.from({ length: 13 }, (_, i) => {
-      const t = i / 12 * 2 * PI;
-      return [.38 + cos(t) * .18, .86 + sin(t) * .165, z1 - .42 - sin(t) * .06];
-    }), .014, 5);
-    m.part = 5;
-    dk([52, 53, 58]);
-    const q = C.w * .955 - .03;
-    m.quad(q, C.sill + .12, .03, q, C.sill + .12, .97, q, C.belt - .03, .97, q, C.belt - .03, .03);
-    m.quad(q, C.sill + .12, .97, q, C.sill + .12, .03, q, C.belt - .03, .03, q, C.belt - .03, .97);
-    m.part = 0;
-  }
-  if (taxi === 2) {
-    const y = C.top + .03, z = .1;
-    dk([30, 32, 36]);
-    H.box(-.56, .56, C.top - .01, y + .03, z - .12, z + .12, 'fblrt');
-    for (const s of [1, -1]) {
-      m.mat(L.WHITE, s > 0 ? [236, 24, 30] : [30, 90, 240], F.SIGN | F.SHINY, 120);
-      m.sd = s > 0 ? 3 : 4;
-      H.box(s > 0 ? .08 : -.54, s > 0 ? .54 : -.08, y + .03, y + .14, z - .10, z + .10, 'fblrt');
-      m.sd = 0;
-    }
-    m.mat(L.COPS, W, F.SHINY);
-    for (const s of [1, -1]) {
-      const x = s * (C.w + .012), a = s > 0 ? .95 : -.92, b = s > 0 ? -.92 : .95, y0 = C.belt - .40, y1 = C.belt - .10;
-      m.quad(x, y0, a, x, y0, b, x, y1, b, x, y1, a, 0, .752, 1, .998);
-    }
-    m.mat(L.COPS, W, F.SHINY);
-    H.top(-.5, .5, C.hood + .035, C.zh + .3, C.zh + .62, 0, .502, 1, .748);
-  }
-  if (taxi === 1) {
-    m.mat(L.WHITE, [252, 250, 236], F.SIGN | F.SHINY, 120);
-    pod(m, [[0, C.top + .075, -.02 + C.tr * .3, .15, .055, 4], [0, C.top + .08, .05 + C.tr * .3, .17, .065, 4], [0, C.top + .075, .12 + C.tr * .3, .15, .055, 4]]);
-    m.mat(L.WHITE, [214, 34, 38]);
-    H.box(-.10, .10, C.top + .065, C.top + .095, -.03 + C.tr * .3, .13 + C.tr * .3, 'fb');
-  }
-  [[C.wf, 1], [C.wf, -1], [C.wr, 1], [C.wr, -1]].forEach(([z, s], i) => {
-    m.part = i + 1;
-    tyre(m, C.R, C.sport ? .135 : .11, lod, {
-      car: 1,
-      rim: C.R * (C.f ? .76 : .68),
-      spokes: C.spokes ? C.spokes : C.sport ? 10 : C.lux ? 16 : kind === 'sedan' ? 10 : kind === 'suv' ? 12 : 9,
-      dish: .82,
-      col: C.sport ? [58, 60, 66] : C.lux || C.open ? [206, 208, 212] : null
-    });
-  });
-  m.part = 0;
+  const C = CARS[kind], at = auto(m, kind, lod, taxi, { pod, tyre }), H = new Frame(m, 0, 0, 0, 1);
+  if (C.sport) wings(m, C, H, lod, at);
+  if (C.open) openTop(m, C, H, lod, () => m.mat(L.WHITE, W, PNT), (c = DARK, f = 0) => m.mat(L.WHITE, c, f));
 }
-// low cars get wings and vents, long ones get chrome
-function extras(m, C, H, lod, paint, dk, yl) {
-  const E = C.L;
-  if (C.sport) {
-    paint();
-    H.box(-.86, .86, 1.10, 1.135, -E - .02, -E + .30, 'fbtulr');
-    for (const s of [1, -1]) {
-      H.box(s * .86 - .02, s * .86 + .02, 1.02, 1.20, -E - .04, -E + .32, 'fblrt');
-      dk(DARK, F.SHINY);
-      m.tube([[s * .52, .90, -E + .22], [s * .54, 1.11, -E + .14]], .022, 6);
-      m.tube([[s * (C.w - .02), .165, .92], [s * (C.w + .025), .15, 0], [s * (C.w - .02), .165, -.84]], .035, 5);
-      pod(m, [[s * (C.w - .055), .66, -.96, .05, .02, 3], [s * (C.w - .02), .64, -.80, .05, .085, 3], [s * (C.w - .035), .62, -.60, .03, .03, 3]], 'z', lod ? 6 : 10);
-      paint();
-    }
-    dk([18, 19, 22]);
-    H.box(-.80, .80, .10, .145, E - .30, E + .045, 'ftlru');
-    H.box(-.62, .62, .16, .30, E - .1, E + .008, 'f');
-    H.box(-.74, .74, .20, .40, -E - .012, -E + .1, 'b');
-    if (!lod)
-      for (let i = -3; i <= 3; i++)
-        H.box(i * .17 - .008, i * .17 + .008, .11, .30, -E - .05, -E + .12, 'blru');
-    dk(STEEL, F.SHINY);
-    for (const x of [.13, .27, -.13, -.27]) m.tube([[x, .46, -E + .08], [x, .46, -E - .035]], .042, 10);
-    dk([10, 10, 12]);
-    for (const x of [.13, .27, -.13, -.27]) m.ball(x, .46, -E - .03, .034, 8, 5, .3);
-    if (!lod) {
-      dk([20, 21, 24]);
-      for (let i = 0; i < 4; i++)
-        H.box(-.40, .40, 1.055 - i * .045, 1.066 - i * .045, -1.05 - i * .13, -.97 - i * .13, 'fbtu');
-      for (const s of [1, -1])
-        pod(m, [[s * .40, C.hood + .005, 1.20, .02, .012, 3], [s * .42, C.hood + .0, 1.36, .10, .02, 3], [s * .44, C.hood - .04, 1.56, .04, .01, 3]], 'z', 8);
+// what makes the fast one look fast: swan-neck wing, splitter, side blades, air scoops, slats over the engine
+function wings(m, C, H, lod, { end }) {
+  const E = C.L, dk = (c = [20, 21, 24], f = 0) => m.mat(L.WHITE, c, f), paint = () => m.mat(L.WHITE, W, PNT);
+  m.part = 0;
+  m.g = G.SOLID;
+  // wing: a thin curved blade
+  const N = lod ? 6 : 14, blade = (z, y, dz, th) => {
+    for (const up of [1, 0])
+      sheetY(m, Array.from({ length: N + 1 }, (_, i) => {
+        const u = i / N * 2 - 1, dy = -.035 * u * u;
+        return [[u * .84, y + dy + (up ? th : 0), z + dz], [u * .84, y + dy + .012 + (up ? th : 0), z + dz * .4], [u * .84, y + dy + .034 + (up ? th : 0), z]];
+      }), up);
+  };
+  dk([22, 23, 26], F.SHINY);
+  blade(-E + .02, 1.145, .30, .022);
+  for (const s of [1, -1]) {
+    H.box(s * .845 - .007, s * .845 + .007, 1.075, 1.175, -E, -E + .33, 'fblrtu');
+    m.tube([[s * .50, .93, -E + .34], [s * .50, 1.08, -E + .30], [s * .50, 1.19, -E + .20], [s * .50, 1.165, -E + .13]], .016, lod ? 4 : 6);
+    // blade along the sill and scoop behind the door
+    m.tube([[s * (C.w - .07), .125, 1.0], [s * (C.w + .012), .115, .4], [s * (C.w + .012), .115, -.4], [s * (C.w - .05), .13, -.92]], .030, 5);
+  }
+  dk([19, 20, 23]);
+  // splitter that follows the curve of the nose
+  const X = Array.from({ length: 13 }, (_, i) => (i / 6 - 1) * C.w * .90), lip = X.map(x => {
+    const p = end(1, abs(x), .20, 0);
+    return [x, p[2] + .035 - .03 * pow(abs(x) / C.w, 4)];
+  });
+  for (let i = 1; i < 13; i++) {
+    const [a, p] = lip[i - 1], [b, q] = lip[i];
+    m.quad(a, .148, p, b, .148, q, b, .154, q - .3, a, .154, p - .3);
+    m.quad(a, .130, p, b, .130, q, b, .148, q, a, .148, p);
+    m.quad(a, .130, p - .3, b, .130, q - .3, b, .130, q, a, .130, p);
+  }
+  if (!lod) {
+    for (let i = -3; i <= 3; i++) H.box(i * .17 - .006, i * .17 + .006, .165, .30, -E + .07, -E + .34, 'blru');
+    for (let i = 0; i < 5; i++) {
+      const z = -1.02 - i * .15, y = 1.035 - i * .028;
+      H.box(-.40 + i * .02, .40 - i * .02, y, y + .012, z - .085, z, 'fbtu');
     }
   }
-  if (C.lux) {
-    dk(STEEL, F.SHINY);
-    H.box(-.40, .40, yl - .20, yl + .12, E - .04, E + .02, 'ftlru');
-    dk([16, 17, 20]);
-    H.box(-.37, .37, yl - .175, yl + .095, E, E + .024, 'f');
-    dk(STEEL, F.SHINY);
-    if (!lod)
-      for (let i = -8; i <= 8; i++)
-        H.box(i * .042 - .006, i * .042 + .006, yl - .175, yl + .095, E, E + .034, 'flr');
-    for (const s of [1, -1]) {
-      m.tube([[s * (C.w + .004), .40, 1.12], [s * (C.w + .010), .39, 0], [s * (C.w + .004), .40, -1.02]], .014, 5);
-      m.tube([[s * .60, .24, -E + .08], [s * .60, .24, -E - .03]], .045, 8);
+}
+// a strip of quads seen from above or below
+function sheetY(m, P, up) {
+  for (let i = 1; i < P.length; i++)
+    for (let j = 1; j < P[0].length; j++) {
+      const a = P[i - 1][j - 1], b = P[i][j - 1], c = P[i][j], d = P[i - 1][j];
+      m.quad(...a, ...d, ...c, ...b);
+      m.quad(...a, ...b, ...c, ...d);
     }
-    m.ball(0, yl + .16, E - .06, .035, 8, 6, 1.2);
-  }
 }
 // no roof: windscreen, dash, seats, folded hood
 function openTop(m, C, H, lod, paint, dk) {

@@ -724,6 +724,30 @@ function tube(H, w, d, fl, R, ty, fc, near, lod, old, sides = 0) {
       }
     }
   }
+  // little openings, air-conditioner boxes and pipes on the long side walls
+  if (d > 7) {
+    const Q = new Rng(m.sd * 13 + 5);
+    for (const s of [1, -1])
+      for (let k = 1; k < fl; k++)
+        for (let j = 0; j < 2; j++) {
+          if (!Q.chance(.3)) continue;
+          const v = -Q.r(2.6, d - 1.4), y = g0 + (k - 1) * fh + 1.35, x = s * hw, wd = Q.r(.5, .9), t = Q.n(), side = (a, b, y0, y1, o, uv = [0, 0, 1, 1]) => s > 0 ? H.right(x + o, y0, y1, a, b, ...uv) : H.left(x - o, y0, y1, a, b, ...uv);
+          m.g = G.DETAIL;
+          if (t < .62) {
+            m.mat(L.PLASTER, [150, 146, 138]);
+            side(v - wd - .09, v + .09, y - .09, y + .79, .012);
+            m.mat(t < .3 ? L.BREEZE : L.WHITE, t < .3 ? [214, 206, 192] : [34, 42, 48], t < .3 ? 0 : F.SHINY);
+            side(v - wd, v, y, y + .7, .02);
+            m.mat(L.CEMENT, [176, 170, 160]);
+            H.box(s > 0 ? hw : -hw - .34, s > 0 ? hw + .34 : -hw, y + .84, y + .91, v - wd - .14, v + .14, s > 0 ? 'fbrtu' : 'fbltu');
+          } else if (t < .85) {
+            m.mat(L.WHITE, [214, 214, 208]);
+            H.box(s > 0 ? hw + .06 : -hw - .38, s > 0 ? hw + .38 : -hw - .06, y - .3, y + .28, v - .82, v, 'fblrtu');
+            m.mat(L.AC, W);
+            side(v - .82, v, y - .3, y + .28, .39);
+          }
+        }
+  }
   m.g = G.SOLID;
   m.mat(sl, side);
   const nx = Math.max(1, Math.round(d / 3));

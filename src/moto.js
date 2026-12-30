@@ -165,7 +165,7 @@ export function body(id) {
   }
   return B;
 }
-export function build(m, id, K, lod, { pod, tyre, fender, sheet, ink, badge }) {
+export function build(m, id, K, lod, { pod, tyre, fender, sheet, ink, puv, badge }) {
   const g = geo(id, lod),
     { T, to } = g,
     B = K.B,
@@ -454,24 +454,9 @@ export function build(m, id, K, lod, { pod, tyre, fender, sheet, ink, badge }) {
         c = [(p[0] + q[0]) / 2 + o[0] * .012, (p[1] + q[1]) / 2 + o[1] * .012],
         X = (x, v, e) => [x, c[0] + u[0] * v + o[0] * e, c[1] + u[1] * v + o[1] * e],
         f = o[1] < 0 ? 1 : -1;
-      const pl = (x0, x1, v0, v1, e) => H.q(X(x0, v0, e * f), X(x1, v0, e * f), X(x1, v1, e * f), X(x0, v1, e * f));
-      m.mat(L.WHITE, [240, 241, 238]);
-      pl(.095, -.095, -.07, .07, .004);
-      if (!lod) {
-        m.mat(L.WHITE, [28, 30, 34]);
-        for (const [a, b, v] of [
-          [.075, .05, .034],
-          [.04, .015, .034],
-          [-.012, -.035, .034],
-          [-.045, -.068, .034],
-          [.078, .054, -.034],
-          [.044, .02, -.034],
-          [.008, -.016, -.034],
-          [-.028, -.052, -.034],
-          [-.062, -.08, -.034]
-        ])
-          pl(a, b, v - .024, v + .024, .009);
-      }
+      const pl = (x0, x1, v0, v1, e, uv = [0, 0, 1, 1]) => H.q(X(x0, v0, e * f), X(x1, v0, e * f), X(x1, v1, e * f), X(x0, v1, e * f), ...uv);
+      m.mat(L.PLATES, [255, 255, 255]);
+      pl(.095, -.095, -.07, .07, .004, puv(id, 1));
       const w = at(sc ? .12 : .22);
       for (const s of [1, -1]) {
         dk(BLK);
@@ -515,9 +500,15 @@ export function build(m, id, K, lod, { pod, tyre, fender, sheet, ink, badge }) {
     tb([[s * .19, gy + .02, gz + .055], [s * .225, gy + .10, gz + .058], [s * .262, gy + .165, gz + .04]], .0065, 5);
     const o = T.soft;
     Pd(o ? [[s * .285, gy + .205, gz + .02, .046, .046, 2], [s * .285, gy + .205, gz + .035, .060, .058, 2], [s * .285, gy + .205, gz + .062, .03, .03, 2]] : [[s * .285, gy + .20, gz + .015, .052, .034, 3], [s * .287, gy + .20, gz + .03, .068, .044, 2.8], [s * .28, gy + .197, gz + .066, .03, .02, 2.6]]);
-    m.mat(L.WHITE, [170, 190, 205], F.SHINY);
-    const mw = o ? .034 : .05, mh = o ? .034 : .028;
-    H.back(s * .285 - mw, s * .285 + mw, gy + .202 - mh, gy + .202 + mh, gz + .013);
+    m.mat(L.WHITE, [84, 96, 106], F.SHINY);
+    const mw = o ? .049 : .05, mh = o ? .045 : .030;
+    {
+      const n = lod ? 8 : 18, x = s * .285, y = gy + (o ? .205 : .20), z = gz + .018, c = m.v(x, y, z, 0, 0, -1, .5, .5), I = Array.from({ length: n + 1 }, (_, i) => {
+        const a = i / n * 2 * PI, q = o ? 1 : 2 / 3, C = Math.cos(a), S = Math.sin(a);
+        return m.v(x + Math.sign(C) * Math.abs(C) ** q * mw * .92, y + Math.sign(S) * Math.abs(S) ** q * mh, z, 0, 0, -1, .5, .5);
+      });
+      for (let i = 0; i < n; i++) m.tri(c, I[i + 1], I[i]);
+    }
   }
   {
     const z = gz + .035,

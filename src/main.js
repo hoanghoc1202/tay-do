@@ -75,7 +75,7 @@ async function start() {
   await paintAll(plateList(city), (i, b) => {
     R.putLayer(i, b);
     k++;
-  }, () => say('Sơn nhà, treo bảng hiệu', .2 + .5 * k / LN.length));
+  }, () => say('Sơn nhà, treo bảng hiệu', .2 + .5 * k / LN.length), R.ts / 512);
   await say('Trồng cây, thắp đèn', .75);
   const fm = farMap(city);
   G.map = fm;

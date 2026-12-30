@@ -63,7 +63,7 @@ export function envAt(h, o = {}) {
     win = night * (hh > 12 ? lerp(.62, .2, sstep(21.3, 23.6, hh)) : lerp(.1, .34, sstep(4.2, 5.6, hh))) + .015;
   // mist lies on the streets at dawn, thins out by mid-morning, comes back a little at night and after rain
   const dawn = Math.exp(-(((hh - 6.2) / 1.5) ** 2)), sg = o.mist || 0,
-    mist = lerp(.0011 + .0105 * dawn + .0018 * night + .0030 * (o.wet || 0) * (1 - (o.rain || 0) * .5), .034, sg);
+    mist = lerp(.0006 + .0105 * dawn + .0018 * night + .0030 * (o.wet || 0) * (1 - (o.rain || 0) * .5), .034, sg);
   const cloud = o.cloud ?? lerp(.5, .02, gr);
   return {
     dir,

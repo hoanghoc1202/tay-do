@@ -383,6 +383,7 @@ export const TREES = {
         }
       pr = row;
     }
+    if (!lod) crown(m, R, { blobs: [[0, 1.15, 0, 1.04]], C: [0, 1.15, 0], E: [.72, .66], ly: L.LEAF3, col: [176, 190, 150], n: 74, s: .17 }, 0);
   }
 };
 // ---------- vehicles and boats: cross-sections joined into a hull with soft normals

@@ -34,8 +34,8 @@ export function fbm(seed, fx, fy, oct, gain = .5, n = S) {
   return o;
 }
 const grey = (map, lo, hi, pow = 1) => {
-  const c = ctx2(), d = c.createImageData(S, S);
-  for (let i = 0; i < S * S; i++) {
+  const n = Math.sqrt(map.length), c = ctx2(n, n), d = c.createImageData(n, n);
+  for (let i = 0; i < n * n; i++) {
     const v = lo + (hi - lo) * Math.pow(map[i], pow);
     d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = v;
     d.data[i * 4 + 3] = 255;
@@ -177,9 +177,10 @@ const BIGS = [
 const FONTS = ['"Be Vietnam Pro"', '"Paytone One"', '"Lobster"', '"Oswald"', '"Baloo 2"', '"Bungee"'];
 export const FONT_CSS = 'family=Baloo+2:wght@800&family=Be+Vietnam+Pro:wght@500;700;900&family=Bungee&family=Lobster&family=Oswald:wght@700&family=Paytone+One';
 
-export async function paintAll(plates, put, progress) {
-  const R0 = new Rng(77), white = new Float32Array(S * S);
-  for (let i = 0; i < S * S; i++) white[i] = R0.n();
+// K = pixels painted per unit: 2 gives 1024px pictures
+export async function paintAll(plates, put, progress, K = 1) {
+  const N = S * K, R0 = new Rng(77), white = new Float32Array(N * N);
+  for (let i = 0; i < N * N; i++) white[i] = R0.n();
   const nFine = grey(white, 70, 186),
     nCloudM = fbm(3, 4, 4, 5),
     nCloud = grey(nCloudM, 40, 215),
@@ -188,12 +189,12 @@ export async function paintAll(plates, put, progress) {
     nStreak = grey(fbm(5, 48, 3, 3), 30, 225),
     nSoft = grey(fbm(12, 3, 3, 3), 70, 185),
     nMould = grey(fbm(21, 40, 2, 4), 60, 255, .6);
-  const c = ctx2(), a = ctx2(), buf = new Uint8Array(S * S * 4);
+  const c = ctx2(N, N), a = ctx2(N, N), out = new Uint32Array(N * N), buf = new Uint8Array(out.buffer);
   let R, tiled = false;
   const ov = (img, al, mode = 'overlay') => {
     c.globalAlpha = al;
     c.globalCompositeOperation = mode;
-    c.drawImage(img, 0, 0);
+    c.drawImage(img, 0, 0, S, S);
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
   };
@@ -267,21 +268,16 @@ export async function paintAll(plates, put, progress) {
     R = new Rng(seed * 131 + 7);
     c.globalAlpha = a.globalAlpha = 1;
     c.globalCompositeOperation = a.globalCompositeOperation = 'source-over';
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    a.setTransform(1, 0, 0, 1, 0, 0);
+    c.setTransform(K, 0, 0, K, 0, 0);
+    a.setTransform(K, 0, 0, K, 0, 0);
     c.shadowBlur = 0;
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
     f();
-    const p = c.getImageData(0, 0, S, S).data, q = a.getImageData(0, 0, S, S).data;
-    for (let y = 0; y < S; y++) {
-      let i = y * S * 4, o = (S - 1 - y) * S * 4;
-      for (let x = 0; x < S; x++, i += 4, o += 4) {
-        buf[o] = p[i];
-        buf[o + 1] = p[i + 1];
-        buf[o + 2] = p[i + 2];
-        buf[o + 3] = q[i];
-      }
+    const p = new Uint32Array(c.getImageData(0, 0, N, N).data.buffer), q = new Uint32Array(a.getImageData(0, 0, N, N).data.buffer);
+    for (let y = 0; y < N; y++) {
+      let i = y * N, o = (N - 1 - y) * N;
+      for (let x = 0; x < N; x++, i++, o++) out[o] = p[i] & 0xffffff | q[i] << 24;
     }
     put(L[name], buf);
   };
@@ -1169,9 +1165,38 @@ export async function paintAll(plates, put, progress) {
       return [p[0] + Math.cos(t) * q, p[1] + Math.sin(t) * q, t + R.r(-1, 1)];
     };
   };
+  // twigs growing out from the middle, leaves set along both sides: the outline is ragged like a real branch end
+  const sprays = (n, r, hue, sat, lig, len, wid) => {
+    for (let pass = 0; pass < 3; pass++)
+      for (let i = 0; i < n; i++) {
+        const t0 = i / n * TAU + pass * .4 + R.r(-.16, .16), L0 = r * [.98, .82, .58][pass] * R.r(.72, 1.04), bend = R.r(-.7, .7), st = R.r(9, 13);
+        let x = 256 + Math.cos(t0) * 18, y = 256 + Math.sin(t0) * 18, t = t0;
+        const P = [];
+        for (let d = 18; d < L0; d += st) {
+          t += bend * st / L0 + R.r(-.09, .09);
+          x += Math.cos(t) * st;
+          y += Math.sin(t) * st;
+          P.push([x, y, t, d / L0]);
+        }
+        for (const [k, cc] of [[c, '#4a3d28'], [a, '#fff']]) {
+          k.strokeStyle = cc;
+          k.lineWidth = 2.2;
+          k.beginPath();
+          k.moveTo(256, 256);
+          for (const p of P) k.lineTo(p[0], p[1]);
+          k.stroke();
+        }
+        for (const [X, Y, T, q] of P)
+          for (const s of [-1, 1, 0]) {
+            if (R.chance(.12) || !s && q < .75) continue;
+            const l = R.r(...lig) * (.52 + .26 * pass + .16 * q), h = R.r(...hue);
+            leafAt(X, Y, R.r(...len) * (1.12 - .35 * q), R.r(...wid), T + s * R.r(.6, 1.25), green(h, R.r(...sat), l), green(h, R.r(...sat), l + 9, .7));
+          }
+      }
+  };
   await layer('LEAF1', 48, () => {
     cut('#3f6427');
-    leaves(640, [76, 102], [30, 46], [22, 38], [24, 42], [8, 13], clumps(19, 176, 56));
+    sprays(15, 205, [76, 102], [30, 46], [22, 40], [20, 34], [7, 11]);
   });
   await layer('LEAF2', 49, () => {
     cut('#4c742c');
@@ -1188,15 +1213,15 @@ export async function paintAll(plates, put, progress) {
   });
   await layer('LEAF3', 50, () => {
     cut('#436c2a');
-    leaves(860, [80, 106], [28, 44], [22, 40], [15, 28], [6, 10], clumps(21, 184, 52));
+    sprays(19, 212, [80, 106], [28, 44], [21, 42], [13, 24], [5, 8.5]);
   });
   await layer('FLOWER', 51, () => {
     cut('#5c6e34');
     leaves(260, [80, 110], [36, 54], [26, 42], [24, 40], [8, 13], disc(200));
-    for (let i = 0; i < 210; i++) {
+    for (let i = 0; i < 520; i++) {
       const [x, y] = disc(222)();
       const col = R.pick(['#e0318c', '#ea4aa0', '#c81f74', '#f47ab8']);
-      for (let k = 0; k < 3; k++) leafAt(x, y, R.r(14, 21), 8, k * 2.09 + i, col, 'rgba(255,255,255,.2)');
+      for (let k = 0; k < 3; k++) leafAt(x, y, R.r(8, 14), 5.6, k * 2.09 + i, col, 'rgba(255,255,255,.2)');
     }
   });
   await layer('BARK', 52, () => {
@@ -2266,6 +2291,33 @@ export async function paintAll(plates, put, progress) {
       c.fillStyle = '#55585f';
       c.fillText(t, (i % 2) * 256 + 128, (i >> 1) * 32 + 17, 236);
     });
+  });
+  await layer('PLATES', 173, () => {
+    fill('#e9eae6');
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    const d = n => Array.from({ length: n }, () => R.i(10)).join(''), T = (t, x, y, w, h, sx) => {
+      c.save();
+      c.translate(x, y);
+      c.scale(sx, 1);
+      c.font = `700 ${h}px "Oswald", "Arial Narrow", Arial`;
+      c.fillStyle = '#17181c';
+      c.fillText(t, 0, 0, w / sx);
+      c.restore();
+    }, edge = (x, y, w, h) => {
+      c.strokeStyle = '#2a2c31';
+      c.lineWidth = 1.6;
+      c.strokeRect(x + 2.5, y + 1.8, w - 5, h - 3.6);
+    };
+    for (let i = 0; i < 16; i++) {
+      const x = i % 2 * 256, y = (i >> 1) * 32;
+      edge(x, y, 256, 32);
+      T(`65A-${R.i(9) + 1}${d(2)}.${d(2)}`, x + 128, y + 17, 232, 25, 1.75);
+      const X = i % 4 * 128, Y = 256 + (i >> 2) * 64;
+      edge(X, Y, 128, 64);
+      T(`65-${R.pick(['B', 'C', 'D', 'F'])}${R.i(9) + 1}`, X + 64, Y + 18, 100, 25, 1.35);
+      T(`${d(3)}.${d(2)}`, X + 64, Y + 46, 112, 28, 1.35);
+    }
   });
   await layer('COPS', 170, () => {
     rc(0, 0, S, 128, '#12408f', G5);

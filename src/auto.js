@@ -3,7 +3,7 @@ import { L } from './layers.js';
 import { F, G, Frame } from './mesh.js';
 import { lerp } from './util.js';
 import { SIDE } from './autodata.js';
-import { AUTO, FRONT, REAR, sheet, ink, buv } from './fleet.js';
+import { AUTO, FRONT, REAR, sheet, ink, buv, puv } from './fleet.js';
 const { sin, cos, abs, max, min, PI, sqrt, sign, pow, hypot } = Math,
   W = [255, 255, 255],
   PNT = F.ATLAS | F.SHINY,
@@ -147,7 +147,7 @@ export function trace(k) {
     dr: g[1].length ? at(g[1], mid) : .02
   };
 }
-for (const k in AUTO)
+for (const k of [...Object.keys(AUTO), 'sport', 'roadster'])
   if (SIDE[k]) {
     const t = trace(k), C = AUTO[k];
     Object.assign(C, {
@@ -333,6 +333,7 @@ export function auto(m, k, lod, taxi, { pod, tyre }) {
     },
     kind = (i, j) => {
       const a = Zs[i - 1], b = Zs[i];
+      if (C.open && j >= (lod ? LOW1 : LOW).length && a >= t.zb - 1e-4 && b <= t.zh + 1e-4) return '';
       if (C.dark && j >= (lod ? LOW1 : LOW).length && a >= t.tf - 1e-4 && b <= t.zh + 1e-4 && j <= top0) return 'k';
       if (j > top0 && ((a >= t.tf - 1e-4 && b <= t.zh + 1e-4) || (a >= t.zb - 1e-4 && b <= t.tr + 1e-4))) return 'g';
       if (j >= top0 - (lod ? 0 : 1) && a >= t.zb - 1e-4 && b <= t.zh + 1e-4 && b > t.zb)
@@ -468,7 +469,7 @@ export function auto(m, k, lod, taxi, { pod, tyre }) {
     });
   };
   // side glass, pillars, bright trim
-  for (const [a, b] of t.w) {
+  for (const [a, b] of C.open ? [] : t.w) {
     dk([13, 14, 16]);
     if (!lod)
       strip(cols(a, b, .12).map(([z, p, q]) => [z, p - .012, q + .012]), .004, 4);
@@ -727,20 +728,20 @@ export function auto(m, k, lod, taxi, { pod, tyre }) {
       }
     }
     // boot spoiler and aerial
-    if (t.zb - -E < .30 && !C.bed && k !== 'transit') {
+    if (!C.open && t.zb - -E < .30 && !C.bed && k !== 'transit') {
       paint();
       const z = t.tr, y = t.hi(z), x = C.tw * .92;
       for (const o of [0])
         pod(m, [[0, y - .028, z - .085, x * .92, .010, 6], [0, y - .022, z - .02, x * .97, .018, 6], [0, y - .016, z + .10, x * .97, .016, 6]], 'z', 14);
     }
     dk([20, 21, 24], F.SHINY);
-    {
+    if (!C.open) {
       const z = t.tr + .22, y = t.hi(z);
       pod(m, [[0, y - .01, z - .07, .018, .03, 2.2], [0, y + .01, z - .05, .014, .045, 2.2], [0, y, z + .03, .014, .02, 2.2], [0, y - .005, z + .09, .004, .006, 2.2]], 'z', 6);
     }
     // wipers
     dk([16, 16, 18]);
-    for (const x of [-.52, .02])
+    for (const x of C.open ? [] : [-.52, .02])
       m.tube([
         [x, t.hi(t.zh) + .005, t.zh - .15 * pow(x / C.w, 2) + .012],
         [x + .26, t.hi(t.zh - .05) + .018, t.zh - .05 - .15 * pow((x + .26) / C.w, 2) + .008],
@@ -761,7 +762,7 @@ export function auto(m, k, lod, taxi, { pod, tyre }) {
       m.tube([[-(x - .16), y + .50, a - .04], [x - .16, y + .50, a - .04]], .032, 7);
     }
   }
-  if (!lod) inside(m, C, t, H, dk);
+  if (!lod && !C.open) inside(m, C, t, H, dk);
   if (taxi === 2) {
     const y = C.top + .03, z = .1;
     dk([30, 32, 36]);
@@ -794,9 +795,10 @@ export function auto(m, k, lod, taxi, { pod, tyre }) {
   }
   [[C.wf, 1], [C.wf, -1], [C.wr, 1], [C.wr, -1]].forEach(([z, s], i) => {
     m.part = i + 1;
-    tyre(m, C.R, .11, lod, { car: 1, rim: C.R * .76, spokes: C.spokes || 10, dish: .82, col: C.lux ? [206, 208, 212] : null });
+    tyre(m, C.R, C.sport ? .135 : .11, lod, { car: 1, rim: C.R * .76, spokes: C.spokes || 10, dish: .82, col: C.sport ? [70, 72, 78] : C.lux ? [206, 208, 212] : null, cal: C.sport ? [226, 176, 20] : null, wide: (C.spokes || 10) < 7 ? 2 : 1.1 });
   });
   m.part = 0;
+  return { end, sd };
 }
 const parse = s => s.split(';').map(t => {
   const [k, ...r] = t.split(' ');
@@ -949,20 +951,13 @@ function face(m, C, lod, d, { t, end, pod, front }) {
     b = end(0, py + hh - .01, 0),
     sl = max(-.4, min(.4, (b[2] - a[2]) / (hh - .02))),
     z0 = (abs(a[2]) > abs(b[2] - sl * hh) ? a[2] : b[2] - sl * hh) + d * .032,
-    put = (x0, x1, y0, y1, o) => {
+    put = (x0, x1, y0, y1, o, uv = [0, 0, 1, 1]) => {
       const z = y => z0 + sl * (y - py) + d * o;
-      d > 0 ? m.quad(x0, y0, z(y0), x1, y0, z(y0), x1, y1, z(y1), x0, y1, z(y1)) : m.quad(x1, y0, z(y0), x0, y0, z(y0), x0, y1, z(y1), x1, y1, z(y1));
+      d > 0 ? m.quad(x0, y0, z(y0), x1, y0, z(y0), x1, y1, z(y1), x0, y1, z(y1), ...uv) : m.quad(x1, y0, z(y0), x0, y0, z(y0), x0, y1, z(y1), x1, y1, z(y1), ...uv);
     };
-  dk([242, 243, 240]);
-  put(-.24, .24, py, py + hh, 0);
-  if (!lod) {
-    dk([30, 32, 36]);
-    for (let i = 0; i < 7; i++) {
-      const x = -.19 + i * .058;
-      if (i !== 3) put(x, x + .032, py + .027, py + hh - .027, .003);
-    }
-  }
-  if (d < 0 && !lod) {
+  m.mat(L.PLATES, W);
+  put(-.24, .24, py, py + hh, 0, puv(C.name));
+  if (d < 0 && !lod && buv.has(C.badge)) {
     const y = C.r === 'pick' ? yB + Hh * .735 : py + .165, h = C.r === 'pick' ? .034 : .022;
     m.mat(L.BADGE, W);
     sheet(m, colsX([[.17, 0], [-.17, 0]], .06).map(([x]) => [0, 1].map(j => {

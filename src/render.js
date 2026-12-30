@@ -110,7 +110,7 @@ export const QUAL = {
   ultra: {
     name: 'Siêu nét',
     scale: 1,
-    msaa: 4,
+    msaa: 2,
     sm: 3072,
     soft: 1,
     bump: 1,
@@ -121,6 +121,7 @@ export const QUAL = {
     casc: [16, 56, 210, 800],
     prop: 1.4,
     dyn: 2048,
+    tex: 1024,
     hq: 1
   },
   high: {
@@ -170,13 +171,13 @@ export class Renderer {
     this.HDR = this.fl ? [gl.R11F_G11F_B10F, gl.RGB, gl.UNSIGNED_INT_10F_11F_11F_REV] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
     this.stat = { calls: 0, tris: 0 };
     this.progs = {};
-    this.ubo = [0, 1, 2].map(() => {
+    this.ubo = [0, 1, 2, 3].map(() => {
       const b = gl.createBuffer();
       gl.bindBuffer(gl.UNIFORM_BUFFER, b);
-      gl.bufferData(gl.UNIFORM_BUFFER, 672, gl.DYNAMIC_DRAW);
+      gl.bufferData(gl.UNIFORM_BUFFER, 704, gl.DYNAMIC_DRAW);
       return b;
     });
-    this.U = new Float32Array(168);
+    this.U = new Float32Array(176);
     const quad = this.quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -333,7 +334,10 @@ export class Renderer {
         uDet: 19,
         uMat: 20,
         uShR: 21,
-        uVo: 22
+        uVo: 22,
+        uPb0: 23,
+        uPb1: 24,
+        uHi: 25
       };
       for (const k in T) if (P.u[k]) gl.uniform1i(P.u[k], T[k]);
     }
@@ -391,10 +395,11 @@ export class Renderer {
     P('ao', S.VS_FULL, S.FS_AO, q.hq ? 'HQ' : '');
     if (q.hq) {
       P('fx', S.VS_FULL, S.FS_FX);
+      P('taa', S.VS_FULL, S.FS_TAA);
       P('vol', S.VS_FULL, S.FS_VOL);
       P('volb', S.VS_FULL, S.FS_VOLB);
     }
-    P('aob', S.VS_FULL, S.FS_AOB);
+    P('aob', S.VS_FULL, S.FS_AOB, q.hq ? 'HQ' : '');
     P('post', S.VS_FULL, S.FS_POST, q.hq ? 'HQ' : q.msaa ? '' : 'FXAA');
   }
   setQuality(name) {
@@ -412,23 +417,23 @@ export class Renderer {
   }
   // ---- data
   initTextures(n) {
-    const gl = this.gl;
+    const gl = this.gl, S = this.ts = this.q.tex || 512;
     this.texA = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.texA);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.SRGB8_ALPHA8, 512, 512, n);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(S) + 1, gl.SRGB8_ALPHA8, S, S, n);
     const p = (k, v) => gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
     p(gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     p(gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     p(gl.TEXTURE_WRAP_S, gl.REPEAT);
     p(gl.TEXTURE_WRAP_T, gl.REPEAT);
     if (this.an)
-      gl.texParameterf(gl.TEXTURE_2D_ARRAY, this.an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(this.qn === 'low' ? 2 : this.qn === 'ultra' ? 16 : 8, gl.getParameter(this.an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      gl.texParameterf(gl.TEXTURE_2D_ARRAY, this.an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(this.qn === 'low' ? 2 : 8, gl.getParameter(this.an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   }
   putLayer(i, data) {
     const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.texA);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, 512, 512, 1, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, this.ts, this.ts, 1, gl.RGBA, gl.UNSIGNED_BYTE, data);
   }
   finishTextures(noise, wave, land, lw, lh, map) {
     const gl = this.gl;
@@ -454,7 +459,7 @@ export class Renderer {
     gl.generateMipmap(A);
     gl.texParameteri(A, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(A, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    if (this.an) gl.texParameterf(A, this.an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    if (this.an) gl.texParameterf(A, this.an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
     const r = matterRows();
     this.matT = this.tex2(r.length / 8, 2, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.NEAREST, gl.CLAMP_TO_EDGE, r);
     // the shadow maps read as plain depth, to find how far away the thing is that throws the shadow
@@ -559,10 +564,10 @@ export class Renderer {
     }
   }
   impostors() {
-    const gl = this.gl, N = 256;
+    const gl = this.gl, N = this.ts > 512 ? 512 : 256;
     this.impT = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.impT);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 9, gl.SRGB8_ALPHA8, N, N, 16);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(N) + 1, gl.SRGB8_ALPHA8, N, N, 16);
     const p = (k, v) => gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
     p(gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     p(gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -660,7 +665,7 @@ export class Renderer {
       bh >>= 1;
     }
     if (q.ao) {
-      const aw = R.aw = W >> 1, ah = R.ah = H >> 1, fm = [gl.RG8, gl.RG, gl.UNSIGNED_BYTE];
+      const aw = R.aw = W >> 1, ah = R.ah = H >> 1, fm = !q.hq ? [gl.RG8, gl.RG, gl.UNSIGNED_BYTE] : this.fl ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
       R.ao = [T(aw, ah, fm), T(aw, ah, fm)];
       R.aof = R.ao.map(t => FB(t));
     }
@@ -670,6 +675,11 @@ export class Renderer {
       const vw = R.vw = W >> 1, vh = R.vh = H >> 1, fm = this.fl ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
       R.vo = [T(vw, vh, fm), T(vw, vh, fm)];
       R.vof = R.vo.map(t => FB(t));
+      R.hi = [T(W, H, fm), T(W, H, fm)];
+      R.hif = R.hi.map(t => FB(t));
+      R.gq = T(W >> 2, H >> 2);
+      R.gqf = FB(R.gq);
+      this.hist = null;
     }
   }
   // ---- frame
@@ -700,7 +710,7 @@ export class Renderer {
       lr.x - cam[0],
       lr.z - cam[2],
       1 / lr.S,
-      0,
+      this.q.hq ? this.fno % 64 : 0,
       env.wind[0],
       env.wind[1],
       env.wind[2],
@@ -732,6 +742,11 @@ export class Renderer {
       } else U[156] = 0;
     }
     if (this.room) U.set(this.room, 160); else U[167] = 0;
+    const p = this.pb;
+    if (p && p.n > 5 && i === 0) {
+      const a = p.at[p.a], b = p.at[p.b];
+      U.set([a[0] - cam[0], a[1] - cam[1], a[2] - cam[2], 1, b[0] - cam[0], b[1] - cam[1], b[2] - cam[2], p.k], 168);
+    } else U.fill(0, 168);
     gl.bindBuffer(gl.UNIFORM_BUFFER, this.ubo[i]);
     gl.bufferSubData(gl.UNIFORM_BUFFER, 0, U);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.ubo[i]);
@@ -1101,6 +1116,88 @@ export class Renderer {
     this.boards(ls);
     return ls;
   }
+  // the street around us painted into a small cube, one side per frame, for windows, paint and wet stone to mirror.
+  // Three cubes take turns: the last two blend into each other while the third is being painted.
+  probe(w, cam, env) {
+    const gl = this.gl, N = 128;
+    let p = this.pb;
+    if (!p) {
+      p = this.pb = { t: [], f: [], at: [[0, 0, 0], [0, 0, 0], [0, 0, 0]], a: 0, b: 1, c: 2, i: 0, n: 0, k: 1 };
+      const rb = gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, N, N);
+      for (let j = 0; j < 3; j++) {
+        const t = gl.createTexture(), P = (k, v) => gl.texParameteri(gl.TEXTURE_CUBE_MAP, k, v);
+        gl.bindTexture(gl.TEXTURE_CUBE_MAP, t);
+        gl.texStorage2D(gl.TEXTURE_CUBE_MAP, 8, this.HDR[0], N, N);
+        P(gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        P(gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        p.t.push(t);
+        p.f.push([0, 1, 2, 3, 4, 5].map(s => {
+          const f = gl.createFramebuffer();
+          gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + s, t, 0);
+          gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+          return f;
+        }));
+      }
+    }
+    // a jump far away starts all over at once
+    const o = p.at[p.b], jump = !p.n || Math.hypot(o[0] - cam[0], o[2] - cam[2]) > 60;
+    let left = jump ? 6 : 1;
+    if (jump) p.i = 0;
+    while (left--) {
+      if (!p.i) p.at[p.c] = [cam[0], Math.max(cam[1], this.floor0(w, cam) + 1.6), cam[2]];
+      const s = p.i, C = p.at[p.c],
+        f = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]][s],
+        up = s === 2 ? [0, 0, 1] : s === 3 ? [0, 0, -1] : [0, -1, 0],
+        rt = [f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]],
+        vp = mul(persp(Math.PI / 2, 1, .25, 9000), new Float32Array([rt[0], up[0], -f[0], 0, rt[1], up[1], -f[1], 0, rt[2], up[2], -f[2], 0, 0, 0, 0, 1])),
+        P = planes(vp);
+      this.frame(3, vp, C, env, -99, .99999);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, p.f[p.c][s]);
+      gl.viewport(0, 0, N, N);
+      gl.depthMask(true);
+      gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.CULL_FACE);
+      gl.cullFace(gl.BACK);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      const ls = w.pick(C, 240, 30).filter(t => boxIn(P, t.x0 - C[0], Math.min(-4, t.y0) - C[1], t.z0 - C[2], t.x0 + 128 - C[0], Math.max(t.y1, 14) - C[1], t.z0 + 128 - C[2])),
+        mk = w.marks.filter(m => Math.hypot(m.x - C[0], m.z - C[2]) < 240 + m.r && sphIn(P, m.x - C[0], m.y - C[1], m.z - C[2], m.r));
+      let U = this.use('rs');
+      this.tiles(ls, C, U, t => t.m, 0, 1);
+      this.tiles(mk, C, U, t => t.m, 0, 1);
+      U = this.use('rl');
+      this.tiles(ls, C, U, t => t.land, 1, 1);
+      gl.disable(gl.CULL_FACE);
+      U = this.use('rbb');
+      gl.uniform4f(U.uCut, 4, 0, 0, 0);
+      gl.uniform4fv(U.uSz, this.sz);
+      this.boards(ls);
+      const u = this.use('sky');
+      gl.uniformMatrix4fv(u.uIVP, false, inv(vp));
+      this.tri();
+      p.n++;
+      if (++p.i > 5) {
+        p.i = 0;
+        gl.activeTexture(gl.TEXTURE23);
+        gl.bindTexture(gl.TEXTURE_CUBE_MAP, p.t[p.c]);
+        gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
+        [p.a, p.b, p.c] = [p.b, p.c, p.a];
+        p.k = jump ? 1 : 0;
+      }
+    }
+    if (p.k < 1) p.k = Math.min(1, p.k + 1 / 6);
+    gl.activeTexture(gl.TEXTURE23);
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, p.t[p.a]);
+    gl.activeTexture(gl.TEXTURE24);
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, p.t[p.b]);
+  }
+  floor0(w, c) {
+    return w.floor?.(c[0], c[2], c[1]) ?? 0;
+  }
   full(key, fbo, w, h) {
     const gl = this.gl;
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
@@ -1127,12 +1224,24 @@ export class Renderer {
       up = [-sy * sp, cp, -cy * sp];
     const view = new Float32Array([rt[0], up[0], -f[0], 0, rt[1], up[1], -f[1], 0, rt[2], up[2], -f[2], 0, 0, 0, 0, 1]),
       vp = mul(pr, view);
-    return { pr, vp, f, rt, up, as, P: planes(vp) };
+    return { pr, vp, view, f, rt, up, as, P: planes(vp) };
   }
   render(w, v, env) {
     const gl = this.gl, q = this.q, R = this.res, cam = v.pos;
     this.stat.calls = this.stat.tris = 0;
-    const { pr, vp, f, rt, up, as, P } = this.aim(v);
+    const { pr, vp, view, f, rt, up, as, P } = this.aim(v);
+    // every frame looks through the pixel at a slightly different spot
+    let vj = vp;
+    if (q.hq) {
+      const n = this.fno = (this.fno || 0) + 1, hal = (i, b) => {
+        let r = 0, k = 1;
+        for (; i; i = i / b | 0) r += (k /= b) * (i % b);
+        return r;
+      }, pj = pr.slice();
+      pj[8] = -(hal(n % 16 + 1, 2) * 2 - 1) / this.W;
+      pj[9] = -(hal(n % 16 + 1, 3) * 2 - 1) / this.H;
+      vj = mul(pj, view);
+    }
     this.vp = vp;
     this.fwd = f;
     if (Math.abs(env.dir[0] - this.sun[0]) + Math.abs(env.dir[1] - this.sun[1]) + Math.abs(env.dir[2] - this.sun[2]) > 1e-9) this.sun = env.dir.slice();
@@ -1145,6 +1254,7 @@ export class Renderer {
     this.topDown(w, cam, env);
     this.chores(busy);
     this.bindAll();
+    if (q.hq && this.boxT !== 0) this.probe(w, cam, env);
     const wy = env.water, wet = w.waterNear(cam, P);
     let has = 0;
     if (wet && cam[1] > wy) {
@@ -1167,7 +1277,7 @@ export class Renderer {
       gl.bindTexture(gl.TEXTURE_2D, R.rt);
       has = 1;
     }
-    this.frame(0, vp, cam, env, -99, 1);
+    this.frame(0, vj, cam, env, -99, 1);
     gl.bindFramebuffer(gl.FRAMEBUFFER, R.mf || R.af);
     gl.viewport(0, 0, this.W, this.H);
     gl.depthMask(true);
@@ -1215,7 +1325,7 @@ export class Renderer {
     gl.drawArrays(gl.TRIANGLES, 0, this.big.n);
     gl.disable(gl.POLYGON_OFFSET_FILL);
     u = this.use('sky');
-    gl.uniformMatrix4fv(u.uIVP, false, inv(vp));
+    gl.uniformMatrix4fv(u.uIVP, false, inv(vj));
     gl.depthMask(false);
     this.tri();
     if (env.lamp > .01) {
@@ -1252,6 +1362,13 @@ export class Renderer {
       gl.bindTexture(gl.TEXTURE_2D, t);
     };
     if (q.ao) {
+      if (q.hq) {
+        tx(10, R.a);
+        u = this.full('dn', R.gqf, this.W >> 2, this.H >> 2);
+        gl.uniform4f(u.uP, 1 / this.W, 1 / this.H, 0, 0);
+        this.tri();
+        tx(10, R.gq);
+      }
       tx(13, R.z);
       u = this.full('ao', R.aof[0], R.aw, R.ah);
       gl.uniform4f(u.uP, 1 / this.W, 1 / this.H, 0, 1 / as);
@@ -1261,6 +1378,7 @@ export class Renderer {
       tx(10, R.ao[0]);
       u = this.full('aob', R.aof[1], R.aw, R.ah);
       gl.uniform4f(u.uP, 1 / R.aw, 1 / R.ah, 0, 0);
+      if (q.hq) gl.uniform4f(u.uPj, 1 / pr[0], 1 / pr[5], pr[10], pr[14]);
       this.tri();
       tx(12, R.ao[1]);
     }
@@ -1291,7 +1409,19 @@ export class Renderer {
         yu = S[0] * up[0] + S[1] * up[1] + S[2] * up[2];
       gl.uniform4f(u.uSs, xr / Math.max(zf, .05) * pr[0] * .5 + .5, yu / Math.max(zf, .05) * pr[5] * .5 + .5, as, zf > .05 && env.night < .5 ? .11 * Math.min(1, zf * 2 - .1) * (1 - (env.gray || 0)) : 0);
       this.tri();
-      src = R.b;
+      const o = this.pv, n = this.fno & 1,
+        ok = o && this.hist === R && performance.now() - o.t < 250 && Math.hypot(cam[0] - o.c[0], cam[1] - o.c[1], cam[2] - o.c[2]) < 6;
+      tx(10, R.b);
+      tx(25, R.hi[1 - n]);
+      u = this.full('taa', R.hif[n], this.W, this.H);
+      gl.uniform4f(u.uP, 1 / this.W, 1 / this.H, this.W, this.H);
+      gl.uniform4f(u.uPj, ...PJ);
+      gl.uniformMatrix3fv(u.uVw, false, VW);
+      gl.uniformMatrix4fv(u.uPV, false, ok ? o.vp : vp);
+      gl.uniform4f(u.uMv, ok ? cam[0] - o.c[0] : 0, ok ? cam[1] - o.c[1] : 0, ok ? cam[2] - o.c[2] : 0, ok ? 1 : 0);
+      this.tri();
+      this.hist = R;
+      src = R.hi[n];
     }
     tx(10, src);
     const B = R.bl;

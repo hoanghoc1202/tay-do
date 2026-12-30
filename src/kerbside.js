@@ -52,6 +52,21 @@ function hedge(e, Z, f, m, here, q0, q1, st, h, ins, ly, col) {
     p = r;
   }
   m.sw = 0;
+  // sprigs that break the clipped edge
+  if (st > 6) return;
+  m.g = G.CUT;
+  m.mat(ly === L.HEDGER ? L.FLOWER : L.LEAF3, ly === L.HEDGER ? [255, 225, 220] : [170, 186, 146], F.LEAF | F.SWAY);
+  m.sw = 6;
+  for (let q = q0 + .2, k = 0; q < q1 - .3; q += .3, k++) {
+    const r = P(q);
+    if (!r.ok) continue;
+    const h1 = hash(e.i, k), h2 = hash(k, e.i + 7), a = h1 * 6.28, s = .15 + .09 * h2, y = .1 + h * .97, t = k % 3 === 0 ? h2 : .03, side = k % 3 === 2, x = r.i[0] + (r.c[0] - r.i[0]) * t, z = r.i[1] + (r.c[1] - r.i[1]) * t,
+      dx = side ? r.a.ux * s : cos(a) * s, dz = side ? r.a.uz * s : sin(a) * s, y0 = side ? .1 + h * (.25 + .6 * h2) : y;
+    const n = [side ? -r.a.uz * .8 : 0, .6, side ? r.a.ux * .8 : 0], I = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].map(([u, v, U, V]) => m.v(x + dx * u, y0 + s * v, z + dz * u, ...n, U, V, v < 0 ? 190 : 255));
+    m.tri(I[0], I[1], I[2]);
+    m.tri(I[0], I[2], I[3]);
+  }
+  m.sw = 0;
 }
 export function median(city, e, Z, f, m, lod, { put, here, lights }) {
   if (e.h || !e.med) return;

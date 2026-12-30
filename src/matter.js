@@ -53,15 +53,15 @@ export function paintRelief() {
   mk('STUCCO', () => {
     const h = new Float32Array(S * S), R = new Rng(31), t = fbm(917, 5, 14, 3);
     for (let i = 0; i < h.length; i++) h[i] = fine[i] * .34 + mid[i] * .4 + t[i] * .35;
-    pits(h, R, 420, 1, 2.6, .10);
-    cracks(h, R, 5, 260, .10);
+    pits(h, R, 160, .8, 1.8, .035);
+    cracks(h, R, 2, 170, .05);
     return relief(h, 5.2, i => (mid[i] - .5) * .5, i => .90 + .20 * mid[i] + (fine[i] - .5) * .10 + min(0, h[i] - .38) * 1.1);
   });
   mk('CONC', () => {
     const h = new Float32Array(S * S), R = new Rng(37);
     for (let i = 0; i < h.length; i++) h[i] = fine[(i * 7 + 91) % h.length] * .12 + mid[i] * .5 + fine[i] * .22;
-    pits(h, R, 900, 1, 4.2, .22);
-    cracks(h, R, 4, 420, .16);
+    pits(h, R, 420, .8, 2.6, .10);
+    cracks(h, R, 2, 300, .09);
     return relief(h, 4.4, i => (big[i] - .5) * .7, i => .86 + .28 * mid[i] + min(0, h[i] - .34) * 1.0);
   });
   mk('GRAVEL', () => {
@@ -115,13 +115,14 @@ export function paintRelief() {
 
 // [relief, metres per repeat, depth, roughness, metal]
 const P = {
-  WHITE: ['PAINT', 1.1, .45, .52, 0], PLASTER: ['STUCCO', 1.15, .85, .90, 0], CEMENT: ['CONC', 1.6, .95, .92, 0], ASPHALT: ['GRAVEL', .62, .85, .88, 0],
+  WHITE: ['PAINT', 1.1, .45, .52, 0], PLASTER: ['STUCCO', 1.15, .85, .90, 0], CEMENT: ['CONC', .9, .95, .92, 0], ASPHALT: ['GRAVEL', .62, .85, .88, 0],
   CONCRETE: ['CONC', 1.9, .85, .88, 0], PAVE: ['CONC', .9, .6, .80, 0], PLAZA: ['CONC', 1.1, .45, .66, 0], TIN: ['STEEL', 1.4, .8, .46, .55], TILE: ['CONC', .8, .8, .78, 0],
   BRICK: ['CONC', .7, .9, .90, 0], WOOD: ['WOOD', .9, .9, .62, 0], METAL: ['PAINT', .9, .6, .44, .45], SHUTTER: ['PAINT', 1.6, .7, .46, .30], GATE: ['PAINT', 1.3, .6, .44, .20],
   FLOORA: ['GLAZE', 1.2, .5, .24, 0], FLOORB: ['GLAZE', 1.2, .5, .24, 0], FLOORC: ['GLAZE', 1.2, .5, .26, 0], DOORB: ['WOOD', .8, .6, .5, 0], AC: ['PAINT', .8, .4, .48, 0],
   BALUST: ['STUCCO', .7, .6, .84, 0], TANK: ['STEEL', .9, .55, .20, .95], BREEZE: ['CONC', .8, .7, .86, 0], AWNING: ['CLOTH', .5, .32, .84, 0], STONE: ['CONC', 1.1, .7, .60, 0],
   CERAMIC: ['GLAZE', .8, .7, .22, 0], BARK: ['WOOD', .5, 1, .95, 0], ORNATE: ['PAINT', .7, .5, .5, .2], RUBBLE: ['CONC', .8, 1, .95, 0], GOODS: ['PAINT', .7, .3, .5, 0],
-  PGREY: ['CONC', .8, .7, .84, 0], PBRICK: ['CONC', .7, .8, .88, 0], PCHECK: ['CONC', .9, .45, .58, 0], PLOCK: ['CONC', .8, .75, .86, 0], PARTY: ['CONC', 1.5, 1, .94, 0],
+  PGREY: ['CONC', .8, .7, .84, 0], PBRICK: ['CONC', .7, .8, .88, 0], PCHECK: ['CONC', .9, .45, .58, 0], PLOCK: ['CONC', .8, .75, .86, 0], PARTY: ['CONC', 1.0, 1, .94, 0],
+  PLATES: ['PAINT', 1, .15, .42, 0],
   PEEL: ['STUCCO', 1.1, 1, .93, 0], GATEI: ['PAINT', 1, .6, .42, .3], ALU: ['STEEL', 1.1, .45, .30, .80], OFFICE: ['CONC', 1.4, .4, .7, 0], HOTEL: ['STUCCO', 1.2, .6, .85, 0],
   SCHOOL: ['STUCCO', 1.2, .7, .88, 0], WINA: ['STUCCO', 1.15, .7, .88, 0], WINB: ['STUCCO', 1.15, .7, .88, 0], WINC: ['STUCCO', 1.15, .7, .88, 0], WIND: ['STUCCO', 1.15, .7, .88, 0],
   WINE: ['STUCCO', 1.15, .7, .88, 0], WINF: ['STUCCO', 1.15, .7, .88, 0], DIRT: ['GRAVEL', .8, .9, .95, 0], ROOM: ['STUCCO', 1.2, .4, .85, 0], COPS: ['PAINT', 1, .4, .5, 0], GARA: ['PAINT', 1.2, .5, .5, 0]
