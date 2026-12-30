@@ -55,6 +55,11 @@ export const headM = (y, p, r, o, M) => {
   return M;
 };
 export const mulM = (A, x, y, z) => [A[0] * x + A[1] * y + A[2] * z + A[3], A[4] * x + A[5] * y + A[6] * z + A[7], A[8] * x + A[9] * y + A[10] * z + A[11]];
+// where a mouthful is: i which one, u how far through it, k hand at the mouth (0..1)
+export const bite = a => {
+  const t = max(0, a.t - .45), i = min(a.n - 1, t / a.per | 0), u = t / a.per - i;
+  return { i, u, k: u > 1 ? 0 : ss(0, .30, u) * (1 - ss(.52, .80, u)) };
+};
 export class Body {
   constructor(sk = 'm', o = {}) {
     this.sk = SK[sk];
@@ -537,6 +542,68 @@ export class Body {
       g(1, -.10, 1.10, .22 + .30 * k, on, .5);
       this.add(B.CHE, .08 * k);
     }
+    else if (a.name === 'eat' || a.name === 'drink' || a.name === 'sip') {
+      const q = bite(a), k = q.k, e = a.name === 'eat', s = a.name === 'sip', ch = (1 - k) * sin(t * 13) * .5 + .5;
+      g(1, mix(-.17, -.045, k), mix(1.16, e ? 1.435 : s ? 1.485 : 1.355, k), mix(.29, e ? .195 : .18, k), on, 1.3);
+      this.pole[1] = [-.75, -1, -.1];
+      this.add(B.HED, ((s ? -.26 : .13) * k + (e && t > .9 ? .022 * ch : 0)) * on, -.06 * k * on);
+      this.add(B.NEK, (s ? -.10 : .10) * k * on);
+    }
+    else if (a.name === 'bowl') {
+      const q = bite(a), k = q.k;
+      g(0, .10, mix(1.12, 1.29, k), mix(.27, .22, k), on, .5);
+      g(1, mix(-.15, -.13, k), mix(1.27, 1.42, k), mix(.27, .23, k), on, 1.2);
+      this.add(B.HED, (.20 + .06 * k + .02 * sin(t * 13) * (1 - k)) * on);
+      this.add(B.NEK, .12 * on);
+      this.add(B.CHE, .05 * on);
+    }
+    else if (a.name === 'wash') {
+      const k = ss(.2, .8, sin(t * 2.2 - .6) * .5 + .5);
+      for (const i of [0, 1]) g(i, (i ? -1 : 1) * mix(.05, .045, k), mix(1.02, 1.46, k) + .012 * sin(t * 16) * k, mix(.42, .20, k), on, .5);
+      this.add(B.PEL, .22 * on);
+      this.add(B.CHE, .16 * on);
+      this.add(B.HED, .24 * on);
+    }
+    else if (a.name === 'stir') {
+      g(1, -.10 + .05 * cos(t * 4.2), 1.17, .40 + .05 * sin(t * 4.2), on, .9);
+      g(0, .20, 1.03, .30, on, .6);
+      this.add(B.HED, .26 * on);
+      this.add(B.CHE, .08 * on);
+    }
+    else if (a.name === 'bow') { // incense between both hands, three bows
+      const k = max(0, sin((t - .9) * 3.9)) * ss(.8, 1.1, t) * (1 - ss(2.9, 3.2, t));
+      g(0, .022, mix(1.36, 1.30, k), .27, on, .5);
+      g(1, -.022, mix(1.36, 1.30, k), .27, on, .5);
+      this.add(B.PEL, .28 * k);
+      this.add(B.CHE, .14 * k);
+      this.add(B.HED, .10 * on + .16 * k);
+    }
+    else if (a.name === 'shirt') { // off over the head, then the new one on
+      const q = u < .46 ? ss(.08, .36, u) : 1 - ss(.56, .86, u), w = on * (u < .92 ? 1 : 1 - ss(.92, 1, u));
+      for (const i of [0, 1]) {
+        const z = i ? -1 : 1;
+        g(i, z * mix(.17, .13, q), mix(1.0, 1.93, q), mix(.17, .10, sin(PI * q) * .5 + q * .5) + .10 * sin(PI * q), w, .9);
+        this.pole[i] = [z, mix(-1, .2, q), mix(-.4, .5, q)];
+      }
+      this.add(B.HED, .22 * sin(PI * q));
+      this.add(B.CHE, -.06 * q);
+      this.add(B.SPI, 0, 0, .05 * sin(t * 7) * on);
+    }
+    else if (a.name === 'pants') {
+      const k = u < .48 ? ss(.06, .42, u) : 1 - ss(.54, .88, u);
+      this.root[1] -= .20 * k;
+      this.root[2] -= .06 * k;
+      this.add(B.PEL, .75 * k);
+      this.add(B.SPI, .30 * k);
+      this.add(B.HED, -.15 * k);
+      for (const i of [0, 1]) g(i, (i ? -1 : 1) * .19, mix(.98, .40, k), mix(.10, .24, k), on, .9);
+    }
+    else if (a.name === 'hat' || a.name === 'bag') {
+      const k = sin(PI * cl(u, 0, 1)), h = a.name === 'hat';
+      g(1, h ? -.10 : -.20, h ? mix(1.2, 1.74, k) : 1.42, h ? mix(.25, .12, k) : .12, on, .8);
+      g(0, h ? .10 : .20, h ? mix(1.2, 1.74, k) : 1.42, h ? mix(.25, .12, k) : .12, on, .8);
+      this.add(B.HED, .12 * k);
+    }
     else if (a.name === 'cheer') {
       const j = abs(sin(t * 6));
       g(0, .28, 1.80 + .06 * j, .08, on, 1.6);
@@ -686,7 +753,7 @@ export class Body {
   }
   // ---- turn angles into matrices; out = Float32Array, at = start of the row, M = place of the body
   solve(out, at, M, dt) {
-    const p = this.p, sk = this.sk;
+    const p = this.p, sk = this.sk, P0 = [B.NEK * 3, B.NEK * 3 + 1, B.HED * 3, B.HED * 3 + 1].map(i => [i, p[i]]);
     for (const i of [0, 1]) this.lk[i] = mix(this.lk[i], this.look[i], 1 - exp(-dt * 6));
     p[B.NEK * 3 + 1] += this.lk[0] * .4;
     p[B.HED * 3 + 1] += this.lk[0] * .6;
@@ -751,6 +818,7 @@ export class Body {
       this.pole[i][1] = -1;
       this.pole[i][2] = -.35;
     }
+    for (const [i, v] of P0) p[i] = v; // drawn again without a step in between: do not add the glance twice
     this.kn = 0;
     if (this.ft > 0 && this.old) {
       this.ft -= dt;
@@ -781,6 +849,8 @@ export const pal = (D, at, P, mask = 0) => {
     D[k] = c[0];
     D[k + 1] = c[1];
     D[k + 2] = c[2];
+    D[k + 3] = c[3] || 0; // cloth pattern, see patt() in shaders.js
   }
   D[at + 86 * 4] = mask;
+  D[at + 86 * 4 + 1] = P.hero || 0; // softer light on the leading man
 };

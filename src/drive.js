@@ -27,7 +27,7 @@ const rx = (t, x, y, z) => {
     const c = cos(t), s = sin(t);
     return [c, 0, s, x, 0, 1, 0, y, -s, 0, c, z];
   };
-const about = (p, a, t) => {
+export const about = (p, a, t) => {
   const c = cos(t),
     s = sin(t),
     k = 1 - c,

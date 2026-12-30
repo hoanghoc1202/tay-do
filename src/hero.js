@@ -50,7 +50,8 @@ export class Hero {
     this.st1 = 100;
     this.combo = 0;
     this.steps = [];
-    this.pal = [[1, 1, 1], [.80, .74, .64], [1, 1, 1], [.030, .026, .025], [1, 1, 1], [1, 1, 1], [.45, .03, .04], [.5, .6, .7]];
+    this.pal = [[1, 1, 1], [.86, .82, .74], [1, 1, 1], [.046, .036, .031], [1, 1, 1], [1, 1, 1], [.45, .03, .04], [.5, .6, .7]];
+    this.pal.hero = 1;
     this.mask = 0;
     this.up = { run: 1, swim: 1, hit: 1 };
     this.shake = 0;
@@ -136,6 +137,7 @@ export class Hero {
         H[1] = lerp(.60, y + .98, k);
         H[2] = lerp(.34, .19, k);
       }
+      this.b.acts(dt);
       this.lookAt(dt);
       headM(this.yaw, 0, 0, [0, 0, 0], this.M);
     }
@@ -789,6 +791,7 @@ export class Hero {
         D[h + r + 3] = D[n + r + 3] = t;
       }
     }
+    this.G.hands?.onBody(A, at, this, ox, oy, oz);
     pal(A.D, at, this.pal, this.mask | (this.ride?.K.type === 'bike' && s === 'ride' ? 2 : 0));
     if (s === 'foot' || s === 'fall')
       A.shade(this.x, max(this.y, this.W.floor(this.x, this.z, this.y) ?? -9) + .022, this.z, 0, .42, .42, this.air ? .3 : .62);

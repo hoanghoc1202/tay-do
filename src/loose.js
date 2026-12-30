@@ -227,6 +227,8 @@ export class Loose {
           if (!G.town.men.some(m => m.st === 'sit' && hypot(m.x - x, m.z - z) < .45)) see({ sit: [x, z, I[i + 4], .5], id }, x - h.x, z - h.z, 1.3);
         }
       } else if (id === M.BIN) { if (!this.dug.has(t * 65536 + i)) see({ dig: t * 65536 + i, id, t, i }, dx, dz, 1.15); }
+      else if (id === M.CART || id === M.CAFE || id === M.FRUITS) { const w = G.hands.stall(I[i + 1], I[i + 3], .3); if (w) see({ buy: w, id }, dx, dz, 1.75); }
+      else if (id === M.HYDRANT) see({ jet: { x: I[i + 1], y: I[i + 2], z: I[i + 3] }, id }, dx, dz, 1.25);
       else if (LIFT.has(id)) see({ t, i, id }, dx, dz, 1.15);
     });
     this.it = b;
@@ -236,6 +238,8 @@ export class Loose {
     if (this.hold) return 'E|Để xuống  ·  J hoặc chuột trái: quăng';
     const o = this.it;
     if (!o) return '';
+    if (o.buy) return `E|Mua ${o.buy.sell[1]}  ·  ${o.buy.sell[2]} xu`;
+    if (o.jet) return 'E|Mở vòi nước cứu hỏa';
     return 'E|' + (o.sit ? o.tea ? 'Ngồi uống trà đá' : 'Ngồi nghỉ' : o.dig != null ? 'Lục thùng rác' : 'Bưng ' + (K[o.id]?.n || 'chồng két'));
   }
   // the E key: true when it was meant for a thing
@@ -253,6 +257,11 @@ export class Loose {
     this.look();
     const o = this.it;
     if (!o) return false;
+    if (o.buy) return G.hands.buy(o.buy);
+    if (o.jet) {
+      G.hands.jet(o.jet);
+      return true;
+    }
     if (o.sit) {
       const [x, z, yaw, y] = o.sit;
       this.sit = { back: [h.x, h.y, h.z], y, tea: o.tea, t: 0 };

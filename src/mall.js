@@ -760,7 +760,7 @@ class Builder {
     }
   }
   wear(kind) {
-    const T = kind === 'jean' ? ['jeanden', 'jeanxam'] : ['aoden', 'aoxanh', 'aodo', 'aohong', 'aovang', 'aola', 'aoxam', 'aotrang'];
+    const T = kind === 'jean' ? ['jeanden', 'jeanxam'] : ['aoden', 'aoxanh', 'aodo', 'aohong', 'aovang', 'aola', 'aoxam', 'aotrang', 'aosoc', 'nonden', 'aocaro', 'kinh', 'aobong', 'baloden', 'aosomi', 'aophoi', 'nondo', 'balonau'];
     Builder.n = (Builder.n || 0) + 1;
     return [T[Builder.n % T.length]];
   }

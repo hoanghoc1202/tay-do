@@ -34,6 +34,7 @@ import { Heist } from './heist.js';
 import { Fight } from './fight.js';
 import { Rooms } from './shops.js';
 import { Loose } from './loose.js';
+import { Hands } from './hands.js';
 import { route, smooth } from './route.js';
 const $ = s => document.querySelector(s),
   G = window.GAME = { ready: false, flow: true },
@@ -223,6 +224,7 @@ async function start() {
   G.rooms = new Rooms(G);
   G.mall = new Mall(G);
   G.loose = new Loose(G);
+  G.hands = new Hands(G);
   W.grass = (x, z) => {
     const t = W.city.landAt(x, z);
     if (t !== 0 && t !== 2 && t !== 4) return false;
@@ -453,7 +455,7 @@ async function start() {
         I.dodge = !!K.KeyQ;
         I.back = !!K.KeyC;
         I.slow = !!K.AltLeft;
-        I.lock = !!(ui.open || G.busy || G.phone.cam || G.heist.pk);
+        I.lock = !!(ui.open || G.busy || G.phone.cam || G.heist.pk || G.hands.lock > 0);
         if (G.flow && !ui.open) V.hour = (V.hour + dt / 60) % 24;
       }
     }
@@ -492,6 +494,7 @@ async function start() {
       G.heist.step(dt);
     }
     G.rooms.step(dt);
+    G.hands.step(dt);
     G.mall.step(dt);
     if (!ind && !G.mall.on) {
       G.loose.step(dt);
@@ -525,6 +528,7 @@ async function start() {
     A.focus = P.mode === 'walk' && !G.free ? [hero.x + f[0] * 8, hero.y + 1, hero.z + f[1] * 8] : [V.pos[0] + f[0] * 14, 1, V.pos[2] + f[1] * 14];
     if (!G.intro && P.mode === 'walk' && !(G.phone.cam && !G.phone.self)) hero.draw(A, dt);
     town.draw(A, dt, env);
+    G.hands.draw(A);
     if (!G.mall.on) {
       G.quest.draw(A, env);
       G.cops.draw(A, env);

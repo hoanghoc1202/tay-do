@@ -12,6 +12,8 @@ Mọi tệp nằm trong `src`.
 | Hình dáng xe hơi, siêu xe, xe mui trần | `autodata.js` (số đo), `auto.js` (dựng), `fleet.js` (đời xe, màu, đèn, biển số), `rides.js` (mâm, cánh gió, khoang mui trần) |
 | Hình dáng xe máy | `motodata.js` (số đo), `moto.js` (dựng) |
 | Nhân vật Học và camera | `hero.js` |
+| Ăn uống, thay đồ, đồ trong nhà, mua hàng rong | `hands.js` (động tác ở `anim.js`, đoạn `acts`), hình đồ vật cầm tay ở `gear.js` |
+| Mặt, tóc, dáng của Học | `tools/cast.mjs` (mục `hoc`), rồi chạy `node tools/people.mjs hoc` và `node tools/pack-people.mjs --only hoc` |
 | Dáng đi, chạy, đánh | `anim.js`, `fight.js` |
 | Nhiệm vụ và lời thoại | `story.js` (nội dung), `quest.js` (cách chạy) |
 | Câu nói của người đi đường | `say.js` |
