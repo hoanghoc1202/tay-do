@@ -336,13 +336,50 @@ export function awning(H, R, u0, u1, y, v, dep, kind) {
   m.g = G.SOLID;
   if (kind) { m.mat(L.TIN, R.pick(TINC)); } else m.mat(L.AWNING, R.pick(ZH.ac ? STRIPE : CLOTH));
   const k = (u1 - u0) / (kind ? 2 : 1.6);
+  if (!kind) {
+    // cloth hangs a little between its ribs and ends in scallops
+    const w = u1 - u0, N = Math.max(1, Math.round(w / 1.5)), sg = .035 + dep * .018,
+      Y = (a, b) => y - d * b - sg * 4 * a * (1 - a) * Math.sin(b * 2.6);
+    for (let i = 0; i < N; i++)
+      for (let j = 0; j < 4; j++)
+        for (let q = 0; q < 2; q++) {
+          const a0 = j / 4, a1 = (j + 1) / 4, b0 = q / 2, b1 = b0 + .5, U = a => u0 + w * (i + a) / N, V = b => v + dep * b,
+            K = a => k * (i + a) / N;
+          m.g = G.SOLID;
+          H.q([U(a0), Y(a0, b1), V(b1)], [U(a1), Y(a1, b1), V(b1)], [U(a1), Y(a1, b0), V(b0)], [U(a0), Y(a0, b0), V(b0)], K(a0), 1 - b1, K(a1), 1 - b0);
+          m.g = G.DETAIL;
+          H.q([U(a1), Y(a1, b1) - .015, V(b1)], [U(a0), Y(a0, b1) - .015, V(b1)], [U(a0), Y(a0, b0) - .015, V(b0)], [U(a1), Y(a1, b0) - .015, V(b0)], K(a1), 1 - b1, K(a0), 1 - b0, 150, 150);
+        }
+    const n = Math.max(3, Math.round(w / .3)), e = v + dep;
+    for (let i = 0; i < n; i++) {
+      const a = u0 + w * i / n, b = a + w / n, c = (b - a) * .28, t = y - d - .01, g0 = k * i / n, g1 = k * (i + 1) / n, s = .02 * Math.sin(i * 2.4);
+      H.front(a, b, t - .13, t + .015, e, g0, 0, g1, .1);
+      H.back(a, b, t - .13, t + .015, e, g0, 0, g1, .1);
+      H.q([a + c, t - .22, e + s], [b - c, t - .22, e + s], [b, t - .13, e], [a, t - .13, e], g0, 0, g1, .05);
+      H.q([b - c, t - .22, e + s], [a + c, t - .22, e + s], [a, t - .13, e], [b, t - .13, e], g0, 0, g1, .05);
+    }
+    m.mat(L.METAL, [150, 152, 154]);
+    H.box(u0, u1, y - d - .03, y - d, e - .035, e - .008, 'fbut', .5);
+    for (let i = 0; i <= N; i++) {
+      const u = Math.min(u1 - .02, Math.max(u0 + .02, u0 + w * i / N)), p = y - .62;
+      H.q([u - .013, p, v + .02], [u + .013, p, v + .02], [u + .013, y - d - .02, e - .02], [u - .013, y - d - .02, e - .02], 0, 0, .1, 1);
+      H.q([u + .013, p, v + .02], [u - .013, p, v + .02], [u - .013, y - d - .02, e - .02], [u + .013, y - d - .02, e - .02], 0, 0, .1, 1);
+    }
+    return;
+  }
   H.q([u0, y - d, v + dep], [u1, y - d, v + dep], [u1, y, v], [u0, y, v], 0, 0, k, 1);
   m.g = G.DETAIL;
   H.q([u1, y - d - .02, v + dep], [u0, y - d - .02, v + dep], [u0, y - .02, v], [u1, y - .02, v], 0, 0, k, 1, 150, 150);
-  if (!kind) {
-    H.front(u0, u1, y - d - .24, y - d, v + dep, 0, 0, k, .2);
-    H.back(u0, u1, y - d - .24, y - d, v + dep, 0, 0, k, .2);
-  } else if (dep > 1.9) {
+  // rolled steel edge, rafters underneath
+  m.mat(L.METAL, [120, 118, 116]);
+  H.box(u0, u1, y - d - .07, y - d + .01, v + dep - .03, v + dep + .005, 'fbut', .5);
+  for (let i = 0, n = Math.max(1, Math.round((u1 - u0) / 1.7)); i <= n; i++) {
+    const u = Math.min(u1 - .04, Math.max(u0 + .04, u0 + (u1 - u0) * i / n));
+    H.q([u + .025, y - d - .06, v + dep - .03], [u - .025, y - d - .06, v + dep - .03], [u - .025, y - .06, v], [u + .025, y - .06, v], 0, 0, .1, 1, 170, 170);
+    H.q([u + .025, y - d - .06, v + dep - .03], [u + .025, y - .06, v], [u + .025, y - .02, v], [u + .025, y - d - .02, v + dep - .03], 0, 0, .1, 1, 170, 170);
+    H.q([u - .025, y - .06, v], [u - .025, y - d - .06, v + dep - .03], [u - .025, y - d - .02, v + dep - .03], [u - .025, y - .02, v], 0, 0, .1, 1, 170, 170);
+  }
+  if (dep > 1.9) {
     m.mat(L.METAL, [140, 140, 140]);
     for (const u of [u0 + .08, u1 - .08])
       H.box(u - .035, u + .035, 0, y - d, v + dep - .12, v + dep - .05, 'fblr');

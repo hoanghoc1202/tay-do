@@ -23,6 +23,8 @@ Mọi tệp nằm trong `src`.
 | Người đi bộ và xe cộ trong phố | `town.js`, `traffic.js`, `signals.js` |
 | Chó, mèo, bồ câu, ghe | `critters.js`, `life.js` |
 | Mưa, giờ trong ngày | `weather.js`, `env.js` |
+| Đồ vật ngoài đường: bưng, quăng, đá, tông văng, ngồi ghế | `loose.js` (luật chơi), `models.js` (hình), `tilegen.js` (đặt ở đâu) |
+| Chất liệu: gạch, tôn, vải, gỗ, kim loại, sần và bóng | `matter.js` |
 | Nhạc, tiếng động | `sound.js` |
 | Màn hình, bản đồ nhỏ, cài đặt | `ui.js`, `mapview.js`, `../index.html` |
 | Dựng hình, bóng đổ, nước | `render.js`, `shaders.js`, `world.js`, `tilegen.js` |

@@ -80,7 +80,7 @@ export const MISSIONS = [
     ],
     steps: [
       { give: 'ga', at: [-8, 134], text: 'Lên xe tay ga của dì Tư' },
-      { drop: [[-212, -78], [-424, 3], [30, -96]], time: 230, by: 'bike', text: 'Giao bánh cho khách' },
+      { drop: [[-214, -49.4], [-424, 3], [30.5, -98.8]], time: 230, by: 'bike', text: 'Giao bánh cho khách' },
       { back: 'T', text: 'Quay lại chỗ dì Tư' }
     ],
     end: [['T', 'Lẹ dữ thần! Khách khen quá trời nè con.'], ['T', 'Từ rày rảnh thì ghé dì lấy bánh đi giao, dì trả công đàng hoàng.']]

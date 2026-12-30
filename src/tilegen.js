@@ -93,6 +93,8 @@ const BIKECOL = [0xc8282c, 0x1c4f9c, 0xf2f2f0, 0x202226, 0x8d1420, 0xb9bec4, 0x2
   CARCOL = [0xf4f4f2, 0xf4f4f2, 0x1e2024, 0x9aa1a8, 0xb01c20, 0x274a7c, 0xc9ccd0, 0x6b4c38],
   UMB = [0xd8362c, 0x1d64b0, 0xf0b52a, 0x2b8a52, 0xf4f0e6, 0xe8743a];
 
+// room kept free for the bus shelter of an avenue
+const busAt = (e, s, q) => e.cls <= 3 && !e.h && e.L > 90 && Math.abs(q - e.L * (s > 0 ? .62 : .36)) < 3.6;
 const KEEP = new Set([M.LAMPA, M.LAMPB, M.POLE, M.POLET, M.LAMP2, M.LAMPS]);
 export function dress(city, t, f, m, lod, inst, lights) {
   const here = (x, z) => city.tileOf(x, z) === t,
@@ -124,11 +126,17 @@ export function dress(city, t, f, m, lod, inst, lights) {
         const kind = Z.tr[s * dir > 0 ? 0 : 1], step = Z.ts || 10.5, p = Z.tp;
         if (kind == null) continue;
         for (let q = s0 + step * .3, k = 0; q < s1; q += step, k++) {
-          if (hash(e.i, s, k, 7) > p) continue;
+          if (hash(e.i, s, k, 7) > p || busAt(e, s, q)) continue;
           const a = pointAt(e, q), off = (e.hw + .95) * s, x = a.x - a.uz * off, z = a.z + a.ux * off;
           if (!okS(x, z, .55) || houseAt(city, x, z, .5) !== -1) continue;
           const sz = Z.tz * (.88 + hash(e.i, k, 3) * .26);
           put(kind, x, .12, z, hash(k, e.i) * 6.28, sz);
+          // fallen leaves collect round the trunk and in the gutter
+          if (!lod && kind !== M.CAU && hash(e.i, s, k, 21) < .7) {
+            const g = hash(e.i, k, s, 22), w = Math.min(sw - .3, .4 + g * 1.6), q2 = (g - .5) * 5, b = pointAt(e, Math.max(0, Math.min(e.L, q + q2)));
+            put(M.LEAVES, b.x - b.uz * (e.hw + w) * s, .152, b.z + b.ux * (e.hw + w) * s, g * 6.28, .8 + g * .5);
+            if (g > .45) put(M.LEAVES, b.x - b.uz * (e.hw - .45) * s, .02, b.z + b.ux * (e.hw - .45) * s, g * 9, .55);
+          }
           if (Z.wb && !lod && kind !== M.CAU && kind !== M.BONG)
             whitewash(m, x, z, sz * (kind === M.SAO ? 1.08 : kind === M.BANG ? .82 : 1));
           if (!lod) {
@@ -232,6 +240,7 @@ export function dress(city, t, f, m, lod, inst, lights) {
             n = R.n(),
             pt = (d, o = 0) => [a.x - a.uz * (e.hw + d) * s + a.ux * o, a.z + a.ux * (e.hw + d) * s + a.uz * o],
             face = Math.atan2(a.uz * s, -a.ux * s);
+          if (busAt(e, s, q)) continue;
           const D = e.dens;
           if (n < .46 * D + .06) {
             const k = 2 + R.i(sw > 2.6 ? 6 : 3), d = sw - (sw > 2.6 ? 1.35 : 1.0), al = R.chance(.75);
@@ -252,9 +261,19 @@ export function dress(city, t, f, m, lod, inst, lights) {
               if (okS(x, z, .9) && houseAt(city, x, z, .6) === -1)
                 put(R.chance(.4) ? M.PARASOL : M.TABLE, x, .15, z, R.n() * 6, 1, R.pick(UMB));
             }
+            const [x, z] = pt(sw - .5, -1.5);
+            if (okS(x, z, .5) && houseAt(city, x, z, .3) === -1) put(M.ICEBOX, x, .15, z, face + R.r(-.3, .3));
           } else if (n < .68) {
             const [x, z] = pt(.5);
             if (okS(x, z, .3)) put(M.BIN, x, .15, z, face);
+          } else if (n < .74) {
+            // odds and ends left by the shops
+            const c = R.i(6), [x, z] = pt(c === 2 ? .6 : sw - .5);
+            if (okS(x, z, .5) && houseAt(city, x, z, .28) === -1)
+              for (let i = 0; i < 1 + R.i(3); i++) {
+                const [u, v] = pt((c === 2 ? .6 : sw - .5) - R.n() * .25, i * .56);
+                put([M.CARTON, M.JUG, M.BAG, M.CHAIR, M.GAS, M.CARTON][c], u, .15, v, face + (c === 3 ? 0 : R.r(-.5, .5)), R.r(.94, 1.06), c === 3 ? R.pick([0xb8322a, 0x2a62a8, 0x2b7d52]) : 0xffffff);
+              }
           } else if (n < .84) {
             const [x, z] = pt(sw - .35);
             if (okS(x, z, .6) && houseAt(city, x, z, .1) === -1)
@@ -277,6 +296,7 @@ export function dress(city, t, f, m, lod, inst, lights) {
           if (n < .4 && room > .55) put(parkBike(R.n()), ...[pt(o - .5)[0], .02, pt(o - .5)[1]], along + (R.chance(.5) ? Math.PI : 0) + R.r(-.12, .12), R.r(.96, 1.03), R.pick(BIKECOL));
           else if (n < .62) put(R.chance(.5) ? M.BONSAI : M.POT, x, .02, z, n * 9, R.r(.8, 1.15));
           else if (n < .72 && room > .6) put(M.CRATES, x, .02, z, along, .85);
+          else if (n < .745 && room > .5) put([M.CARTON, M.BAG, M.BALLP, M.CHAIR][n * 1000 & 3], x, .02, z, n * 90, 1, 0xb8322a);
           else if (n < .78 && room > .6) put(M.BIN, x, .02, z, along + Math.PI / 2);
         }
     if (e.cls <= 5 && e.hw > 3.6)
@@ -343,10 +363,11 @@ function street(city, t, f, m, e, { put, here, lights, okS, s0, s1, hn, Z, dir }
     if (sw < 1.5) continue;
     for (let q = s0 + R.r(1, 5), k = 0; q < s1; q += R.r(4, 7.5) / (.45 + D), k++) {
       const n = R.n(), g = R.n();
+      if (busAt(e, s, q)) continue;
       if (Z.fr && R.n() < Z.fr) {
         const [x, z, a] = at2(q, s, sw * .5);
         if (free(x, z, .9, .9)) {
-          put(M.FRUITS, x, .15, z, a);
+          put(M.FRUITS, x, .15, z, a, 1, UMB[hash(e.i, k, s, 41) * 6 | 0]);
           if (g < .4) {
             const [u, v] = at2(q + 1.6, s, sw * .45);
             if (free(u, v, .9, .6)) put(M.PARASOL, u, .15, v, g * 9, .9, UMB[g * 14 | 0] ?? UMB[1]);
@@ -358,7 +379,7 @@ function street(city, t, f, m, e, { put, here, lights, okS, s0, s1, hn, Z, dir }
       } else if (n < .42 && sw > 2.2) {
         const [x, z, a] = at2(q, s, sw * .45);
         if (R.n() < Z.stl && free(x, z, 1.0, 1.0)) {
-          put(g < .2 ? M.FRUITS : M.CAFE, x, .15, z, a);
+          put(g < .2 ? M.FRUITS : M.CAFE, x, .15, z, a, 1, UMB[hash(e.i, k, s, 41) * 6 | 0]);
           lights.push(x, 1.9, z, 1, .82, .55, 6.5, 1);
           if (g > .2) {
             const [u, v] = at2(q + 2.1, s, sw * .55);
@@ -372,6 +393,25 @@ function street(city, t, f, m, e, { put, here, lights, okS, s0, s1, hn, Z, dir }
       } else if (n < .72) {
         const [x, z, a] = at2(q, s, sw - .4);
         if (free(x, z, .6, .12)) put(M.CRATES, x, .15, z, a, 1);
+      } else if (n < .79 && sw > 2) {
+        const [x, z, a] = at2(q, s, .8);
+        if (free(x, z, .5, .4)) put(M.TROUGH, x, .15, z, a);
+      } else if (n < .83 && D > .3) {
+        const [x, z, a] = at2(q + 1.3, s, .55);
+        if (okS(x, z, .3)) put(g < .5 ? M.HYDRANT : M.CABINET, x, .15, z, a);
+      } else if (n < .87) {
+        const [x, z] = at2(q, s, g < .5 ? -.3 : sw * .6);
+        if (at(f, f.W, x, z) > .6 && here(x, z)) put(M.CAN, x, g < .5 ? .02 : .15, z, g * 40, 1, [0xc02a22, 0x1f7a44, 0x2460b4, 0xd8a028][g * 4 | 0]);
+      } else if (n < .90 && e.cls <= 5) {
+        for (let i = 0; i < 3; i++) {
+          const [x, z] = at2(q + i * 1.7, s, -.7);
+          if (here(x, z) && at(f, f.Ra, x, z) < -.4) put(M.CONEP, x, .01, z, g * 6 + i);
+        }
+      }
+      // new year flags by the doors
+      if (k % 3 === 1 && D > .35 && hash(e.i, k, s, 31) < .55) {
+        const [x, z, a] = at2(q, s, sw - .06);
+        if (here(x, z) && houseAt(city, x, z, .5) !== -1 && houseAt(city, x, z, -.1) === -1) put(M.FLAGV, x, 3.05, z, a, .8);
       }
       if (k % 6 === 2 && D > .3) {
         const [x, z, , a] = at2(q, s, .32);
@@ -380,6 +420,12 @@ function street(city, t, f, m, e, { put, here, lights, okS, s0, s1, hn, Z, dir }
       }
     }
   }
+  // a bus shelter on the wide avenues
+  if (e.cls <= 3 && !e.h && e.L > 90)
+    for (const s of [1, -1]) {
+      const sw = s > 0 ? e.swR : e.swL, q = e.L * (s > 0 ? .62 : .36), [x, z, a] = at2(q, s, Math.min(sw - .5, 1.25));
+      if (sw > 2.4 && [-1.8, 0, 1.8].every(o => { const [u, v] = at2(q + o, s, 1.25); return free(u, v, .7, .5); })) put(M.BUSSTOP, x, .15, z, a);
+    }
   // walk signs by the crossings
   if (e.cls <= 4 && D > .4)
     for (const [q, s] of [[s0 + 3.6, -1], [s1 - 3.6, 1]]) {

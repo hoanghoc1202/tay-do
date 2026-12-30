@@ -99,6 +99,7 @@ export class Fight {
     }
   }
   hit(k) {
+    if (this.G.loose.hold) return this.G.loose.throw();
     const h = this.G.hero, a = h.b.act;
     if (h.st !== 'foot') return;
     if (a && this.busy(a.name)) {
@@ -208,6 +209,10 @@ export class Fight {
     for (const m of wide ? L.filter((q, i) => !i || q.st === 'fight').slice(0, 3) : L.slice(0, 1)) {
       hit++;
       this.land(m, wide ? this.away(m, f) : f, name, M, power);
+    }
+    if (name !== 'fly' || !hit) {
+      const o = G.loose.strike(x, z, f, min(1.5, M.p * .8 + .3));
+      if (o && !hit) he.shake = min(1, he.shake + .12);
     }
     if (!hit) return false;
     this.stop = M.p > 1.4 ? .085 : .05;

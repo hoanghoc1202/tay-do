@@ -133,6 +133,41 @@ export class Quest {
       }
     return [x, 0, z];
   }
+  // can somebody walk from here out to a street? (yards closed in by houses are no good)
+  clearWay(x, z) {
+    const W = this.G.W, C = this.G.city, S = .5, seen = new Set(['0,0']), q = [[0, 0, W.floor(x, z, .3) ?? 0]];
+    for (let i = 0; i < q.length && i < 2600; i++) {
+      const [a, b, y] = q[i], px = x + a * S, pz = z + b * S;
+      if (i % 6 === 0) {
+        const n = nearRoad(C, px, pz);
+        if (n && n.d < n.e.hw - .3) return true;
+      }
+      for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k = (a + u) + ',' + (b + v);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        const nx = px + u * S, nz = pz + v * S, h = W.floor(nx, nz, y);
+        if (h == null || abs(h - y) > .6 || W.hit(nx, nz, .28, h) || W.prop(nx, nz, .26)) continue;
+        q.push([a + u, b + v, h]);
+      }
+    }
+    return q.length >= 2600;
+  }
+  // a spot for somebody to wait that can always be reached: near the point, or else on the nearest pavement
+  meetAt(x, z) {
+    const p = this.spot(x, z);
+    if (this.clearWay(p[0], p[2])) return p;
+    const n = nearRoad(this.G.city, x, z), W = this.G.W;
+    if (!n) return p;
+    const s0 = (x - n.x) * -n.uz + (z - n.z) * n.ux > 0 ? 1 : -1;
+    for (const q of [0, 2.5, -2.5, 5, -5, 8, -8, 12, -12])
+      for (const s of [s0, -s0])
+        for (const o of [n.e.hw + 1.4, n.e.hw + .8, n.e.hw - .5]) {
+          const px = n.x + n.ux * q - n.uz * o * s, pz = n.z + n.uz * q + n.ux * o * s, h = W.floor(px, pz, .3);
+          if (h != null && h < 1.2 && !W.hit(px, pz, .4, h) && !W.prop(px, pz, .4) && this.clearWay(px, pz)) return [px, h, pz];
+        }
+    return [n.x, W.floor(n.x, n.z, .3) ?? 0, n.z];
+  }
   man(kind, x, z, yaw, o = {}) {
     const T = this.G.town, m = T.make(kind, x, z, yaw);
     m.keep = 1;
@@ -239,8 +274,10 @@ export class Quest {
       }
       return;
     }
+    if (h.st === 'sit') return void G.loose.use();
     if (h.st !== 'foot') return;
     if (this.rod) return this.pull();
+    if (G.loose.hold && G.loose.use()) return;
     const c = this.nearCast();
     if (c) return this.meet(c);
     if (this.facing()) return this.cast2();
@@ -261,6 +298,7 @@ export class Quest {
         }
         return;
       }
+      if (G.loose.use()) return;
       if (this.shore()) this.cast2();
       return;
     }
@@ -935,7 +973,7 @@ export class Quest {
     else if (s.drop) {
       const p = s.drop[c.k];
       if (!c.men[c.k] && d(p, 85)) {
-        const q = this.spot(...p);
+        const q = this.meetAt(...p);
         s.drop[c.k] = [q[0], q[2]];
         c.men[c.k] = this.man(pick(['nu1', 'nam1', 'nu4', 'nam2', 'nu5']), q[0], q[2], atan2(h.x - q[0], h.z - q[2]), {});
         c.men[c.k].b.play('wave', 6, { loop: 1, in: .3 });
@@ -978,7 +1016,7 @@ export class Quest {
     const c = this.cur, f = c.s.fare, G = this.G, h = G.hero;
     let m = c.men[0];
     if (!m && hypot(f.from[0] - h.x, f.from[1] - h.z) < 90) {
-      const q = this.spot(...f.from);
+      const q = this.meetAt(...f.from);
       m = c.men[0] = this.man(f.kind, q[0], q[2], 0);
       f.from = [q[0], q[2]];
       m.b.play('wave', 9, { loop: 1, in: .3 });
@@ -1006,7 +1044,9 @@ export class Quest {
         G.town.say(m, FARE.bad[0], 3);
       }
     } else if (!r && h.st === 'fall' && !c.bad) c.bad = 1;
-    if (r === c.bike && abs(r.v) < 1.6 && hypot(f.to[0] - h.x, f.to[1] - h.z) < 11) {
+    // the door, or the nearest point of the street when the door lies far from any road
+    const K = c.kb ||= nearRoad(G.city, ...f.to) || { x: f.to[0], z: f.to[1] };
+    if (r === c.bike && abs(r.v) < 1.6 && (hypot(f.to[0] - h.x, f.to[1] - h.z) < 11 || hypot(K.x - h.x, K.z - h.z) < 6)) {
       const p = this.spot(...r.at(-1.1, 0, 0).filter((_, i) => i !== 1));
       m.ride = null;
       m.x = p[0];
@@ -1386,6 +1426,7 @@ export class Quest {
     this.pt = 6;
     if (G.P.mode === 'walk' && !this.dl && !G.busy && !G.ui.open && !G.heist.pk) {
       if (G.rooms.it) t = G.rooms.ask();
+      else if (h.st === 'sit' || G.loose.hold) t = G.loose.ask();
       else if (G.heist.at(7) && (h.st === 'foot' || h.st === 'ride' && abs(h.ride.v) < 2.5 && h.ride.K.type !== 'boat')) t = 'E|Vô tiệm Ba Lốp';
       else if (h.st === 'foot' || h.st === 'swim') {
         const c = h.st === 'foot' && this.nearCast(), r = G.town.ride(h.x, h.z);
@@ -1401,6 +1442,7 @@ export class Quest {
           else {
             const p = G.pets.near(h.x, h.z);
             if (p) t = 'E|' + (p.cat ? 'Kêu mèo' : 'Vuốt chó');
+            else if (G.loose.it) t = G.loose.ask();
             else if (h.v < .3 && this.shore() != null) t = 'E|Câu cá';
           }
         }

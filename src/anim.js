@@ -583,6 +583,13 @@ export class Body {
       g(1, -.16, 1.28, .52, on, .1);
       this.add(B.CHE, .08 * on);
     }
+    else if (a.name === 'carry') {
+      const w = (a.w || .2) + .04;
+      g(0, w, 1.02, .40, on, .5);
+      g(1, -w, 1.02, .40, on, .5);
+      this.add(B.CHE, -.05 * on);
+      this.add(B.PEL, -.03 * on);
+    }
     else if (a.name === 'pick') {
       const k = sin(PI * u);
       this.root[1] -= .42 * k;

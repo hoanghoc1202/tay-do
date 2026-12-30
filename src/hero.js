@@ -120,6 +120,24 @@ export class Hero {
     else if (st === 'in') this.getIn(dt, I);
     else if (st === 'out') this.getOut(dt, I);
     else if (st === 'ride') this.riding(dt, I);
+    else if (st === 'sit') {
+      const s = this.G.loose.sit, y = s?.y ?? .31, lo = y < .4;
+      this.b.sit(dt, {
+        seat: [0, y + .10, -.02],
+        back: lo ? .24 : .04,
+        feet: lo ? [[.17, .095, .40, 0], [-.17, .095, .34, 0]] : [[.12, .095, .44, 0], [-.12, .095, .38, 0]],
+        hands: lo ? [[.16, .60, .34, .4], [-.16, .60, .34, .4]] : [[.13, .66, .34, .4], [-.13, .66, .34, .4]],
+        knee: lo ? .35 : .2
+      });
+      if (s?.tea) { // a sip of iced tea now and then
+        const t = s.t % 6, k = ss(1, 1.7, t) * (1 - ss(2.8, 3.5, t)), H = this.b.h[1];
+        H[0] = lerp(-.16, -.05, k);
+        H[1] = lerp(.60, y + .98, k);
+        H[2] = lerp(.34, .19, k);
+      }
+      this.lookAt(dt);
+      headM(this.yaw, 0, 0, [0, 0, 0], this.M);
+    }
     else if (st === 'lie') {
       this.b.fallen(dt, 0, true, 0);
       this.b.rest();

@@ -31,6 +31,7 @@ import { Puffs } from './puffs.js';
 import { Heist } from './heist.js';
 import { Fight } from './fight.js';
 import { Rooms } from './shops.js';
+import { Loose } from './loose.js';
 import { route, smooth } from './route.js';
 const $ = s => document.querySelector(s),
   G = window.GAME = { ready: false, flow: true },
@@ -211,6 +212,7 @@ async function start() {
   G.heist = new Heist(G);
   G.fight = new Fight(G);
   G.rooms = new Rooms(G);
+  G.loose = new Loose(G);
   W.grass = (x, z) => {
     const t = W.city.landAt(x, z);
     if (t !== 0 && t !== 2 && t !== 4) return false;
@@ -456,12 +458,15 @@ async function start() {
     G.quest.step(dt);
     G.heist.step(dt);
     G.rooms.step(dt);
+    G.loose.step(dt);
     G.sig.step(dt, V.pos, town.traffic.near);
     {
-      const q = G.quest.inst.concat(G.pets.step(dt));
-      for (const j of town.junk || []) q.push(j.id, j.x, j.y, j.z, j.a, j.s, j.c, j.q);
+      const q = G.quest.inst.concat(G.pets.step(dt)), T = [];
+      G.loose.inst(q, T);
       if (q.length) {
         const a = W.extra, b = new Float32Array(a.length + q.length);
+        b.tilt = new Float32Array(b.length / 8);
+        for (const i in T) b.tilt[a.length / 8 + +i] = T[i];
         b.set(a);
         b.set(q, a.length);
         W.extra = b;

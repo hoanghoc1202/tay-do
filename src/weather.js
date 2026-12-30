@@ -11,7 +11,8 @@ export class Weather {
     this.t = rr(260, 420);
     this.th = 9;
     this.flash = 0;
-    G.opt = { rain: 0, wet: 0, flash: 0, gray: 0 };
+    this.m = this.mode === 'suong' ? 1 : 0;
+    G.opt = { rain: 0, wet: 0, flash: 0, gray: 0, mist: 0 };
   }
   set(m) {
     this.mode = m;
@@ -26,6 +27,8 @@ export class Weather {
       this.t = this.on ? rr(80, 160) : rr(300, 560);
       if (this.on && !G.quest?.dl) G.ui.toast('Trời kéo mây, sắp mưa rồi', 2600);
     }
+    this.m = lerp(this.m, this.mode === 'suong' ? 1 : 0, 1 - exp(-dt * .5));
+    o.mist = this.m < .004 ? 0 : this.m;
     this.r = lerp(this.r, this.on, 1 - exp(-dt * (this.on ? .16 : .10)));
     if (this.r < .004 && !this.on) this.r = 0;
     this.wet = this.r > .35 ? Math.min(1, this.wet + dt * .06) : max(0, this.wet - dt * .012);
@@ -36,7 +39,7 @@ export class Weather {
     }
     this.flash = max(0, this.flash - dt * 3.2);
     o.rain = clamp((this.r - .25) / .6, 0, 1);
-    o.gray = this.r;
+    o.gray = max(this.r, this.m * .45);
     o.wet = this.wet;
     o.flash = this.flash > .6 || this.flash > .2 && this.flash < .4 ? this.flash : 0;
   }

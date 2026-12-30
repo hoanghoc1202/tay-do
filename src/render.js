@@ -2,6 +2,7 @@ import { SRC } from './shaders.js';
 import { LN, L } from './layers.js';
 import { clamp, lerp } from './util.js';
 import { Actors } from './actors.js';
+import { DN, paintRelief, matterRows } from './matter.js';
 const ST = 24;
 // ---- small matrix kit (column major)
 export const mul = (a, b) => {
@@ -328,7 +329,11 @@ export class Renderer {
         uBone: 15,
         uPC: 16,
         uPN: 17,
-        uShDT: 18
+        uShDT: 18,
+        uDet: 19,
+        uMat: 20,
+        uShR: 21,
+        uVo: 22
       };
       for (const k in T) if (P.u[k]) gl.uniform1i(P.u[k], T[k]);
     }
@@ -340,12 +345,13 @@ export class Renderer {
     const S = SRC,
       q = this.q,
       m = (q.soft ? 'SOFT ' : '') + (q.bump ? 'BUMP ' : '') + (q.hq ? 'HQ ' : ''),
+      x = q.bump ? 'MATS ' : '',
       a = q.msaa ? 'A2C ' : '';
     const P = (k, v, f, d) => this.prog(k, v, f, d);
-    P('ws', S.VS_WORLD, S.FS_WORLD, m);
+    P('ws', S.VS_WORLD, S.FS_WORLD, m + x);
     P('wc', S.VS_WORLD, S.FS_WORLD, m + a + 'CUT');
     P('wl', S.VS_WORLD, S.FS_WORLD, m + 'LANDM');
-    P('is', S.VS_WORLD, S.FS_WORLD, m + 'INST INSTF');
+    P('is', S.VS_WORLD, S.FS_WORLD, m + x + 'INST INSTF');
     P('ic', S.VS_WORLD, S.FS_WORLD, m + a + 'INST INSTF CUT');
     P('rs', S.VS_WORLD, S.FS_WORLD, 'CLIP');
     P('rc', S.VS_WORLD, S.FS_WORLD, 'CLIP CUT');
@@ -383,7 +389,11 @@ export class Renderer {
     P('dn', S.VS_FULL, S.FS_DOWN);
     P('up', S.VS_FULL, S.FS_UP);
     P('ao', S.VS_FULL, S.FS_AO, q.hq ? 'HQ' : '');
-    if (q.hq) P('fx', S.VS_FULL, S.FS_FX);
+    if (q.hq) {
+      P('fx', S.VS_FULL, S.FS_FX);
+      P('vol', S.VS_FULL, S.FS_VOL);
+      P('volb', S.VS_FULL, S.FS_VOLB);
+    }
     P('aob', S.VS_FULL, S.FS_AOB);
     P('post', S.VS_FULL, S.FS_POST, q.hq ? 'HQ' : q.msaa ? '' : 'FXAA');
   }
@@ -425,6 +435,7 @@ export class Renderer {
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.texA);
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     const M = gl.LINEAR_MIPMAP_LINEAR;
+    this.matter();
     this.noiT = this.tex2(256, 256, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, M, gl.REPEAT, noise);
     this.wavT = this.tex2(256, 256, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, M, gl.REPEAT, wave);
     if (this.an)
@@ -432,6 +443,28 @@ export class Renderer {
     this.landT = this.tex2(lw, lh, gl.R8, gl.RED, gl.UNSIGNED_BYTE, gl.NEAREST, gl.CLAMP_TO_EDGE, land);
     this.maskT = this.tex2(128, 112, gl.R8, gl.RED, gl.UNSIGNED_BYTE, gl.NEAREST, gl.CLAMP_TO_EDGE, new Uint8Array(128 * 112));
     this.mapT = this.tex2(0, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, M, gl.CLAMP_TO_EDGE, map);
+  }
+  // relief pictures and the table of what every surface is made of
+  matter() {
+    const gl = this.gl, A = gl.TEXTURE_2D_ARRAY, t = this.detT = gl.createTexture();
+    gl.bindTexture(A, t);
+    gl.texStorage3D(A, 10, gl.RGBA8, 512, 512, DN.length);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    paintRelief().forEach((d, i) => gl.texSubImage3D(A, 0, 0, 0, i, 512, 512, 1, gl.RGBA, gl.UNSIGNED_BYTE, d));
+    gl.generateMipmap(A);
+    gl.texParameteri(A, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(A, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (this.an) gl.texParameterf(A, this.an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    const r = matterRows();
+    this.matT = this.tex2(r.length / 8, 2, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.NEAREST, gl.CLAMP_TO_EDGE, r);
+    // the shadow maps read as plain depth, to find how far away the thing is that throws the shadow
+    const s = this.raw = gl.createSampler();
+    gl.samplerParameteri(s, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.samplerParameteri(s, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.samplerParameteri(s, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.samplerParameteri(s, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.samplerParameteri(s, gl.TEXTURE_COMPARE_MODE, gl.NONE);
+    gl.bindSampler(21, s);
   }
   mesh(o) {
     const gl = this.gl, v = gl.createVertexArray(), b = gl.createBuffer(), i = gl.createBuffer();
@@ -634,6 +667,9 @@ export class Renderer {
     if (q.hq) {
       R.b = T(W, H);
       R.bf = FB(R.b);
+      const vw = R.vw = W >> 1, vh = R.vh = H >> 1, fm = this.fl ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
+      R.vo = [T(vw, vh, fm), T(vw, vh, fm)];
+      R.vof = R.vo.map(t => FB(t));
     }
   }
   // ---- frame
@@ -774,7 +810,7 @@ export class Renderer {
           data[o++] = d[i + 1];
           data[o++] = d[i + 2];
           data[o++] = d[i + 3];
-          data[o++] = 0;
+          data[o++] = d.tilt ? d.tilt[i >> 3] : 0;
           data[o++] = d[i + 4];
           data[o++] = d[i + 5];
           data[o++] = d[i + 6];
@@ -1013,6 +1049,9 @@ export class Renderer {
     const a = this.act;
     B(15, T, a.t);
     B(18, T, a.sh);
+    B(19, A, this.detT);
+    B(20, T, this.matT);
+    B(21, A, this.shT);
     if (a.pc) {
       B(16, A, a.pc);
       B(17, A, a.pn);
@@ -1228,6 +1267,18 @@ export class Renderer {
     let src = R.a;
     const VW = [rt[0], rt[1], rt[2], up[0], up[1], up[2], f[0], f[1], f[2]];
     if (q.hq) {
+      const PJ = [1 / pr[0], 1 / pr[5], pr[10], pr[14]];
+      u = this.full('vol', R.vof[0], R.vw, R.vh);
+      gl.uniform4f(u.uPj, ...PJ);
+      gl.uniformMatrix3fv(u.uVw, false, VW);
+      gl.uniform4f(u.uMs, env.mist, env.mistH, env.mistS, 170);
+      this.tri();
+      tx(10, R.vo[0]);
+      u = this.full('volb', R.vof[1], R.vw, R.vh);
+      gl.uniform4f(u.uP, 1 / R.vw, 1 / R.vh, 0, 0);
+      gl.uniform4f(u.uPj, ...PJ);
+      this.tri();
+      tx(22, R.vo[1]);
       tx(10, R.a);
       tx(13, R.z);
       u = this.full('fx', R.bf, this.W, this.H);

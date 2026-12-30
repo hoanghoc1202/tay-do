@@ -673,29 +673,6 @@ export class Town {
       this.rides = this.rides.filter(r => !r.gone);
     }
     if (foot && he.st === 'ride') this.mow(he.ride, dt);
-    if (this.junk?.length) {
-      for (const j of this.junk) {
-        j.t += dt;
-        j.vy -= 9.8 * dt;
-        j.x += j.vx * dt;
-        j.z += j.vz * dt;
-        j.y += j.vy * dt;
-        j.a += j.w * dt;
-        const g = this.W.floor(j.x, j.z, j.y + .3) ?? -1.4;
-        if (j.y < g) {
-          j.y = g;
-          j.vy = abs(j.vy) > 1.5 ? -j.vy * .3 : 0;
-          j.vx *= .55;
-          j.vz *= .55;
-          j.w *= .5;
-        }
-        if (this.W.hit(j.x, j.z, .2, j.y)) {
-          j.vx *= -.3;
-          j.vz *= -.3;
-        }
-      }
-      this.junk = this.junk.filter(j => j.t < 14);
-    }
   }
   fillN() {
     this.fc = (this.fc || 0) + 1;
@@ -792,8 +769,14 @@ export class Town {
         62: 1,
         63: 1,
         64: 1,
-        65: 1
-      } : { 25: 1, 31: 1, 33: 1, 57: 1, 58: 1, 65: 1 };
+        65: 1,
+        92: 1,
+        99: 1,
+        103: 1,
+        104: 1,
+        107: 1,
+        108: 1
+      } : { 25: 1, 31: 1, 33: 1, 57: 1, 58: 1, 65: 1, 92: 1, 99: 1, 103: 1 };
     let any = 0;
     for (const [ox, oz] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]) {
       const t = c.tileOf(x + ox, z + oz), T = W.T.get(t)?.[0];
@@ -823,26 +806,7 @@ export class Town {
             continue;
           }
         } else {
-          let S = this.taken.get(t);
-          if (!S) this.taken.set(t, S = new Set());
-          S.add(i);
-          (this.junk ||= []).push({
-            id: I[i],
-            x: I[i + 1],
-            y: I[i + 2],
-            z: I[i + 3],
-            a: I[i + 4],
-            s: I[i + 5],
-            c: I[i + 6],
-            q: I[i + 7],
-            vx: vx * .7,
-            vz: vz * .7,
-            vy: 2 + min(4, v * .22),
-            w: rr(-7, 7),
-            t: 0
-          });
-          I[i] = 255;
-          W.bump();
+          this.G.loose.ram(t, i, vx * .7, vz * .7);
         }
         any = max(any, k === 2 ? .8 : .9);
       }

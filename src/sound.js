@@ -95,6 +95,25 @@ export class Sound {
           d[i] = (a - b) * min(1, t * 18) * exp(-t * 2.2) * 1.5 + sin(t * 6.283 * (70 + 30 * t)) * .25 * exp(-t * 4);
         }
       });
+      // knocks: plastic, sheet metal, wood, clay, card, a ball, a tin can, something soft
+      const knock = (k, s, F, q, nz, dec) => mk(k, s, (d, n, S) => {
+        let l = 0;
+        for (let i = 0; i < n; i++) {
+          const t = i / S;
+          let v = 0;
+          F.forEach((f, j) => v += sin(t * 6.283 * f) * exp(-t * q * (1 + j * .45)) / (1 + j * .5));
+          l += (ns() - l) * nz;
+          d[i] = (v * .5 + l * exp(-t * dec) * .9) * min(1, t * 900);
+        }
+      });
+      knock('nhua', .22, [310, 520, 910], 34, .4, 70);
+      knock('sat', .7, [640, 1130, 1870, 2790], 9, .7, 60);
+      knock('go', .2, [210, 390, 640], 38, .35, 80);
+      knock('dat', .24, [420, 760, 1480], 30, .6, 50);
+      knock('giay', .18, [130, 220], 40, .22, 38);
+      knock('banh', .2, [165, 330], 22, .2, 90);
+      knock('thiec', .3, [1240, 2180, 3350], 22, .8, 60);
+      knock('bich', .16, [95, 170], 42, .16, 34);
       mk('tach', .09, (d, n, S) => {
         for (let i = 0; i < n; i++) {
           const t = i / S;

@@ -66,7 +66,29 @@ export const M = {
   BONSAI: 64,
   CRATES: 65,
   LAMP2: 66,
-  LAMPS: 67
+  LAMPS: 67,
+  STOOL: 91,
+  CHAIR: 92,
+  TBL: 93,
+  CRATE: 94,
+  TRAI: 95,
+  BASKET: 96,
+  CONEP: 97,
+  BALLP: 98,
+  JUG: 99,
+  CARTON: 100,
+  BAG: 101,
+  CAN: 102,
+  ICEBOX: 103,
+  GAS: 104,
+  UMBR: 105,
+  STAND: 106,
+  HYDRANT: 107,
+  TROUGH: 108,
+  CABINET: 109,
+  BUSSTOP: 110,
+  LEAVES: 111,
+  FLAGV: 112
 };
 const W = [255, 255, 255],
   nrm = v => {
@@ -725,10 +747,7 @@ export const PROPS = {
   [M.TABLE](m, R, lod) {
     const H = new Frame(m, 0, 0, 0, 1);
     m.g = G.SOLID;
-    m.mat(L.METAL, [222, 226, 230], F.SHINY);
-    H.box(-.38, .38, .5, .54, -.38, .38, 'fblrtu');
-    for (const [x, z] of [[-.3, -.3], [.3, -.3], [.3, .3], [-.3, .3]])
-      H.box(x - .02, x + .02, 0, .5, z - .02, z + .02, 'fblr');
+    tableTop(m, H);
     if (!lod) {
       m.mat(L.WHITE, [240, 240, 236]);
       m.cyl(.12, .54, .1, .05, .62, .07, 8, true);
@@ -736,12 +755,8 @@ export const PROPS = {
       m.cyl(-.1, .54, -.08, .03, .72, .02, 6, true);
     }
     for (let i = 0; i < 4; i++) {
-      const a = i * 1.5708 + .3, x = Math.cos(a) * .66, z = Math.sin(a) * .66, S = new Frame(m, x, z, 0, 1);
-      m.mat(L.WHITE, i & 1 ? [204, 44, 40] : [36, 94, 176], F.SHINY);
-      S.box(-.15, .15, .26, .3, -.15, .15, 'fblrtu');
-      if (!lod)
-        for (const [q, w] of [[-.12, -.12], [.12, -.12], [.12, .12], [-.12, .12]])
-          S.box(q - .025, q + .025, 0, .26, w - .025, w + .025, 'fblr');
+      const a = i * 1.5708 + .3;
+      stool(m, Math.cos(a) * .66, Math.sin(a) * .66, i & 1 ? [196, 46, 40] : [36, 88, 164], lod);
     }
   },
   [M.PLANTER](m, R, lod) {
@@ -1103,6 +1118,45 @@ export const PROPS = {
     }
   }
 };
+function tableTop(m, H) {
+  m.g = G.SOLID;
+  m.mat(L.ALU, [206, 210, 214]);
+  H.box(-.38, .38, .5, .535, -.38, .38, 'fblrtu', 1);
+  m.mat(L.METAL, [150, 154, 158]);
+  for (const s of [1, -1]) {
+    m.tube([[-.33, 0, .3 * s], [.30, .5, .3 * s]], .012, 5);
+    m.tube([[.33, 0, .3 * s], [-.30, .5, .3 * s]], .012, 5);
+  }
+  m.tube([[-.33, .015, -.3], [-.33, .015, .3]], .012, 5);
+  m.tube([[.33, .015, -.3], [.33, .015, .3]], .012, 5);
+}
+// the low plastic stool of every pavement: splayed legs, a skirt, a hole to carry it by
+function stool(m, x, z, col, lod, fl = 0) {
+  const S = new Frame(m, x, z, 0, 1), a = .125, b = .16, h = .3;
+  m.g = G.SOLID;
+  m.mat(L.WHITE, col, fl);
+  S.top(-a, a, h, -a, a);
+  if (lod) {
+    S.box(-.13, .13, .02, h, -.13, .13, 'fblr', .5, 150, 255);
+    return;
+  }
+  m.mat(L.WHITE, col.map(v => v * .35), fl);
+  S.top(-.035, .035, h + .001, -.013, .013);
+  m.mat(L.WHITE, col, fl);
+  const at = (u, y, v) => [u * (a + (b - a) * (1 - y / h)), y, v * (a + (b - a) * (1 - y / h))];
+  for (const [c, s] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+    const P = (u, y, k = 1) => {
+      const [p, q, r] = at(u, y, k);
+      return [p * c + r * s, q, -p * s + r * c];
+    };
+    S.q(P(-1, .2), P(1, .2), P(1, h), P(-1, h), 0, 0, 1, 1, 210, 255);
+    S.q(P(1, .2, .9), P(-1, .2, .9), P(-1, h, .9), P(1, h, .9), 0, 0, 1, 1, 120, 120);
+    for (const [u0, u1] of [[-1, -.62], [.62, 1]]) {
+      S.q(P(u0, 0), P(u1, 0), P(u1, .2), P(u0, .2), 0, 0, 1, 1, 150, 210);
+      S.q(P(u1, 0, .88), P(u0, 0, .88), P(u0, .2, .9), P(u1, .2, .9), 0, 0, 1, 1, 110, 120);
+    }
+  }
+}
 function parasol(m, R, x, z, y, r, col, lod, fl = 0) {
   m.g = G.SOLID;
   m.mat(L.WHITE, [220, 220, 220]);
@@ -1228,31 +1282,43 @@ PROPS[M.BOARD2] = (m, R, lod) => aboard(m, 3, lod);
 PROPS[M.SIGNP] = (m, R, lod) => signpost(m, 0, 2.35, lod);
 PROPS[M.SIGNS] = (m, R, lod) => signpost(m, 1, 2.35, lod);
 PROPS[M.SIGNW] = (m, R, lod) => signpost(m, 2, 2.35, lod);
-const heap = (m, R, x, y, z, r, col, lod) => {
-  m.mat(L.WHITE, [150, 112, 70]);
-  m.cyl(x, y, z, r * .78, y + .13, r, lod ? 6 : 10, true);
-  m.mat(L.WHITE, col, F.SHINY);
+const heap = (m, R, x, y, z, r, col, lod, fl = 0) => {
+  m.mat(L.WOOD, [186, 142, 92]);
+  m.cyl(x, y, z, r * .74, y + .13, r, lod ? 6 : 12, true, 3, .4);
+  if (!lod) {
+    const P = [];
+    for (let k = 0; k <= 12; k++) P.push([x + Math.cos(k * .5236) * r, y + .13, z + Math.sin(k * .5236) * r]);
+    m.tube(P, .011, 4);
+  }
+  m.mat(L.WHITE, col, fl);
   if (lod) {
-    m.cyl(x, y + .13, z, r * .85, y + .24, r * .3, 6, true);
+    m.cyl(x, y + .11, z, r * .9, y + .25, r * .25, 7, true);
     return;
   }
-  for (let k = 0; k < 8; k++) {
-    const a = k * .8976, q = k < 7 ? r * .58 : 0;
-    m.ball(x + Math.cos(a) * q, y + (k < 7 ? .16 : .24), z + Math.sin(a) * q, r * .33, 6, 4);
-  }
+  const c0 = [...col];
+  for (const [n, q, h] of [[9, .74, .135], [7, .5, .185], [4, .24, .235], [1, 0, .265]])
+    for (let k = 0; k < n; k++) {
+      const a = k / n * 6.2832 + q * 5, t = .86 + .26 * R.n();
+      m.mat(L.WHITE, c0.map(v => Math.min(255, v * t)), fl);
+      m.ball(x + Math.cos(a) * q * r, y + h + R.n() * .012, z + Math.sin(a) * q * r, r * .215, 6, 4);
+    }
 };
-PROPS[M.FRUITS] = (m, R, lod) => {
+function stand(m) {
   const H = new Frame(m, 0, 0, 0, 1);
   m.g = G.SOLID;
-  m.mat(L.WOOD, [196, 156, 110]);
-  H.box(-1.05, 1.05, .34, .4, -.45, .45, 'fblrtu');
-  for (const x of [-.95, .95])
-    for (const z of [-.38, .38]) H.box(x - .03, x + .03, 0, .34, z - .03, z + .03, 'fblr');
+  m.mat(L.WOOD, [176, 138, 98]);
+  for (let i = 0; i < 5; i++) H.box(-1.05, 1.05, .355, .4, -.45 + i * .182, -.45 + i * .182 + .172, 'fblrt', .6);
+  H.box(-1.0, 1.0, .29, .355, -.42, -.38, 'fbu', .6);
+  H.box(-1.0, 1.0, .29, .355, .38, .42, 'fbu', .6);
+  for (const x of [-.95, .95]) for (const z of [-.38, .38]) H.box(x - .035, x + .035, 0, .355, z - .035, z + .035, 'fblr', .6);
+}
+PROPS[M.FRUITS] = (m, R, lod) => {
+  stand(m);
   for (let i = 0; i < 8; i++)
     heap(m, R, -.78 + (i % 4) * .52, .4, i < 4 ? -.2 : .22, .22, FRUIT[(i * 5 + 1) % 6], lod);
   heap(m, R, -.5, 0, .72, .25, FRUIT[3], lod);
   heap(m, R, .15, 0, .74, .25, FRUIT[0], lod);
-  parasol(m, R, 0, -.2, 2.3, 1.5, [40, 130, 90], lod);
+  parasol(m, R, 0, -.2, 2.3, 1.5, W, lod, F.ATLAS);
   m.mat(L.WHITE, [255, 240, 200], F.SIGN, 255);
   m.cyl(0, 1.9, -.1, .05, 2.04, .08, 6, true);
 };
@@ -1299,13 +1365,255 @@ PROPS[M.BONSAI] = (m, R, lod) => {
     s: .34
   }, lod);
 };
+// bottle crate: ribs, two hand holes, bottle necks inside
+const crate = (m, x, y, c, lod, fl = 0) => {
+  const H = new Frame(m, x, 0, 0, 1), d = c.map(v => v * .55);
+  m.g = G.SOLID;
+  m.mat(L.WHITE, lod ? c : c.map(v => v * .84), fl);
+  H.box(-.24, .24, y, y + .28, -.17, .17, 'fblr', .5, 180, 255);
+  if (lod) {
+    m.mat(L.WHITE, d, fl);
+    H.top(-.24, .24, y + .27, -.17, .17);
+    return;
+  }
+  m.mat(L.WHITE, c, fl);
+  for (const [a, b] of [[0, .035], [.12, .15], [.245, .28]]) H.box(-.25, .25, y + a, y + b, -.18, .18, 'fblrtu');
+  for (const u of [-.25, -.085, .065, .23]) H.box(u, u + .02, y, y + .28, -.18, .18, 'fblr');
+  m.mat(L.WHITE, d, fl);
+  H.top(-.23, .23, y + .2805, -.16, .16);
+  H.box(-.055, .055, y + .175, y + .225, -.181, .181, 'fb');
+  m.mat(L.WHITE, [70, 44, 24], F.SHINY);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) m.cyl(x - .17 + i * .113, y + .24, -.1 + j * .1, .03, y + .30, .014, 6, true);
+};
 PROPS[M.CRATES] = (m, R, lod) => {
   const H = new Frame(m, 0, 0, 0, 1);
   m.g = G.SOLID;
-  [[-.32, 0, [30, 96, 170]], [-.32, .3, [200, 44, 36]], [.24, 0, [226, 170, 40]], [-.3, .6, [30, 96, 170]]].forEach(([x, y, c]) => {
-    m.mat(L.WHITE, c, F.SHINY);
-    H.box(x - .25, x + .25, y, y + .28, -.18, .18, 'fblrt');
-  });
+  [[-.32, 0, [30, 90, 158]], [-.32, .3, [186, 46, 38]], [.24, 0, [208, 156, 44]], [-.3, .6, [30, 90, 158]]].forEach(([x, y, c]) => crate(m, x, y, c, lod));
+};
+const FL = F.ATLAS;
+PROPS[M.STOOL] = (m, R, lod) => stool(m, 0, 0, W, lod, FL);
+PROPS[M.CHAIR] = (m, R, lod) => {
+  const H = new Frame(m, 0, 0, 0, 1);
+  m.g = G.SOLID;
+  m.mat(L.WHITE, W, FL);
+  H.box(-.2, .2, .40, .43, -.2, .2, 'fblrtu');
+  for (const [x, z] of [[-.18, -.2], [.18, -.2], [.18, .18], [-.18, .18]]) m.tube([[x * 1.12, 0, z * 1.12], [x, .4, z]], .022, lod ? 4 : 6);
+  for (const x of [-.17, .17]) m.tube([[x, .42, -.19], [x, .8, -.25]], .018, lod ? 4 : 6);
+  for (const y of [.52, .62, .72]) H.q([-.17, y, -.19 - (y - .42) * .16], [.17, y, -.19 - (y - .42) * .16], [.17, y + .065, -.2 - (y - .42) * .16], [-.17, y + .065, -.2 - (y - .42) * .16], 0, 0, 1, 1);
+  for (const y of [.52, .62, .72]) H.q([.17, y, -.2 - (y - .42) * .16], [-.17, y, -.2 - (y - .42) * .16], [-.17, y + .065, -.21 - (y - .42) * .16], [.17, y + .065, -.21 - (y - .42) * .16], 0, 0, 1, 1);
+};
+PROPS[M.TBL] = m => tableTop(m, new Frame(m, 0, 0, 0, 1));
+PROPS[M.CRATE] = (m, R, lod) => crate(m, 0, 0, W, lod, FL);
+PROPS[M.TRAI] = (m, R, lod) => {
+  m.g = G.SOLID;
+  m.mat(L.WHITE, W, FL);
+  m.ball(0, .055, 0, .055, lod ? 6 : 10, lod ? 4 : 7);
+};
+PROPS[M.BASKET] = (m, R, lod) => {
+  m.g = G.SOLID;
+  heap(m, R, 0, 0, 0, .23, [255, 255, 255], lod, FL);
+};
+PROPS[M.CONEP] = (m, R, lod) => {
+  const H = new Frame(m, 0, 0, 0, 1), n = lod ? 7 : 14;
+  m.g = G.SOLID;
+  m.mat(L.WHITE, [44, 44, 46]);
+  H.box(-.19, .19, 0, .035, -.19, .19, 'fblrt');
+  const r = y => .135 - .105 * (y - .035) / .665;
+  for (const [a, b, c] of [[.035, .27, [226, 84, 26]], [.27, .40, [236, 236, 230]], [.40, .52, [226, 84, 26]], [.52, .60, [236, 236, 230]], [.60, .70, [226, 84, 26]]]) {
+    m.mat(L.WHITE, c);
+    m.cyl(0, a, 0, r(a), b, r(b), n, b > .69);
+  }
+};
+PROPS[M.BALLP] = (m, R, lod) => {
+  m.g = G.SOLID;
+  m.mat(L.WHITE, [238, 238, 232]);
+  m.ball(0, .11, 0, .11, lod ? 7 : 14, lod ? 5 : 9);
+  if (lod) return;
+  m.mat(L.WHITE, [200, 40, 36]);
+  for (const [a, b] of [[0, 0], [1.257, .46], [2.513, -.46], [3.77, .46], [5.027, -.46], [0, 1.57], [0, -1.57]]) {
+    const c = Math.cos(b), n = [Math.cos(a) * c, Math.sin(b), Math.sin(a) * c];
+    m.ball(n[0] * .078, .11 + n[1] * .078, n[2] * .078, .036, 7, 4);
+  }
+};
+PROPS[M.JUG] = (m, R, lod) => {
+  m.g = G.SOLID;
+  m.mat(L.WHITE, [70, 132, 190], F.SHINY);
+  const n = lod ? 7 : 14;
+  m.tube([[0, .005, 0], [0, .02, 0], [0, .11, 0], [0, .12, 0], [0, .135, 0], [0, .23, 0], [0, .245, 0], [0, .33, 0], [0, .39, 0], [0, .42, 0]], t => [.12, .135, .135, .128, .135, .135, .128, .135, .07, .032][Math.round(t * 9)], n);
+  m.mat(L.WHITE, [226, 232, 236]);
+  m.cyl(0, .41, 0, .036, .46, .034, n, true);
+};
+PROPS[M.CARTON] = (m, R, lod) => {
+  const H = new Frame(m, 0, 0, 0, 1);
+  m.g = G.SOLID;
+  m.mat(L.PLASTER, [178, 136, 88]);
+  H.box(-.24, .24, 0, .34, -.18, .18, 'fblrt', .5, 190, 255);
+  if (lod) return;
+  m.mat(L.WHITE, [206, 176, 122], F.SHINY);
+  H.top(-.24, .24, .342, -.022, .022);
+  H.right(.2415, .24, .342, -.022, .022);
+  H.left(-.2415, .24, .342, -.022, .022);
+  m.mat(L.WHITE, [116, 74, 40]);
+  H.front(-.17, -.03, .07, .10, .1815);
+  H.front(-.17, .06, .12, .135, .1815);
+  H.front(-.17, .02, .15, .165, .1815);
+};
+PROPS[M.BAG] = (m, R, lod) => {
+  m.g = G.SOLID;
+  m.mat(L.WHITE, [34, 36, 40], F.SHINY);
+  const n = lod ? 7 : 11, P = [[0, 0, 0], [0, .04, 0], [.01, .13, 0], [.0, .22, .01], [-.01, .3, 0], [0, .345, 0], [.01, .38, 0]];
+  m.tube(P, t => [.17, .23, .25, .21, .11, .028, .055][Math.round(t * 6)], n);
+};
+PROPS[M.CAN] = (m, R, lod) => {
+  const n = lod ? 6 : 12;
+  m.g = G.SOLID;
+  m.mat(L.WHITE, W, FL | F.SHINY);
+  m.cyl(0, .008, 0, .033, .108, .033, n, false);
+  m.mat(L.WHITE, [196, 200, 204], F.SHINY);
+  m.cyl(0, 0, 0, .026, .008, .033, n, false);
+  m.cyl(0, .108, 0, .033, .12, .026, n, true);
+};
+PROPS[M.ICEBOX] = (m, R, lod) => {
+  const H = new Frame(m, 0, 0, 0, 1);
+  m.g = G.SOLID;
+  m.mat(L.PLASTER, [232, 234, 232]);
+  H.box(-.28, .28, 0, .33, -.18, .18, 'fblr', .5, 190, 255);
+  H.box(-.30, .30, .33, .40, -.2, .2, 'fblrtu', .5);
+  m.mat(L.WHITE, [40, 110, 176]);
+  if (!lod) H.box(-.285, .285, .15, .18, -.185, .185, 'fblr');
+};
+PROPS[M.GAS] = (m, R, lod) => {
+  const n = lod ? 7 : 14;
+  m.g = G.SOLID;
+  m.mat(L.METAL, [120, 134, 150]);
+  m.cyl(0, 0, 0, .12, .04, .12, n, false);
+  m.tube([[0, .03, 0], [0, .06, 0], [0, .12, 0], [0, .38, 0], [0, .45, 0], [0, .48, 0]], t => [.08, .135, .16, .16, .12, .04][Math.round(t * 5)], n);
+  m.cyl(0, .45, 0, .09, .57, .09, n, false);
+  m.mat(L.METAL, [196, 160, 70]);
+  m.cyl(0, .47, 0, .025, .55, .02, 6, true);
+};
+PROPS[M.UMBR] = (m, R, lod) => parasol(m, R, 0, 0, 2.35, 1.45, W, lod, FL);
+PROPS[M.STAND] = (m, R, lod) => stand(m);
+PROPS[M.HYDRANT] = (m, R, lod) => {
+  const n = lod ? 7 : 12;
+  m.g = G.SOLID;
+  m.mat(L.METAL, [186, 34, 28]);
+  m.cyl(0, 0, 0, .14, .05, .14, n, true);
+  m.cyl(0, .05, 0, .085, .56, .085, n, false);
+  m.cyl(0, .56, 0, .11, .60, .11, n, true);
+  m.ball(0, .60, 0, .098, n, 6);
+  m.cyl(0, .68, 0, .025, .73, .025, 5, true);
+  for (const s of [1, -1]) {
+    m.tube([[.06 * s, .44, 0], [.16 * s, .44, 0]], .05, n);
+    m.mat(L.METAL, [206, 196, 180]);
+    m.tube([[.155 * s, .44, 0], [.158 * s, .44, 0], [.19 * s, .44, 0], [.192 * s, .44, 0]], t => t < .1 || t > .9 ? .002 : .056, n);
+    m.mat(L.METAL, [186, 34, 28]);
+  }
+};
+PROPS[M.TROUGH] = (m, R, lod) => {
+  const H = new Frame(m, 0, 0, 0, 1);
+  m.g = G.SOLID;
+  m.mat(L.STONE, [206, 200, 190]);
+  H.box(-.55, .55, 0, .34, -.2, .2, 'fblr', .8, 170, 255);
+  H.box(-.58, .58, .34, .40, -.23, .23, 'fblr', .8);
+  H.top(-.58, .58, .40, .17, .23);
+  H.top(-.58, .58, .40, -.23, -.17);
+  m.mat(L.DIRT, [120, 96, 74]);
+  H.top(-.56, .56, .37, -.18, .18);
+  m.g = G.CUT;
+  m.mat(L.FLOWER, W, F.LEAF | F.SWAY);
+  for (const [z, a] of [[-.08, .16], [.09, -.14]]) m.quad(-.6, .34, z - a, .6, .34, z + a, .6, .86, z + a * 1.4, -.6, .86, z - a * 1.4, 0, 0, 1, 1, 150, 255);
+  for (const x of [-.35, .05, .4]) m.quad(x - .1, .34, -.24, x + .1, .34, .24, x + .12, .8, .28, x - .12, .8, -.28, .2, 0, .7, 1, 150, 255);
+};
+PROPS[M.CABINET] = (m, R, lod) => {
+  const H = new Frame(m, 0, 0, 0, 1);
+  m.g = G.SOLID;
+  m.mat(L.CEMENT, [196, 192, 184]);
+  H.box(-.46, .46, 0, .18, -.26, .26, 'fblrt', .8, 170, 255);
+  m.mat(L.METAL, [146, 154, 150]);
+  H.box(-.42, .42, .18, 1.36, -.22, .22, 'fblr', .8, 200, 255);
+  H.box(-.46, .46, 1.36, 1.42, -.26, .26, 'fblrtu', .8);
+  if (lod) return;
+  m.g = G.DETAIL;
+  m.mat(L.METAL, [92, 98, 96]);
+  H.box(-.004, .004, .22, 1.33, .22, .223, 'f');
+  for (const x of [-.4, .39]) H.box(x, x + .008, .22, 1.33, .22, .223, 'f');
+  for (const x of [-.21, .21]) for (let k = 0; k < 6; k++) H.box(x - .12, x + .12, 1.08 + k * .035, 1.094 + k * .035, .22, .226, 'fut');
+  m.mat(L.METAL, [40, 42, 44]);
+  H.box(.03, .05, .72, .84, .22, .245, 'flrtu');
+  m.mat(L.WHITE, [236, 186, 30]);
+  H.q([-.30, .62, .224], [-.12, .62, .224], [-.205, .78, .224], [-.215, .78, .224], 0, 0, 1, 1);
+  m.mat(L.WHITE, [26, 26, 28]);
+  H.q([-.212, .64, .226], [-.2, .64, .226], [-.196, .70, .226], [-.222, .69, .226], 0, 0, 1, 1);
+  H.q([-.222, .69, .226], [-.2, .685, .226], [-.2, .75, .226], [-.214, .75, .226], 0, 0, 1, 1);
+};
+PROPS[M.BUSSTOP] = (m, R, lod) => {
+  const H = new Frame(m, 0, 0, 0, 1);
+  m.g = G.SOLID;
+  m.mat(L.METAL, [92, 100, 106]);
+  for (const x of [-1.7, -.55, .55, 1.7]) m.tube([[x, 0, -.5], [x, 2.3, -.5], [x, 2.42, -.3], [x, 2.5, .8]], .035, lod ? 4 : 7);
+  m.mat(L.TIN, [70, 116, 160]);
+  H.q([-1.9, 2.5, .95], [1.9, 2.5, .95], [1.9, 2.42, -.7], [-1.9, 2.42, -.7], 0, 0, 2, 1);
+  H.q([1.9, 2.47, .95], [-1.9, 2.47, .95], [-1.9, 2.39, -.7], [1.9, 2.39, -.7], 0, 0, 2, 1, 140, 140);
+  H.box(-1.9, 1.9, 2.40, 2.56, .95, .98, 'fblrtu', .5);
+  m.mat(L.GLASS3, [190, 206, 206]);
+  for (const x of [-1.66, .59]) {
+    H.front(x, x + 1.07, .45, 2.05, -.5);
+    H.back(x, x + 1.07, .45, 2.05, -.51);
+  }
+  m.mat(L.STREET, W, F.SIGN, 90);
+  H.front(-.5, .5, .55, 2.0, -.47, .016, .504, .234, .746);
+  m.mat(L.METAL, [170, 176, 180]);
+  H.box(-1.5, 1.5, .44, .48, -.3, .08, 'fblrtu', .5);
+  for (const x of [-1.3, 0, 1.3]) H.box(x - .03, x + .03, 0, .44, -.16, -.08, 'fblr');
+  // round blue plate with a bus on it
+  m.mat(L.METAL, [196, 200, 202]);
+  m.tube([[2.25, 0, .6], [2.25, 2.7, .6]], .03, 6);
+  m.mat(L.WHITE, [28, 84, 170]);
+  H.box(1.97, 2.53, 2.1, 2.72, .62, .65, 'fblrtu');
+  m.mat(L.WHITE, [240, 242, 240]);
+  H.box(2.07, 2.43, 2.28, 2.58, .65, .655, 'f');
+  m.mat(L.WHITE, [28, 84, 170]);
+  H.box(2.10, 2.40, 2.42, 2.54, .655, .658, 'f');
+  m.mat(L.WHITE, [240, 242, 240]);
+  for (const x of [2.13, 2.33]) H.box(x, x + .05, 2.22, 2.28, .65, .655, 'f');
+};
+PROPS[M.LEAVES] = (m, R, lod) => {
+  m.g = G.SOLID;
+  const C = [[150, 104, 48], [176, 138, 56], [122, 82, 44], [136, 128, 58], [188, 150, 70]];
+  for (let i = 0; i < (lod ? 12 : 34); i++) {
+    const a = R.n() * 6.283, d = Math.sqrt(R.n()) * 1.5, x = Math.cos(a) * d, z = Math.sin(a) * d, b = R.n() * 6.283, l = R.r(.045, .085), w = l * R.r(.34, .5), c = Math.cos(b), s = Math.sin(b), y = R.r(.006, .03);
+    m.mat(L.WHITE, C[i % 5]);
+    m.quad(x - c * l, y, z - s * l, x + s * w, .006 + y * .6, z - c * w, x + c * l, y * 1.4, z + s * l, x - s * w, .006, z + c * w);
+    m.quad(x - c * l, y, z - s * l, x - s * w, .006, z + c * w, x + c * l, y * 1.4, z + s * l, x + s * w, .006 + y * .6, z - c * w);
+  }
+};
+// the red flag with a gold star, on a slanted pole by the door
+PROPS[M.FLAGV] = (m, R, lod) => {
+  const y0 = 0, P = t => [0, y0 + t * 1.5, t * 1.05];
+  m.g = G.SOLID;
+  m.mat(L.WHITE, [206, 206, 200]);
+  m.tube([P(0), P(1)], .014, 5);
+  m.g = G.DETAIL;
+  const a = P(.98), d = [0, -.82, -.574].map(v => v * .72), n = 6, at = (u, v) => [Math.sin(u * 4 + v) * .06 * u - .0, a[1] + d[1] * v - u * .16 - u * u * .1, a[2] + d[2] * v + u * .84];
+  for (let i = 0; i < n; i++) {
+    const u0 = i / n, u1 = (i + 1) / n, A = at(u0, 1), B = at(u1, 1), C = at(u1, 0), D = at(u0, 0);
+    for (const f of [0, 1]) {
+      m.mat(L.AWNING, [206, 28, 24]);
+      f ? m.quad(...B, ...A, ...D, ...C, 0, 0, .1, 1) : m.quad(...A, ...B, ...C, ...D, 0, 0, .1, 1);
+    }
+  }
+  if (lod) return;
+  m.mat(L.WHITE, [250, 206, 40]);
+  const S = (k, r) => {
+    const t = k * .6283 + 1.5708, u = .5 + Math.cos(t) * r, v = .5 - Math.sin(t) * r * 1.35;
+    return at(u, v);
+  }, c = at(.5, .5);
+  for (const e of [.012, -.012])
+    for (let k = 0; k < 10; k += 2) {
+      const p = S(k, .2), q = S(k + 1, .078), o = S(k + 9, .078), z = v => [v[0] + e, v[1], v[2]];
+      e < 0 ? m.quad(...z(c), ...z(o), ...z(p), ...z(q)) : m.quad(...z(c), ...z(q), ...z(p), ...z(o));
+    }
 };
 export function buildModels() {
   const out = [];
