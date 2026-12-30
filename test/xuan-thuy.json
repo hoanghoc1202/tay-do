@@ -1,0 +1,31 @@
+[
+  {
+    "js": "GAME.start(true);GAME.free=true;GAME.flow=0;GAME.ui.toast=()=>{};document.body.classList.add('bare');Object.assign(GAME.V,{hour:10,pos:[-4440.664524485022,2.4,999.9001414957013],yaw:-1.3750063497748244,pitch:.16,fov:1.2});0",
+    "wait": 1800,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "(()=>{const C={\"x\":-4449.018173456214,\"z\":994.0506501617374,\"fx\":0.6907452600382942,\"fz\":0.7230981854040496},p=(u,v)=>[C.x+C.fz*u+C.fx*v,C.z-C.fx*u+C.fz*v];for(let u=-38;u<-5;u+=.2){const q=p(u,3.3);if(GAME.W.hit(...q,.27,0))throw Error('Corner buildings block Xuan Thuy carriageway '+u);}for(let v=-17;v<2;v+=.2){const q=p(-2.3,v);if(GAME.W.hit(...q,.27,0))throw Error('Corner buildings block Duong So 3 '+v);}if(!GAME.W.solid(...p(-10,0),.25,0)||!GAME.W.solid(...p(-10,-8),.25,0))throw Error('Missing fence or house collision');return {junction:'Xuan Thuy / Duong So 3',roads:'clear',gatesAndHouse:'solid'};})()"
+  },
+  {
+    "js": "GAME.V.hour=11;Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0},{\"cl\":0.95,\"gray\":0.36});0",
+    "wait": 1300,
+    "shot": true
+  },
+  {
+    "js": "GAME.V.hour=15;Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0},{\"rain\":1,\"wet\":1,\"gray\":1});0",
+    "wait": 1300,
+    "shot": true
+  },
+  {
+    "js": "GAME.V.hour=17.4;Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0},{\"cl\":0.3});0",
+    "wait": 1300,
+    "shot": true
+  },
+  {
+    "js": "GAME.V.hour=20;Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0},{\"cl\":0.3});0",
+    "wait": 1300,
+    "shot": true
+  }
+]

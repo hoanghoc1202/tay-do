@@ -20,6 +20,7 @@ Mọi tệp nằm trong `src`.
 | Tiệm, nhà, đồ mua được | `rooms.js`, `shops.js` |
 | Bên trong Vincom Xuân Khánh: dựng tầng, tiệm, đi lại | `mall.js` |
 | Bên trong GO! và tòa Nam Á Bank: vào/ra, thang máy, tầng, quầy kệ và tương tác | `visits.js`, `visitbuild.js`, `visitdata.js`; nguồn: `../docs/NOI-THAT.md` |
+| Góc Xuân Thủy – Đường số 3: dãy nhà theo ảnh, ban công cong, cổng và sân cây | `xuanthuy.js`; đặt nền/cây trong `sites.js`, mô hình trong `landmarks.js` |
 | Tên tiệm từng tầng Vincom | `malldata.js` |
 | Đồ đạc trong Vincom | `mallkit.js` |
 | Thang máy Vincom | `lift.js` |
@@ -28,7 +29,7 @@ Mọi tệp nằm trong `src`.
 | Từng con đường nhìn ra sao | `streets.js`, `kerbside.js`, `ground.js` |
 | Nhà phố, tòa nhà lớn (hàm `dress`, `rooftop`), bảng hiệu | `house.js`, `textures.js` |
 | Lồng đèn | `lantern.js` |
-| Chung cư trệt + một tầng, dãy tiệm và cầu thang chung Phan Đình Phùng giữa Hải Thượng Lãn Ông và Ngô Đức Kế | `phandinhphung.js`; mặt sàn/va chạm lối đi ở `world.js` |
+| Dãy tiệm trệt + hai tầng căn hộ vào được, cầu thang chữ U Phan Đình Phùng giữa Hải Thượng Lãn Ông và Ngô Đức Kế | `phandinhphung.js`; mặt sàn/va chạm lối đi ở `world.js`; mô tả: `../docs/NHA-PHO.md` |
 | Đồ đạc bên trong tiệm (kệ, tủ mát, sào áo, quầy, bàn ghế) | `shopkit.js` |
 | Chùa Ông, chợ cổ, nhà thờ Chánh tòa, chùa Munir Ansay, chùa Phật Học, nhà cổ Bình Thủy (dựng theo hình thật; `PLOTS` là khoảnh đất không mọc cây, `floor()` là nền bước lên được) | `famous.js` |
 | Địa điểm lớn: bến, chợ, cầu, Vincom, trường, công viên | `places.js`, `landmarks.js`, `big.js`, `sites.js`, `compounds.js` |

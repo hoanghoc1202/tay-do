@@ -2,6 +2,7 @@
 import { parkCar, parkBike } from './fleet.js';
 import { segDist, hash } from './util.js';
 import { M } from './models.js';
+import { XUAN_THUY_FOOTPRINT, XUAN_THUY_PAVING, xuanThuyPoint } from './xuanthuy.js';
 const pip = (x, z, p) => {
   let c = false;
   for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2)
@@ -54,6 +55,7 @@ const parkP = [-674, 214.9, -630, 174.8, -712.6, 83.3, -730, 64, -775, 104, -757
 const stad = oval(ST.x, ST.z, ST.ux, ST.uz, 42, 60);
 // p polygon, g grow: clear = houses go away, pave = tiled forecourt, bare = no wild trees, block = you cannot walk through
 const SITE = [
+  { clear: [XUAN_THUY_FOOTPRINT, .2], pave: [XUAN_THUY_PAVING, 0], bare: [XUAN_THUY_PAVING, .2], replaceShapes: true },
   {
     G: XK,
     clear: [[-1445, 922, -1543, 1009, -1473, 1078, -1475.6, 1056.1, -1513.3, 1013.8, -1431.3, 937.8, -1426, 938], 1],
@@ -121,6 +123,7 @@ export function sites(city) {
   city.special ||= [];
   for (const s of SITE) {
     if (s.G) sg.add(near(city, s.G));
+    if (s.replaceShapes) for (const g of city.G) if (sd(g.x, g.z, s.clear[0]) < 0) sg.add(g.i);
     if (s.ST)
       for (const g of city.G) {
         const d = Math.hypot(g.x - ST.x, g.z - ST.z);
@@ -197,6 +200,11 @@ function plant(city) {
     const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / st));
     for (let i = 0; i <= n; i++) f(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, i);
   };
+  for (const [u, v, sc, id] of [[-34, 1.15, .67, M.SAO], [-23, 1.2, .67, M.SAO], [-8.4, -2.2, .46, M.BANG], [-4.5, -1.8, .6, M.SAO]]) {
+    put(id, ...xuanThuyPoint(u, v), .4, sc);
+  }
+  for (const u of [-37, -30, -26.5, -19]) put(M.POT, ...xuanThuyPoint(u, .5), 0, .8);
+  for (const y of [3.63, 7.08, 10.53]) for (const u of [-10.6, -8.6, -7]) put(M.POT, ...xuanThuyPoint(u, -3.9), 0, .55, 0xffffff, y);
   // Lưu Hữu Phước park: two double rows of trees along both streets, benches, lamps, round planters
   {
     const fx = PARK.fx, fz = PARK.fz;

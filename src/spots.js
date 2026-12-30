@@ -1,6 +1,7 @@
 // Places you can jump to. at = [x, z, look-at x, look-at z, pitch°] on foot, or fly = [x, y, z, yaw°, pitch°].
 import { ROOMS } from './rooms.js';
 import { MEMORIAL } from './ninhkieu.js';
+import { xuanThuyPoint } from './xuanthuy.js';
 import CAI_RANG_SPOTS from '../data/cai-rang-places.json' with { type: 'json' };
 export const SPOTS = [
   ...[3, 0, 1, 2].map(i => ROOMS[i]).map(r => ({ id: r.id, name: r.name, sub: r.sub, at: [...r.P(0, 2.4), ...r.P(0, -4), 1], m: r.P(0, -1), room: 1 })),
@@ -44,6 +45,7 @@ export const SPOTS = [
     m: [-450, -22]
   },
   { id: 'nhaco', name: 'Nhà cổ Bình Thủy', sub: 'Vườn lan, cầu thang cong, đường Bùi Hữu Nghĩa', at: [-4196.6, -3697.6, -4213, -3715, 4], m: [-4213, -3715] },
+  { id: 'xuan-thuy-3', name: 'Góc Xuân Thủy – Đường số 3', sub: 'Dãy nhà trắng, ban công cong và sân cây', at: [...xuanThuyPoint(2, 10), ...xuanThuyPoint(-20, -4), 8], m: xuanThuyPoint(-9, -4) },
   { id: 'phat', name: 'Chùa Phật Học', sub: 'Đại lộ Hòa Bình', at: [-429, 14, -416.5, 28.4, 13], m: [-416, 30] },
   {
     id: 'nhatho',
