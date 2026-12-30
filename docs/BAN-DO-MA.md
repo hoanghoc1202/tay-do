@@ -22,7 +22,8 @@ Mọi tệp nằm trong `src`.
 | Rạp phim tầng 5, vé, màn hình | `cinema.js`, phim ở `data/phim.mp4` |
 | Điện thoại, trộm xe, công an | `phone.js`, `heist.js`, `cops.js` |
 | Từng con đường nhìn ra sao | `streets.js`, `kerbside.js`, `ground.js` |
-| Nhà phố, bảng hiệu | `house.js`, `textures.js` |
+| Nhà phố, tòa nhà lớn (hàm `dress`, `rooftop`), bảng hiệu | `house.js`, `textures.js` |
+| Lồng đèn | `lantern.js` |
 | Đồ đạc bên trong tiệm (kệ, tủ mát, sào áo, quầy, bàn ghế) | `shopkit.js` |
 | Địa điểm lớn: bến, chợ, cầu, Vincom, trường, công viên | `places.js`, `landmarks.js`, `big.js`, `sites.js`, `compounds.js` |
 | Điểm nhảy nhanh trên bản đồ | `spots.js` |

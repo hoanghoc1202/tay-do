@@ -1130,6 +1130,91 @@ function villa(H, w, d, fl, R, lod) {
   return top + 2;
 }
 // Anything with a free footprint: walls follow the outline. P is [x,z,...] counter-clockwise in x/z
+// what makes a big building more than a box: frames, sunshades, stair cores, balconies in groups, cornices
+const ACC = [[188, 122, 98], [104, 142, 150], [104, 110, 116], [216, 176, 112], [156, 166, 138], [170, 104, 92], [134, 156, 178], [218, 210, 196], [146, 122, 104], [200, 196, 190]];
+function dress(H, h, l, k, y0, top, fl, par, trim, S, lod) {
+  const m = H.m, R = new Rng(S.seed + Math.round(l * 7)), bay = l / k, fh = (top - y0) / fl, st = S.st, tp = top + par;
+  m.g = G.SOLID;
+  // stair core: a solid strip in the accent colour with slots of glass, a little higher than the roof
+  const cs = S.side, core = l > 9 ? (cs > 0 ? h - bay * S.cw : -h) : null, cw = bay * S.cw;
+  if (core !== null) {
+    m.mat(S.skin, S.acc);
+    H.box(core, core + cw, y0, tp + 1.6, -.3, .42, 'flrt', .33);
+    m.mat(L.GLASS2, [255, 255, 255], F.LIT | F.SHINY);
+    const c = core + cw / 2;
+    H.front(c - .5, c + .5, y0 + .5, top - .3, .43, 0, 0, 1, fl);
+  }
+  if (st === 0) { // white frame round the whole front
+    m.mat(L.PLASTER, trim);
+    H.box(-h, -h + .55, y0, tp + .5, 0, .7, 'flr', .33);
+    H.box(h - .55, h, y0, tp + .5, 0, .7, 'flr', .33);
+    H.box(-h, h, tp - .25, tp + .5, -.2, .7, 'fbtu', .33);
+  } else { // cornice in two steps
+    m.mat(L.PLASTER, trim);
+    H.box(-h - .12, h + .12, top - .12, top + .16, 0, .34, 'fltru', .33);
+    H.box(-h - .22, h + .22, tp - .02, tp + .14, -.26, .42, 'fbltru', .33);
+  }
+  if (lod) return;
+  const free = u => core === null || u < core - .3 || u > core + cw + .3;
+  m.g = G.DETAIL;
+  for (let f = 0; f < fl; f++) {
+    const y = y0 + f * fh;
+    if (st === 1) { // deep ledges over every row of windows, with a drip edge
+      m.mat(L.PLASTER, trim);
+      H.box(-h, h, y + fh * .80, y + fh * .84, 0, .62, 'fltru', .33);
+      m.mat(L.PLASTER, S.acc);
+      H.box(-h, h, y + fh * .10, y + fh * .16, 0, .16, 'ftu', .33);
+    } else if (st === 0 || st === 3) {
+      m.mat(L.PLASTER, trim);
+      H.box(-h, h, y - .08, y + .07, 0, st ? .22 : .14, 'ftu', .33);
+    }
+  }
+  if (st === 0 || st === 3) for (let q = 0; q <= k * (st ? 1 : 2); q++) { // upright blades
+    const u = -h + q * bay / (st ? 1 : 2);
+    if (!free(u)) continue;
+    if (st) {
+      m.mat(L.PLASTER, q % 3 ? trim : S.acc);
+      H.box(u - .16, u + .16, y0, top, 0, .42, 'flr', .33);
+    } else {
+      m.mat(L.ALU, [206, 212, 216], F.SHINY);
+      H.box(u - .035, u + .035, y0, top, 0, q & 1 ? .16 : .30, 'flr', .33);
+    }
+  }
+  if (st === 1) for (let q = 0; q <= k; q += 2) {
+    const u = -h + q * bay;
+    if (!free(u)) continue;
+    m.mat(L.PLASTER, S.acc);
+    H.box(u - .24, u + .24, y0, top, 0, .5, 'flr', .33);
+  }
+  if (st === 2) { // hotel: balconies on some bays, small hoods and air conditioners on the rest
+    const two = k > 3 ? R.i(2) : 2, solid = R.chance(.4);
+    for (let q = 0; q < k; q++) {
+      const u = -h + (q + .5) * bay, B = two === 2 || q % 2 === two;
+      if (!free(u - bay * .5 + .1) || !free(u + bay * .5 - .1)) continue;
+      for (let f = 0; f < fl; f++) {
+        const y = y0 + f * fh;
+        if (B) {
+          m.g = G.DETAIL;
+          m.mat(L.PLASTER, trim);
+          H.box(u - 1.3, u + 1.3, y - .14, y + .04, 0, 1.05, 'fltru', .33);
+          rail(H, u - 1.28, u + 1.28, y + .04, 0, 1.03, solid ? 4 : S.rail, solid ? S.acc : [70, 74, 78]);
+          if (R.chance(.3)) plants(H, u - 1.1, u + 1.1, y + .05, .8, R);
+          else if (R.chance(.35)) ac(H, u + .7, y + .1, .25);
+        } else {
+          m.g = G.DETAIL;
+          m.mat(L.PLASTER, S.acc);
+          H.box(u - 1.15, u + 1.15, y + fh * .885, y + fh * .93, 0, .5, 'fltru', .33);
+          if (R.chance(.45)) ac(H, u + R.r(-.5, .5), y - .02, .02);
+        }
+      }
+    }
+  }
+  // rain pipe down the free corner
+  m.g = G.DETAIL;
+  m.mat(L.WHITE, [206, 204, 198]);
+  const pu = cs > 0 ? -h + .2 : h - .2;
+  H.box(pu - .06, pu + .06, y0, top, 0, .13, 'flr', .5);
+}
 export function shaped(m, P, R, o) {
   const n = P.length / 2,
     { top, fl, lay, col, lit = F.LIT, bay = 3.3, base, baseH = 0, roof = L.CEMENT, roofC = [184, 180, 172], par = 1, trim = [240, 236, 228], lod } = o;
@@ -1180,7 +1265,8 @@ export function shaped(m, P, R, o) {
     }
     m.mat(lay, col, lit);
     H.front(-h, h, baseH - (baseH ? 0 : .4), top, 0, 0, 0, k, fl, 205, 255);
-    if (!lod && l > 3) {
+    if (o.fs && l > 4) dress(H, h, l, k, baseH, top, fl, par, trim, o.fs, lod || o.shops && nx * o.shops[0] + nz * o.shops[1] < -.5);
+    if (!lod && l > 3 && !o.fs) {
       m.g = G.DETAIL;
       m.mat(L.PLASTER, trim);
       const fh = (top - baseH) / fl;
@@ -1225,18 +1311,75 @@ const rectP = (H, w, d) => {
   return area(f) < 0 ? p.reverse().flat() : f;
 };
 function rooftop(H, w, d, top, R, name) {
-  const m = H.m;
+  const m = H.m, a = Math.min(5, w * .3), b = Math.min(6, d * .35);
   m.g = G.SOLID;
   m.mat(L.PLASTER, [226, 222, 212]);
-  const a = Math.min(5, w * .3), b = Math.min(6, d * .35);
-  H.box(-a, a * .4, top, top + 3, -d / 2 - b / 2, -d / 2 + b / 2, 'fblrt', .33);
+  H.box(-a, a * .4, top, top + 3, -d / 2 - b / 2, -d / 2 + b / 2, 'fblr', .33);
+  m.mat(L.CEMENT, [190, 186, 178]);
+  H.box(-a - .3, a * .4 + .3, top + 3, top + 3.2, -d / 2 - b / 2 - .3, -d / 2 + b / 2 + .3, 'fblrtu', .33);
+  m.g = G.DETAIL;
+  m.mat(L.DOORB, [110, 130, 146]);
+  H.front(-a * .5 - .5, -a * .5 + .5, top + .05, top + 2.2, -d / 2 + b / 2 + .02, 0, 0, 1, 1);
   for (let i = 0; i < 3; i++)
     tank(H, a * .4 + 1 + i * 1.3 > w / 2 - .6 ? -a - 1 : a * .4 + 1 + i * 1.3, -d / 2, top, R);
-  m.g = G.DETAIL;
-  m.mat(L.METAL, [200, 200, 200]);
-  for (let i = 0; i < 4; i++) {
-    const u = R.r(-w / 2 + 1, w / 2 - 1), v = R.r(-d + 1, -1);
-    H.box(u - .5, u + .5, top, top + .9, v - .5, v + .5, 'fblrt');
+  // outdoor units in a row, a tin sun roof, a mast, washing, sometimes a big board on legs
+  const n = Math.min(6, w / 2.6 | 0);
+  if (d > 7) for (let i = 0; i < n; i++) if (R.chance(.7)) ac(H, -w / 2 + 1.4 + i * 1.3, top + .15, -d + 1.1);
+  if (R.chance(.55) && w > 8 && d > 9) {
+    const u0 = R.chance(.5) ? -w / 2 + .6 : w / 2 - 4.8;
+    m.g = G.SOLID;
+    m.mat(L.TIN, R.pick(TINC));
+    H.q([u0, top + 2.35, -.7], [u0 + 4.2, top + 2.35, -.7], [u0 + 4.2, top + 2.8, -4], [u0, top + 2.8, -4], 0, 0, 2, 1.6);
+    H.q([u0 + 4.2, top + 2.33, -.7], [u0, top + 2.33, -.7], [u0, top + 2.78, -4], [u0 + 4.2, top + 2.78, -4], 0, 0, 2, 1.6, 120, 120);
+    m.g = G.DETAIL;
+    m.mat(L.METAL, [120, 126, 130]);
+    for (const u of [u0 + .1, u0 + 4.1]) for (const v of [-.8, -3.9]) H.box(u - .04, u + .04, top, top + (v < -2 ? 2.75 : 2.35), v - .04, v + .04, 'fblr');
+  }
+  // wide roofs: rows of solar panels on one side, cooling units and ducts on the other
+  if (w > 12 && d > 12) {
+    const s = R.chance(.5) ? 1 : -1, nu = Math.min(5, (w * .5 - 4) / 2.1 | 0), nv = Math.min(4, (d - 5) / 2.6 | 0);
+    if (R.chance(.7)) for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      m.g = G.DETAIL;
+      m.mat(L.WHITE, [30, 38, 62], F.SHINY);
+      const u = s * (w / 2 - 1.8 - i * 2.05), v = -2.4 - j * 2.6;
+      if (Math.abs(v + d / 2) < b / 2 + 1 && Math.abs(u) < a + 1.4) continue;
+      H.q([u - .98, top + .3, v + .75], [u + .98, top + .3, v + .75], [u + .98, top + .95, v - .75], [u - .98, top + .95, v - .75], 0, 0, 1, 1);
+      m.mat(L.METAL, [150, 154, 158]);
+      for (const e of [-.9, .9]) H.box(u + e - .03, u + e + .03, top, top + .9, v - .73, v - .67, 'fblr');
+    }
+    m.g = G.SOLID;
+    for (let i = 0; i < 2 + R.i(3); i++) {
+      const u = -s * R.r(3.5, w / 2 - 2), v = -R.r(2.5, d - 2.5);
+      if (Math.abs(v + d / 2) < b / 2 + 2 && Math.abs(u) < a + 3) continue;
+      m.mat(L.ALU, [214, 218, 220]);
+      H.box(u - 1.1, u + 1.1, top + .25, top + 1.7, v - .8, v + .8, 'fblrtu', .5);
+      m.mat(L.WHITE, [44, 48, 52]);
+      for (const e of [-.52, .52]) m.cyl(H.X(u + e, v), H.y + top + 1.7, H.Z(u + e, v), .42, H.y + top + 1.78, .42, 14, true);
+      m.mat(L.TANK, [220, 224, 226], F.SHINY);
+      H.box(u - .25, u + .25, top + .15, top + .55, v - 3.2, v - .8, 'blrt', .5);
+    }
+  }
+  if (R.chance(.5)) {
+    const u = R.r(-w * .3, w * .3), x = H.X(u, -d * .7), z = H.Z(u, -d * .7);
+    m.g = G.DETAIL;
+    m.mat(L.WHITE, [206, 60, 50]);
+    for (let k = 0; k < 6; k++) {
+      m.mat(L.WHITE, k & 1 ? [236, 236, 232] : [206, 60, 50]);
+      m.cyl(x, H.y + top + k * 1.3, z, .07 - k * .008, H.y + top + k * 1.3 + 1.3, .062 - k * .008, 6, false);
+    }
+    m.mat(L.WHITE, [255, 60, 40], F.SIGN, 255);
+    m.ball(x, H.y + top + 7.9, z, .1, 6, 4);
+  }
+  if (w > 10 && top > 12 && R.chance(.5)) {
+    const e = Math.min(w * .32, 5.5), y = top + 1.7;
+    const h = sign(H, R, -e, e, y, -1.1, true, 2.6);
+    m.g = G.DETAIL;
+    m.mat(L.METAL, [92, 96, 100]);
+    for (const u of [-e + .4, 0, e - .4]) {
+      H.box(u - .05, u + .05, top, y + h, -1.2, -1.1, 'fblr');
+      H.q([u - .04, top, -2.6], [u + .04, top, -2.6], [u + .04, y + h * .7, -1.2], [u - .04, y + h * .7, -1.2], 0, 0, 1, 1);
+      H.q([u + .04, top, -2.6], [u - .04, top, -2.6], [u - .04, y + h * .7, -1.2], [u + .04, y + h * .7, -1.2], 0, 0, 1, 1);
+    }
   }
 }
 export function block(H, w, d, fl, R, fc, near, lod, P, face) { // hotels, offices, shops of several plots
@@ -1248,6 +1391,7 @@ export function block(H, w, d, fl, R, fc, near, lod, P, face) { // hotels, offic
     lay = fl === 1 ? L.FLOORA : k < .4 ? L.OFFICE : k < .72 ? L.HOTEL : L.FLOORC,
     col = lay === L.OFFICE ? R.pick([[200, 222, 232], [190, 214, 220], [214, 222, 226]]) : R.pick(WALL.slice(0, 17));
   P ||= rectP(H, w, d);
+  const S = new Rng(R.i(1e6) + 1), st = lay === L.OFFICE ? S.chance(.6) ? 0 : 3 : lay === L.HOTEL ? 2 : S.chance(.6) ? 1 : 3;
   shaped(m, P, R, {
     top: fl === 1 ? 4.6 : top,
     fl: Math.max(1, fl - 1),
@@ -1256,14 +1400,19 @@ export function block(H, w, d, fl, R, fc, near, lod, P, face) { // hotels, offic
     lit: F.LIT | (lay === L.OFFICE ? F.SHINY : 0),
     base: fl > 1 ? (near || fl > 2 ? L.GLASSDOOR : L.SHUTTER) : null,
     baseH: fl > 1 ? g0 : 0,
-    bands: lay !== L.OFFICE,
-    fins: lay === L.OFFICE && k < .2,
-    balc: lay === L.HOTEL && fl > 3 && !lod,
+    fs: fl > 2 ? { st, seed: S.i(1e6), side: S.chance(.5) ? 1 : -1, cw: S.chance(.5) ? 1 : 1.5, acc: S.pick(ACC), skin: S.pick([L.PLASTER, L.STONE, L.CERAMIC, L.PLASTER]), rail: S.i(2) } : null,
     shops: near && [H.fx, H.fz],
     lod
   });
   if (near && fl > 1 && w > 6) {
     sign(H, R, -Math.min(w * .4, 6), Math.min(w * .4, 6), g0 - .1, .35, true, 1.8);
+    if (!lod && fl > 3) { // porch over the way in
+      m.g = G.SOLID;
+      m.mat(L.ALU, [222, 226, 228], F.SHINY);
+      H.box(-2.6, 2.6, g0 - .62, g0 - .36, .4, 2.3, 'flrtu', .5);
+      m.mat(L.METAL, [120, 124, 128], F.SHINY);
+      for (const u of [-2.4, 2.4]) m.cyl(H.X(u, 2.1), H.y, H.Z(u, 2.1), .07, H.y + g0 - .6, .07, 10, false);
+    }
   }
   if (!lod) rooftop(H, w, d, fl === 1 ? 4.6 : top, R);
   return top;

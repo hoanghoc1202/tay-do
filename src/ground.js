@@ -434,7 +434,7 @@ export function kerbs(city, f, m) {
         m.quad(ax, ha, az, bx, hb, bz, cx, hb, cz, dx, ha, dz, u0, 0, u1, .1);
       }
       if (md) {
-        m.mat(a.e?.med <= 1.7 ? L.CONCRETE : Z && (Z.med === 'hedge' || Z.med === 'low' || Z.med === 'phuong') ? L.DIRT : L.GRASS, [206, 204, 194], 0);
+        m.mat(a.e?.med <= 1.7 ? L.CONCRETE : L.GRASS, [206, 204, 194], 0);
         m.quad(dx, ha, dz, cx, hb, cz, ex, hb, ez, gx, ha, gz, u0, 0, u1, wa / 2);
       } else {
         m.mat(L[pv[0]], pv[1], F.WET);

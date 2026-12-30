@@ -2339,6 +2339,41 @@ export async function paintAll(plates, put, progress, K = 1) {
       c.fillText(t, (i % 2) * 256 + 128, (i >> 1) * 32 + 17, 236);
     });
   });
+  await layer('LANTERN', 247, () => { // red silk on bamboo ribs, one turn across, gold cloud band round the middle
+    fill('#d8201c');
+    const n = 16, k = S / n;
+    for (let i = 0; i < n; i++) {
+      const g = c.createLinearGradient(i * k, 0, i * k + k, 0);
+      g.addColorStop(0, 'rgba(70,0,4,.55)');
+      g.addColorStop(.14, 'rgba(120,0,0,.12)');
+      g.addColorStop(.5, 'rgba(255,120,70,.30)');
+      g.addColorStop(.86, 'rgba(120,0,0,.12)');
+      g.addColorStop(1, 'rgba(70,0,4,.55)');
+      rc(i * k, 0, k, S, g);
+      rc(i * k - 1.2, 0, 2.4, S, '#8c3a14');
+    }
+    c.strokeStyle = '#f3c558';
+    c.lineCap = 'round';
+    for (const y of [S * .3, S * .7]) {
+      rc(0, y - 4, S, 8, '#e0a83a');
+      rc(0, y - 4, S, 2, '#fbe09a');
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = (i + .5) * S / 4, y = S / 2;
+      c.lineWidth = 6;
+      for (let p = 0; p < 6; p++) {
+        const t = p / 6 * TAU;
+        c.beginPath();
+        c.ellipse(x + Math.cos(t) * 21, y + Math.sin(t) * 30, 15, 9, t, 0, TAU);
+        c.stroke();
+      }
+      c.fillStyle = '#ffe08a';
+      c.beginPath();
+      c.arc(x, y, 9, 0, TAU);
+      c.fill();
+    }
+    for (const y of [0, S - 26]) rc(0, y, S, 26, '#d39a32');
+  });
   await layer('PLATES', 173, () => {
     fill('#e9eae6');
     c.textAlign = 'center';

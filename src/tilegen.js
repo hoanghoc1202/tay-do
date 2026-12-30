@@ -313,7 +313,7 @@ export function dress(city, t, f, m, lod, inst, lights) {
   for (let j = 0; j < 16; j++)
     for (let i = 0; i < 16; i++) {
       const ty = city.land[(cj + j) * city.h.LW + ci + i];
-      if (ty === 3 || ty === 7) continue;
+      if (ty === 3) continue;
       const n = ty === 0 || ty === 4 ? 3 : 1;
       for (let k = 0; k < n; k++) {
         const h = hash(ci + i, cj + j, k),
@@ -342,6 +342,11 @@ export function dress(city, t, f, m, lod, inst, lights) {
           continue;
         }
         const g = noise2(x * .013, z * .013);
+        if (ty === 7) { // empty plot: clumps of bushes, a few trees that seeded themselves
+          const q = noise2(x * .045 + 7, z * .045);
+          if (r < .06 + q * .3) put(q > .55 ? [M.SHRUB, M.BANANA, M.SHRUB, M.FRUIT, M.BUSH, M.SHRUB][h * 6 | 0] : [M.SHRUB, M.COCO, M.BUSH, M.ME][h * 4 | 0], x, 0, z, h2 * 6, .75 + h2 * .5);
+          continue;
+        }
         if (r > (ty === 4 ? .86 : .62)) continue;
         const c = h * 10 + g * 5 | 0;
         put([M.FRUIT, M.BANANA, M.FRUIT, M.COCO, M.FRUIT, M.BANANA, M.ME, M.COCO, M.CAU, M.FRUIT, M.COCO, M.BANANA, M.FRUIT, M.FRUIT, M.ME, M.COCO][c & 15], x, 0, z, h2 * 6, .8 + h2 * .45);

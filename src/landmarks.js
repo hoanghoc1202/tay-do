@@ -2,6 +2,7 @@
 import { blockMarks, senseCity } from './compounds.js';
 import { MB, Frame, F, G } from './mesh.js';
 import { L } from './layers.js';
+import { lantern } from './lantern.js';
 import { Line, NIGHT, ring, bulge } from './places.js';
 import { big } from './big.js';
 import { roomMarks } from './rooms.js';
@@ -512,12 +513,11 @@ function gate(city) {
     hip(H, s * 5 - .7, s * 5 + .7, 6.6, -.7, .7, .7, L.TILE, TILE, .5);
     m.g = G.SOLID;
     for (const y of [2.4, 3.6]) {
-      led(m, [255, 70, 50], 230);
-      const x = H.X(s * 4.3, .5), z = H.Z(s * 4.3, .5);
-      m.ball(x, y + .3, z, .3, 14, 8, .95);
-      m.mat(L.WHITE, [230, 180, 70]);
-      m.sd = 0;
-      m.cyl(x, y - .4, z, .03, y, .03, 5, false);
+      const u = s * 4.28;
+      lantern(m, H.X(u, .5), y + .3, H.Z(u, .5), .32, { up: .22 });
+      m.mat(L.WHITE, [226, 170, 62], F.SHINY);
+      H.box(Math.min(u, s * 4.7) - .02, Math.max(u, s * 4.7), y + .76, y + .8, .48, .52, 'fblrtu');
+      H.box(s * 4.68 - .02, s * 4.68 + .02, y + .76, y + .8, .3, .52, 'fblrtu');
     }
   }
   m.mat(L.WHITE, [176, 28, 24], F.SHINY);
@@ -627,12 +627,7 @@ function chuaOng() {
   H.box(-hw + .36, hw - .36, 3.95, 4.42, .22, .38, 'fbu', .5);
   for (const u of [-4.4, -1.3, 1.3, 4.4]) {
     const x = H.X(u, .1), z = H.Z(u, .1), y = 2.9;
-    led(m, [255, 60, 40], 200);
-    m.ball(x, y + .31, z, .33, 14, 8, .92);
-    m.sd = 4;
-    m.mat(L.WHITE, [226, 176, 60]);
-    m.cyl(x, y - .4, z, .035, y, .035, 5, false);
-    m.cyl(x, y + .62, z, .01, 4.1, .01, 3, false);
+    lantern(m, x, y + .31, z, .36, { up: 4.1 - (y + .31 + .3), glow: 200 });
   }
   m.mat(L.STONE, [120, 116, 112]);
   m.cyl(H.X(0, 1), .5, H.Z(0, 1), .5, 1.25, .62, 14, true);

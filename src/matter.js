@@ -116,14 +116,14 @@ export function paintRelief() {
 // [relief, metres per repeat, depth, roughness, metal]
 const P = {
   BANKGLASS: ['PAINT', 1, 0, .14, .1],
-  WHITE: ['PAINT', 1.1, .45, .52, 0], PLASTER: ['STUCCO', 1.15, .85, .90, 0], CEMENT: ['CONC', .9, .95, .92, 0], ASPHALT: ['GRAVEL', .62, .85, .88, 0],
+  WHITE: ['PAINT', 1.1, .45, .52, 0], PLASTER: ['STUCCO', 1.15, .42, .90, 0], CEMENT: ['CONC', .9, .6, .92, 0], ASPHALT: ['GRAVEL', .62, .85, .88, 0],
   CONCRETE: ['CONC', 1.9, .85, .88, 0], PAVE: ['CONC', .9, .6, .80, 0], PLAZA: ['CONC', 1.1, .45, .66, 0], TIN: ['STEEL', 1.4, .8, .46, .55], TILE: ['CONC', .8, .8, .78, 0],
   BRICK: ['CONC', .7, .9, .90, 0], WOOD: ['WOOD', .9, .9, .62, 0], METAL: ['PAINT', .9, .6, .44, .45], SHUTTER: ['PAINT', 1.6, .7, .46, .30], GATE: ['PAINT', 1.3, .6, .44, .20],
   FLOORA: ['GLAZE', 1.2, .5, .24, 0], FLOORB: ['GLAZE', 1.2, .5, .24, 0], FLOORC: ['GLAZE', 1.2, .5, .26, 0], DOORB: ['WOOD', .8, .6, .5, 0], AC: ['PAINT', .8, .4, .48, 0],
   BALUST: ['STUCCO', .7, .6, .84, 0], TANK: ['STEEL', .9, .55, .20, .95], BREEZE: ['CONC', .8, .7, .86, 0], AWNING: ['CLOTH', .5, .32, .84, 0], STONE: ['CONC', 1.1, .7, .60, 0],
   MARBLE: ['GLAZE', .5, .25, .16, 0], CERAMIC: ['GLAZE', .8, .7, .22, 0], BARK: ['WOOD', .5, 1, .95, 0], ORNATE: ['PAINT', .7, .5, .5, .2], RUBBLE: ['CONC', .8, 1, .95, 0], GOODS: ['PAINT', .7, .3, .5, 0],
-  PGREY: ['CONC', .8, .7, .84, 0], PBRICK: ['CONC', .7, .8, .88, 0], PCHECK: ['CONC', .9, .45, .58, 0], PLOCK: ['CONC', .8, .75, .86, 0], PARTY: ['CONC', 1.0, 1, .94, 0],
-  PLATES: ['PAINT', 1, .15, .42, 0],
+  PGREY: ['CONC', .8, .7, .84, 0], PBRICK: ['CONC', .7, .8, .88, 0], PCHECK: ['CONC', .9, .45, .58, 0], PLOCK: ['CONC', .8, .75, .86, 0], PARTY: ['CONC', 1.0, .55, .94, 0],
+  PLATES: ['PAINT', 1, .15, .42, 0], LANTERN: ['CLOTH', .3, .12, .62, 0],
   PEEL: ['STUCCO', 1.1, 1, .93, 0], GATEI: ['PAINT', 1, .6, .42, .3], ALU: ['STEEL', 1.1, .45, .30, .80], OFFICE: ['CONC', 1.4, .4, .7, 0], HOTEL: ['STUCCO', 1.2, .6, .85, 0],
   SCHOOL: ['STUCCO', 1.2, .7, .88, 0], WINA: ['STUCCO', 1.15, .7, .88, 0], WINB: ['STUCCO', 1.15, .7, .88, 0], WINC: ['STUCCO', 1.15, .7, .88, 0], WIND: ['STUCCO', 1.15, .7, .88, 0],
   WINE: ['STUCCO', 1.15, .7, .88, 0], WINF: ['STUCCO', 1.15, .7, .88, 0], DIRT: ['GRAVEL', .8, .9, .95, 0], ROOM: ['STUCCO', 1.2, .4, .85, 0], COPS: ['PAINT', 1, .4, .5, 0], GARA: ['PAINT', 1.2, .5, .5, 0]

@@ -146,6 +146,17 @@ export class City {
       this.bw[i] = S.bW[i] / 50;
       this.bd[i] = S.bD[i] / 50;
     }
+    // ground marked as built-up with no building near it is really an empty plot: earth and wild grass
+    {
+      const { LW, LH, LC } = h, g = new Uint8Array(LW * LH), N = 3;
+      for (let i = 0; i < nb; i++) {
+        const r = Math.max(this.bw[i], this.bd[i]) / 2, a = Math.floor((this.bx[i] - r - X0) / LC) - N, b = Math.floor((this.bx[i] + r - X0) / LC) + N;
+        const c = Math.floor((this.bz[i] - r - Z0) / LC) - N, d = Math.floor((this.bz[i] + r - Z0) / LC) + N;
+        for (let y = Math.max(0, c); y <= Math.min(LH - 1, d); y++) g.fill(1, y * LW + Math.max(0, a), y * LW + Math.min(LW - 1, b) + 1);
+      }
+      this.land = this.land.slice();
+      for (let i = 0; i < g.length; i++) if (!g[i] && (this.land[i] === 1 || this.land[i] === 5)) this.land[i] = 7;
+    }
     const G = this.G = [];
     q = 0;
     S.gCnt.forEach((c, i) => {

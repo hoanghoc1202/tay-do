@@ -140,8 +140,16 @@ void main(){
 #endif
  vec3 Px=dFdx(vP),Py=dFdy(vP);vec2 Ux=dFdx(vUV),Uy=dFdy(vUV);float D=length(vP);vec3 V=-vP/D;vec3 N=normalize(vN);vec3 W=vP+uCam.xyz;uint fl=vD.y;vec4 t;vec3 alb;float gls=0.;
 #ifdef LANDM
- vec2 w=W.xz;vec4 n1=texture(uNoi,w*.019),n2=texture(uNoi,w*.083);vec2 q=(n1.rg-.5)*1.5+(n2.rg-.5)*.6;int a=land(w,q),b=land(w,q*.35+(n2.ba-.5)*.7);vec4 ta=texture(uTex,vec3(w*.25,float(LL[a])));vec3 ca=ta.rgb;if(a!=b){vec3 cb=texture(uTex,vec3(w*.25,float(LL[b]))).rgb;ca=mix(ca,cb,.5);}
- vec3 g2=texture(uTex,vec3(w*.043+.37,float(LL[a]))).rgb;ca=mix(ca,ca*g2/max(dot(g2,vec3(.33)),.04)*.9,.35);if(a==0||a==4){vec3 gg=texture(uTex,vec3(w*.21,${L.GRASS}.)).rgb;ca=mix(ca,gg,smoothstep(.35,.65,n1.b*.4+n2.r*.6));}if(a==2||a==0||a==4){float g=dot(ca,vec3(.35,.5,.15));ca=mix(ca,vec3(g),.16)*vec3(.82,.78,.58);}if(a==1)ca*=vec3(.86,.82,.76);if(a==5||a==7){float g=dot(ca,vec3(.35,.5,.15));ca=mix(vec3(g),vec3(.30,.255,.20),.35)*vec3(1.12,1.03,.9);if(a==7)ca*=1.3;}
+ vec2 w=W.xz;vec4 n1=texture(uNoi,w*.019),n2=texture(uNoi,w*.083),n3=texture(uNoi,w*.0047+.13);vec2 q=(n1.rg-.5)*1.5+(n2.rg-.5)*.6;int a=land(w,q),b=land(w,q*.35+(n2.ba-.5)*.7);
+ // two turned copies of the picture woven together, then its plain colour far away, so the 4 m repeat never shows
+ vec2 wr=vec2(w.x*.819-w.y*.574,w.x*.574+w.y*.819);float wv=smoothstep(.40,.60,n2.g*.6+n1.b*.4),fr=smoothstep(12.,65.,D);
+ vec3 ca=mix(texture(uTex,vec3(w*.25,float(LL[a]))).rgb,texture(uTex,vec3(wr*.21+.37,float(LL[a]))).rgb,wv);ca=mix(ca,textureLod(uTex,vec3(w*.25,float(LL[a])),7.).rgb*(.80+.40*n2.r),fr*.92);
+ if(a!=b){vec3 cb=mix(texture(uTex,vec3(w*.25,float(LL[b]))).rgb,textureLod(uTex,vec3(w*.25,float(LL[b])),7.).rgb,fr);ca=mix(ca,cb,.5);}
+ vec3 gg=mix(texture(uTex,vec3(wr*.23,${L.GRASS}.)).rgb,textureLod(uTex,vec3(w*.25,${L.GRASS}.),7.).rgb*(.80+.40*n2.b),fr*.92);vec3 gk=vec3(.35,.5,.15);
+ if(a==0||a==4)ca=mix(ca,gg,smoothstep(.35,.65,n1.b*.4+n2.r*.6));
+ if(a==2||a==0||a==4){float g=dot(ca,gk);ca=mix(ca,vec3(g),.16)*vec3(.82,.78,.58);float dry=smoothstep(.48,.72,n3.r*.65+n1.g*.35);ca=mix(ca,vec3(dot(ca,gk))*vec3(1.28,1.08,.52),dry*(a==2?.22:.42));ca*=.86+.28*n3.g;}
+ if(a==1)ca*=vec3(.86,.82,.76);
+ if(a==5||a==7){float g=dot(ca,gk);ca=mix(vec3(g),vec3(.27,.205,.14),.5)*vec3(1.02,.92,.78);ca*=.78+.44*n1.r;gg=mix(gg,vec3(dot(gg,gk)),.18)*vec3(.88,.80,.54);float gw=n1.r*.5+n2.g*.3+n3.b*.2;ca=mix(ca,gg,a==7?smoothstep(.40,.54,gw):smoothstep(.50,.62,gw)*.85);}
  alb=ca*(.8+.4*n1.a);t=vec4(alb,1.);
 #else
  t=texture(uTex,vec3(vUV,float(vD.x)));
@@ -232,7 +240,7 @@ void main(){
   if(gls<.5&&(fl&134u)==0u&&vD.x!=${L.WHITE}u&&D<260.&&inRm(vP)<.5){float s=W.x*N.z-W.z*N.x,hd=fract(float(vD.w)*.381);vec4 n0=texture(uNoi,vec2(s*.19,W.y*.013+hd));float rn=n0.b,k=n0.r*.55+texture(uNoi,vec2(s*.027+hd,W.y*.034)).g*.45;float g=smoothstep(.47,.70,k)*(.6+.4*hd);g=max(g*(.55+.45*rn),0.);alb*=mix(vec3(1.),vec3(.50,.485,.44),g*.85*smoothstep(260.,160.,D));}}
 #endif
  vec3 amb=mix(uBot.rgb,uTop.rgb,N.y*.5+.5)*ao*cn;vec3 dif;vec3 ll=lamps(vP,N)*(.35+.65*ao);
- if(leaf){float w=clamp((nl+.45)/1.45,0.,1.);float bk=max(dot(-V,L),0.),tr=bk*bk*bk*.95+.10+.16*max(-nl,0.);alb=leafy(alb,W.xz);float a2=ao*ao;dif=uSunC.rgb*sh*(w*.90*mix(a2,ao,.35)+tr*vec3(1.10,1.02,.30)*ao)+amb*vec3(.92,1.,1.04)*mix(a2,ao,.5)+ll;}
+ if(leaf){float w=clamp((nl+.45)/1.45,0.,1.);float bk=max(dot(-V,L),0.),tr=bk*bk*bk*.95+.10+.16*max(-nl,0.);alb=leafy(alb,W.xz);float a2=ao*ao;dif=uSunC.rgb*sh*(w*.90*mix(a2,ao,.35)+tr*vec3(1.10,1.02,.30)*ao)+amb*vec3(.92,1.,1.04)*mix(a2,ao,.5)+ll*.55*ao;}
  else dif=uSunC.rgb*max(nl,0.)*sh+amb+ll;
  vec3 c=alb*dif*(1.-me*.88);
  vec3 H=normalize(L+V);float nv=max(dot(N,V),0.);
@@ -401,7 +409,7 @@ void main(){
 // height map seen from above, for sky occlusion between houses
 const FS_HEIGHT = HEAD + `uniform sampler2D uLand;in vec2 vUV;in vec3 vN;in vec3 vP;in vec4 vC;flat in uvec4 vD;flat in vec3 vT;out vec4 o;void main(){float y=vP.y+uCam.y,g=0.;
 #ifdef LANDM
- vec2 w=vP.xz+uCam.xz;int a=int(texelFetch(uLand,ivec2(floor((w-uW0.xy)/8.)),0).r*255.+.5);g=a==2?1.:a==0?.5:0.;y=max(y,0.);
+ vec2 w=vP.xz+uCam.xz;int a=int(texelFetch(uLand,ivec2(floor((w-uW0.xy)/8.)),0).r*255.+.5);g=a==2?1.:a==0||a==7?.5:0.;y=max(y,0.);
 #else
  g=vD.x==${L.GRASS}u&&vN.y>.5?1.:0.;
 #endif

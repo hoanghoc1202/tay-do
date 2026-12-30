@@ -32,7 +32,7 @@ function hedge(e, Z, f, m, here, q0, q1, st, h, ins, ly, col) {
   const cut = [];
   const P = q => {
     const a = pointAt(e, q), o = d => [a.x + a.uz * d, a.z - a.ux * d], i = o(e.hw + ins), c = o(e.hw + e.med / 2 + .28), c0 = o(e.hw + e.med / 2);
-    return { a, i, c, ok: here(c0[0], c0[1]) && at(f, f.Ra, c0[0], c0[1]) > e.med / 2 - .75 };
+    return { a, i, c, hh: h * (.94 + .1 * hash(e.i, q / st | 0)), t: o(e.hw + ins + .13), c0, ok: at(f, f.Ra, c0[0], c0[1]) > e.med / 2 - .75 };
   };
   m.g = G.SOLID;
   m.mat(ly, col, F.SWAY);
@@ -40,16 +40,18 @@ function hedge(e, Z, f, m, here, q0, q1, st, h, ins, ly, col) {
   let p = P(q0);
   for (let q = q0; q < q1 - .5; q += st) {
     const r = P(min(q1, q + st)), l = min(q1, q + st) - q;
-    if (p.ok && r.ok) {
+    if (p.ok && r.ok && here((p.c0[0] + r.c0[0]) / 2, (p.c0[1] + r.c0[1]) / 2)) {
       cut.push(q, q + l);
-      const y0 = .1, hh = h * (.94 + .1 * hash(e.i, q | 0)), n = [-p.a.uz, 0, p.a.ux], V = (w, y) => [w[0], y, w[1]];
-      face(m, [V(p.i, y0), V(r.i, y0), V(r.i, y0 + hh), V(p.i, y0 + hh)], n, l / 1.4, hh / 1.4, 110, 235);
-      face(m, [V(p.i, y0 + hh), V(r.i, y0 + hh), V(r.c, y0 + hh), V(p.c, y0 + hh)], [0, 1, 0], l / 1.4, (e.med / 2 - ins) / 1.4, 235, 255);
+      const y0 = .1, hh = p.hh, h2 = r.hh, b = .11, n = [-p.a.uz, 0, p.a.ux], V = (w, y) => [w[0], y, w[1]];
+      // side, clipped round shoulder, top
+      face(m, [V(p.i, y0), V(r.i, y0), V(r.i, y0 + h2 - b), V(p.i, y0 + hh - b)], n, l / 1.4, hh / 1.4, 110, 235);
+      face(m, [V(p.i, y0 + hh - b), V(r.i, y0 + h2 - b), V(r.t, y0 + h2), V(p.t, y0 + hh)], [n[0] * .7, .7, n[2] * .7], l / 1.4, .12, 235, 255);
+      face(m, [V(p.t, y0 + hh), V(r.t, y0 + h2), V(r.c, y0 + h2), V(p.c, y0 + hh)], [0, 1, 0], l / 1.4, (e.med / 2 - ins) / 1.4, 240, 255);
       if (!on)
-        face(m, [V(p.i, y0), V(p.c, y0), V(p.c, y0 + hh), V(p.i, y0 + hh)], [-p.a.ux, 0, -p.a.uz], .8, hh / 1.4, 120, 235);
+        face(m, [V(p.i, y0), V(p.c, y0), V(p.c, y0 + hh), V(p.i, y0 + hh - b)], [-p.a.ux, 0, -p.a.uz], .8, hh / 1.4, 120, 235);
       on = 1;
       if (q + st >= q1 - .5)
-        face(m, [V(r.i, y0), V(r.c, y0), V(r.c, y0 + hh), V(r.i, y0 + hh)], [r.a.ux, 0, r.a.uz], .8, hh / 1.4, 120, 235);
+        face(m, [V(r.i, y0), V(r.c, y0), V(r.c, y0 + h2), V(r.i, y0 + h2 - b)], [r.a.ux, 0, r.a.uz], .8, hh / 1.4, 120, 235);
     } else on = 0;
     p = r;
   }
@@ -69,6 +71,20 @@ function hedge(e, Z, f, m, here, q0, q1, st, h, ins, ly, col) {
     const n = [side ? -r.a.uz * .8 : 0, .6, side ? r.a.ux * .8 : 0], I = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].map(([u, v, U, V]) => m.v(x + dx * u, y0 + s * v, z + dz * u, ...n, U, V, v < 0 ? 190 : 255));
     m.tri(I[0], I[1], I[2]);
     m.tri(I[0], I[2], I[3]);
+  }
+  // a strip of flowers and low plants at the foot of the hedge, in runs of one colour
+  for (let q = q0 + .3, k = 0; q < q1 - .3; q += .34, k++) {
+    const g = cut.findIndex((v, i) => !(i & 1) && q > v + .1 && q < cut[i + 1] - .1);
+    if (g < 0) continue;
+    const r = P(q), h1 = hash(e.i + 3, k), h2 = hash(k, e.i + 11), run = hash(e.i, q / 7 | 0), fl = run < .7;
+    if (!r.ok || h1 < .12) continue;
+    m.mat(fl ? L.FLOWER : L.TUFT, fl ? run < .25 ? [255, 214, 90] : run < .45 ? [255, 255, 255] : [255, 190, 205] : [150, 186, 96], F.LEAF | F.SWAY);
+    const s = (fl ? .15 : .19) * (.8 + .5 * h2), o = ins * (.40 + .24 * h1), x = r.i[0] - r.a.uz * o, z = r.i[1] + r.a.ux * o;
+    for (const t of [h1 * 3.1, h1 * 3.1 + 1.57]) {
+      const dx = cos(t) * s, dz = sin(t) * s, I = [[-1, 0, 0, 0], [1, 0, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].map(([u, v, U, V]) => m.v(x + dx * u, .1 + s * 1.5 * v, z + dz * u, -r.a.uz * .4, .9, r.a.ux * .4, U, V, v ? 255 : 150));
+      m.tri(I[0], I[1], I[2]);
+      m.tri(I[0], I[2], I[3]);
+    }
   }
   m.sw = 0;
 }
