@@ -309,7 +309,7 @@ void main(){
   if(kind==8){vec4 a=texture(uNoi,q*17.),b=texture(uNoi,q*41.);float p=texture(uNoi,q*88.).b;vec2 g1=(vec2(b.b,a.b)-.5)*.16+(vec2(p,b.g)-.5)*.13;N=normalize(N+(m0*g1.x+m1*g1.y)*fa);float z=texture(uNoi,q*5.3).g-.5;alb*=1.+vec3(.02,-.10,-.11)*z*fa*1.6+(p-.5)*.10*fa;gk=(a.g-.5)*.25*fa;}
   else if(kind==32){vec4 d=texture(uDet,vec3(q*9.,7.));vec2 g1=d.rg*2.-1.;N=normalize(N+(m0*g1.x+m1*g1.y)*.32*fa);alb*=mix(1.,.72+.56*d.a,fa*.8);float w=texture(uNoi,q*1.9).g-.5;alb*=1.+w*.10;}}
 #endif
- if(kind==8){float l=dot(alb,vec3(.3,.55,.15));alb=mix(vec3(l),alb,1.06)*vec3(.86,.775,.70);}else if(kind==32){float l=max(alb.r,max(alb.g,alb.b));alb*=mix(1.,.68,smoothstep(.40,.85,l));}
+ if(kind==8){float l=dot(alb,vec3(.3,.55,.15));alb=mix(vec3(l),alb,1.06)*vec3(.74,.645,.565);}else if(kind==32){float l=max(alb.r,max(alb.g,alb.b));alb*=mix(1.,.55,smoothstep(.34,.85,l));}
  vec3 T=vec3(0.,1.,0.);if(kind==1)T=normalize(normalize(vT)+N*(t.g-.5)*.35);
  vec3 R=reflect(-V,N);float g=float(vD.z)/255.;float thin=g>.98?1.:0.;g=clamp(g+gk,0.,.97);vec3 env=skyBase(vec3(R.x,max(R.y,-.1),R.z))*(cn*.8+.15);env=mix(uBot.rgb*1.2,env,smoothstep(-.25,.25,R.y));
  vec3 c=person(kind,alb,N,V,L,uSunC.rgb,sh,uTop.rgb*cn,uBot.rgb*cn,env,ao,g,T,thin);

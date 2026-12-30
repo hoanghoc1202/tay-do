@@ -34,8 +34,18 @@ function archWall(H, u0, u1, T, A, v0, v1, o = {}) {
   const top = typeof T === 'function' ? T : () => T, k = .33, y0 = o.y0 ?? 0, e = 1e-3;
   const seg = (a, b, ya, yb) => {
     const ta = top(a + e), tb = top(b - e);
-    H.q([a, ya, v1], [b, yb, v1], [b, tb, v1], [a, ta, v1], a * k, ya * k, b * k, ta * k, ya > .5 ? 235 : 190, 255);
-    H.q([b, yb, v0], [a, ya, v0], [a, ta, v0], [b, tb, v0], b * k, ya * k, a * k, ta * k, ya > .5 ? 225 : 180, 245);
+    // a level middle part with thin wedges above and below keeps rows of brick straight under sloping tops
+    const lo = Math.max(ya, yb), hi = Math.min(ta, tb), flat = hi > lo + .02,
+      Q = (p, q, r, s, y0, y1, i, j) => {
+        H.q([a, p, v1], [b, q, v1], [b, r, v1], [a, s, v1], a * k, y0 * k, b * k, y1 * k, i, j);
+        H.q([b, q, v0], [a, p, v0], [a, s, v0], [b, r, v0], b * k, y0 * k, a * k, y1 * k, i - 10, j - 10);
+      };
+    if (!flat) Q(ya, yb, tb, ta, ya, ta, ya > .5 ? 235 : 190, 255);
+    else {
+      if (Math.abs(ya - yb) > .02) Q(ya, yb, lo, lo, Math.min(ya, yb), lo, 235, 235);
+      Q(lo, lo, hi, hi, lo, hi, ya > .5 ? 235 : 190, 255);
+      if (Math.abs(ta - tb) > .02) Q(hi, hi, tb, ta, hi, Math.max(ta, tb), 255, 255);
+    }
     H.q([a, ta, v1], [b, tb, v1], [b, tb, v0], [a, ta, v0], 0, 0, (b - a) * k, (v1 - v0) * k);
   };
   const run = (a, b) => {

@@ -29,6 +29,7 @@ const face = (m, p, n, u, v, a0 = 200, a1 = 255) => {
 // one long clipped hedge; each carriageway builds the half on its own side
 function hedge(e, Z, f, m, here, q0, q1, st, h, ins, ly, col) {
   let on = 0;
+  const cut = [];
   const P = q => {
     const a = pointAt(e, q), o = d => [a.x + a.uz * d, a.z - a.ux * d], i = o(e.hw + ins), c = o(e.hw + e.med / 2);
     return { a, i, c, ok: here(c[0], c[1]) && at(f, f.Ra, c[0], c[1]) > e.med / 2 - .75 };
@@ -40,6 +41,7 @@ function hedge(e, Z, f, m, here, q0, q1, st, h, ins, ly, col) {
   for (let q = q0; q < q1 - .5; q += st) {
     const r = P(min(q1, q + st)), l = min(q1, q + st) - q;
     if (p.ok && r.ok) {
+      cut.push(q, q + l);
       const y0 = .1, hh = h * (.94 + .1 * hash(e.i, q | 0)), n = [-p.a.uz, 0, p.a.ux], V = (w, y) => [w[0], y, w[1]];
       face(m, [V(p.i, y0), V(r.i, y0), V(r.i, y0 + hh), V(p.i, y0 + hh)], n, l / 1.4, hh / 1.4, 110, 235);
       face(m, [V(p.i, y0 + hh), V(r.i, y0 + hh), V(r.c, y0 + hh), V(p.c, y0 + hh)], [0, 1, 0], l / 1.4, (e.med / 2 - ins) / 1.4, 235, 255);
@@ -55,9 +57,11 @@ function hedge(e, Z, f, m, here, q0, q1, st, h, ins, ly, col) {
   // sprigs that break the clipped edge
   if (st > 6) return;
   m.g = G.CUT;
-  m.mat(ly === L.HEDGER ? L.FLOWER : L.LEAF3, ly === L.HEDGER ? [255, 225, 220] : [170, 186, 146], F.LEAF | F.SWAY);
+  m.mat(ly === L.HEDGER ? L.FLOWER : L.LEAF3, ly === L.HEDGER ? [255, 225, 220] : [146, 162, 122], F.LEAF | F.SWAY);
   m.sw = 6;
   for (let q = q0 + .2, k = 0; q < q1 - .3; q += .3, k++) {
+    const g = cut.findIndex((v, i) => !(i & 1) && q > v + .12 && q < cut[i + 1] - .12);
+    if (g < 0) continue;
     const r = P(q);
     if (!r.ok) continue;
     const h1 = hash(e.i, k), h2 = hash(k, e.i + 7), a = h1 * 6.28, s = .15 + .09 * h2, y = .1 + h * .97, t = k % 3 === 0 ? h2 : .03, side = k % 3 === 2, x = r.i[0] + (r.c[0] - r.i[0]) * t, z = r.i[1] + (r.c[1] - r.i[1]) * t,
@@ -75,7 +79,7 @@ export function median(city, e, Z, f, m, lod, { put, here, lights }) {
     L2 = e.L,
     step = lod ? 12 : 4,
     G1 = L.HEDGE,
-    GR = [220, 240, 190],
+    GR = [168, 184, 138],
     every = (d, fn) => {
       for (let k = 0, q = 3 + d * half * 1; q < L2 - 3; q += d, k++) {
         const a = pointAt(e, q), o = e.hw + w / 2, x = a.x + a.uz * o, z = a.z - a.ux * o;
@@ -89,7 +93,7 @@ export function median(city, e, Z, f, m, lod, { put, here, lights }) {
       every(26, (x, z, a, k) => put(k & 1 ? M.BONSAI : M.BUSH, x, k & 1 ? .85 : .5, z, k, k & 1 ? 1.5 : 1.1));
     }
     else if (Z.med === 'low') {
-      hedge(e, Z, f, m, here, e0, e1, step, .3, .3, G1, [230, 246, 190]);
+      hedge(e, Z, f, m, here, e0, e1, step, .3, .3, G1, [176, 190, 140]);
       every(9, (x, z, a, k) => { if (k % 5 < 3) put(M.CONE, x, .2, z, k, .5 + hash(k, e.i) * .12); });
     }
     else if (Z.med === 'phuong') {
