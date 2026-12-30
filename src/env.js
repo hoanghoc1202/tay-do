@@ -6,10 +6,10 @@ const K = [ // sun height in degrees: sun colour, zenith, horizon, glow, exposur
   [-4, [.0, .0, .0], [.035, .06, .15], [.31, .20, .23], [.56, .21, .10], 1.75],
   [0, [1.15, .46, .17], [.075, .165, .33], [.92, .54, .30], [1.5, .55, .16], 1.24],
   [4, [3.7, 1.80, .74], [.080, .220, .45], [1.02, .73, .40], [1.4, .62, .20], 1.02],
-  [10, [3.95, 2.40, 1.16], [.085, .235, .50], [.92, .78, .54], [.95, .52, .2], .95],
-  [22, [4.15, 3.40, 2.46], [.135, .250, .49], [.66, .74, .79], [.38, .30, .2], .98],
-  [40, [4.6, 4.05, 3.24], [.125, .240, .48], [.60, .705, .79], [.22, .2, .16], .98],
-  [90, [4.7, 4.2, 3.42], [.118, .232, .48], [.58, .695, .79], [.2, .18, .15], .98]
+  [10, [3.95, 2.40, 1.16], [.066, .215, .56], [.92, .78, .54], [.95, .52, .2], .95],
+  [22, [4.15, 3.40, 2.46], [.050, .175, .60], [.42, .66, .92], [.38, .30, .2], .98],
+  [40, [4.6, 4.05, 3.24], [.036, .150, .60], [.33, .59, .92], [.22, .2, .16], .98],
+  [90, [4.7, 4.2, 3.42], [.030, .138, .58], [.30, .56, .92], [.2, .18, .15], .98]
 ];
 const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 export function envAt(h, o = {}) {
@@ -46,7 +46,7 @@ export function envAt(h, o = {}) {
     sunC = sunC.map(v => v * k);
     for (const [v, d] of [[zen, .82], [hor, .62]]) {
       const l = (v[0] * .3 + v[1] * .5 + v[2] * .2) * d;
-      const g = [l * .94, l, l * 1.08];
+      const g = [l * .84, l * 1.0, l * 1.22];
       for (let i = 0; i < 3; i++) v[i] = lerp(v[i], g[i] + (v === zen ? l * .55 : 0), gr * .9);
     }
     for (let i = 0; i < 3; i++) glow[i] *= 1 - .9 * gr;
@@ -58,14 +58,14 @@ export function envAt(h, o = {}) {
   for (const v of [top, bot]) {
     const l = v[0] * .3 + v[1] * .5 + v[2] * .2;
     const day = sstep(6, 24, al) * (1 - gr * .8);
-    for (let i = 0; i < 3; i++) v[i] = lerp(l, v[i], lerp(.62, .50, day)) * lerp(1, .80, day);
+    for (let i = 0; i < 3; i++) v[i] = lerp(l, v[i], lerp(.62, .40, day)) * lerp(1, .80, day);
   }
   const hh = h % 24,
     win = night * (hh > 12 ? lerp(.62, .2, sstep(21.3, 23.6, hh)) : lerp(.1, .34, sstep(4.2, 5.6, hh))) + .015;
   // mist lies on the streets at dawn, thins out by mid-morning, comes back a little at night and after rain
   const dawn = Math.exp(-(((hh - 6.2) / 1.5) ** 2)), sg = o.mist || 0,
     mist = lerp(.0006 + .0105 * dawn + .0018 * night + .0030 * (o.wet || 0) * (1 - (o.rain || 0) * .5), .034, sg);
-  const cloud = o.cloud ?? lerp(.5, .02, gr);
+  const cloud = o.cloud ?? lerp(lerp(.575, .36, o.cl ?? .3), .02, Math.min(1, gr * 1.15));
   return {
     dir,
     sunC,
@@ -89,7 +89,7 @@ export function envAt(h, o = {}) {
     cloud,
     bloom: lerp(.055, .13, night),
     bloomT: lerp(2.6, .75, night),
-    sat: lerp(1, .86, sstep(6, 22, al)),
+    sat: lerp(1.04, 1.12, sstep(6, 22, al)),
     wind: [.78, .62, .55],
     water: -1.3,
     time: 0,
