@@ -121,4 +121,4 @@ export const SPOTS = [
   { id: 'di', name: 'Ngồi tàu dạo sông', sub: 'Một vòng sông Cần Thơ', ride: true, m: [118, 30] },
   { id: 'tren', name: 'Ngắm từ trên cao', sub: 'Bay phía trên bến sông', fly: [205, 78, 62, -118, -19], m: [205, 62] },
   ...CAI_RANG_SPOTS
-];
+].map(s => ({ ...s, group: s.id.startsWith('cr-') || s.id === 'go' ? 'Cái Răng' : s.id === 'nhaco' ? 'Bình Thủy' : s.ride || s.fly ? 'Trải nghiệm' : 'Ninh Kiều' }));
