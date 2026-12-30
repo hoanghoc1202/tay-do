@@ -28,6 +28,7 @@ Mọi tệp nằm trong `src`.
 | Nhà phố, tòa nhà lớn (hàm `dress`, `rooftop`), bảng hiệu | `house.js`, `textures.js` |
 | Lồng đèn | `lantern.js` |
 | Đồ đạc bên trong tiệm (kệ, tủ mát, sào áo, quầy, bàn ghế) | `shopkit.js` |
+| Chùa Ông, chợ cổ, nhà thờ Chánh tòa, chùa Munir Ansay, chùa Phật Học, nhà cổ Bình Thủy (dựng theo hình thật; `PLOTS` là khoảnh đất không mọc cây, `floor()` là nền bước lên được) | `famous.js` |
 | Địa điểm lớn: bến, chợ, cầu, Vincom, trường, công viên | `places.js`, `landmarks.js`, `big.js`, `sites.js`, `compounds.js` |
 | Điểm nhảy nhanh trên bản đồ | `spots.js` |
 | Cái Răng, Hưng Phú, tòa Royal / Nam Á Bank, ghe hàng chợ nổi | `cairang.js`, `data/hung-phu-reference.json`; dữ liệu và cách dựng: [CAI-RANG.md](CAI-RANG.md) |

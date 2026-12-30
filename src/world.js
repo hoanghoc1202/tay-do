@@ -79,6 +79,7 @@ export class World {
       this.marks = d.marks.list.map(o => ({ m: this.R.mesh(o), x: o.cx, y: (o.y0 + o.y1) / 2, z: o.cz, r: o.rad, max: o.max, name: o.name }));
       const S = d.marks.solids;
       this.solids = S;
+      this.floors = d.marks.floors;
       const L = d.marks.lights;
       if (L.length) this.markLights = this.R.instSet(L);
       this.bump();
@@ -287,6 +288,16 @@ export class World {
     const pr = c.places.pier(x, z);
     if (pr != null) return pr;
     let best = null, g = 0, road = false;
+    const Q = this.floors;
+    if (Q) { // raised floors and steps of the landmarks
+      let h = 0;
+      for (let i = 0; i < Q.length; i += 7) {
+        const dx = x - Q[i], dz = z - Q[i + 1];
+        if (dx > 40 || dx < -40 || dz > 40 || dz < -40 || Q[i + 6] < h) continue;
+        if (Math.abs(dx * Q[i + 3] - dz * Q[i + 2]) < Q[i + 4] && Math.abs(dx * Q[i + 2] + dz * Q[i + 3]) < Q[i + 5]) h = Q[i + 6];
+      }
+      if (h > 0) return h;
+    }
     for (const [e, k, m] of this.cell(x, z).E) {
       {
         const ax = e.x[k - 1],

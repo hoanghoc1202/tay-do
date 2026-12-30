@@ -118,7 +118,7 @@ const P = {
   BANKGLASS: ['PAINT', 1, 0, .14, .1],
   WHITE: ['PAINT', 1.1, .45, .52, 0], PLASTER: ['STUCCO', 1.15, .42, .90, 0], CEMENT: ['CONC', .9, .6, .92, 0], ASPHALT: ['GRAVEL', .62, .85, .88, 0],
   CONCRETE: ['CONC', 1.9, .85, .88, 0], PAVE: ['CONC', .9, .6, .80, 0], PLAZA: ['CONC', 1.1, .45, .66, 0], TIN: ['STEEL', 1.4, .8, .46, .55], TILE: ['CONC', .8, .8, .78, 0],
-  BRICK: ['CONC', .7, .9, .90, 0], WOOD: ['WOOD', .9, .9, .62, 0], METAL: ['PAINT', .9, .6, .44, .45], SHUTTER: ['PAINT', 1.6, .7, .46, .30], GATE: ['PAINT', 1.3, .6, .44, .20],
+  GACHD: ['CONC', .7, .5, .62, 0], BRICK: ['CONC', .7, .9, .90, 0], WOOD: ['WOOD', .9, .9, .62, 0], METAL: ['PAINT', .9, .6, .44, .45], SHUTTER: ['PAINT', 1.6, .7, .46, .30], GATE: ['PAINT', 1.3, .6, .44, .20],
   FLOORA: ['GLAZE', 1.2, .5, .24, 0], FLOORB: ['GLAZE', 1.2, .5, .24, 0], FLOORC: ['GLAZE', 1.2, .5, .26, 0], DOORB: ['WOOD', .8, .6, .5, 0], AC: ['PAINT', .8, .4, .48, 0],
   BALUST: ['STUCCO', .7, .6, .84, 0], TANK: ['STEEL', .9, .55, .20, .95], BREEZE: ['CONC', .8, .7, .86, 0], AWNING: ['CLOTH', .5, .32, .84, 0], STONE: ['CONC', 1.1, .7, .60, 0],
   MARBLE: ['GLAZE', .5, .25, .16, 0], CERAMIC: ['GLAZE', .8, .7, .22, 0], BARK: ['WOOD', .5, 1, .95, 0], ORNATE: ['PAINT', .7, .5, .5, .2], RUBBLE: ['CONC', .8, 1, .95, 0], GOODS: ['PAINT', .7, .3, .5, 0],
@@ -129,7 +129,7 @@ const P = {
   WINE: ['STUCCO', 1.15, .7, .88, 0], WINF: ['STUCCO', 1.15, .7, .88, 0], DIRT: ['GRAVEL', .8, .9, .95, 0], ROOM: ['STUCCO', 1.2, .4, .85, 0], COPS: ['PAINT', 1, .4, .5, 0], GARA: ['PAINT', 1.2, .5, .5, 0]
 };
 const BOARD = ['CLOTH', 1.3, .42, .46, 0];
-export const isBoard = n => /^(V?SIGN|BIG|PLATE|LAB)\d/.test(n);
+export const isBoard = n => /^(V?SIGN|BIG|PLATE|LAB|DEN)\d/.test(n);
 // 3 rows of RGBA: rough, metal, depth, relief / repeats per metre, board flag, -, -
 export function matterRows() {
   const n = LN.length, o = new Uint8Array(n * 2 * 4);

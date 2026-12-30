@@ -41,6 +41,7 @@ export const SPOTS = [
     at: [-424, 3, -448, -24, 12],
     m: [-450, -22]
   },
+  { id: 'nhaco', name: 'Nhà cổ Bình Thủy', sub: 'Vườn lan, cầu thang cong, đường Bùi Hữu Nghĩa', at: [-4196.6, -3697.6, -4213, -3715, 4], m: [-4213, -3715] },
   { id: 'phat', name: 'Chùa Phật Học', sub: 'Đại lộ Hòa Bình', at: [-429, 14, -416.5, 28.4, 13], m: [-416, 30] },
   {
     id: 'nhatho',

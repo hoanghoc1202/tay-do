@@ -2441,6 +2441,208 @@ export async function paintAll(plates, put, progress, K = 1) {
       rc(x + 40, 472, 176, 14, '#fbf7ef');
     }
   });
+  // Chùa Ông: big crimson blocks with white joints, 1.6 m a side
+  await layer('GACHD', 171, () => {
+    fill('#e9dccb');
+    const h = S / 8, w = S / 4;
+    for (let j = 0; j < 8; j++)
+      for (let i = -1; i < 4; i++) {
+        const x = i * w + (j & 1 ? w / 2 : 0), d = R.r(-12, 12);
+        rc(x + 3, j * h + 3, w - 6, h - 6, rgb(164 + d, 34 + d * .4, 32 + d * .4), 'rgba(255,190,170,.16)');
+      }
+    ov(nCloud, .14);
+    ov(nFine, .2);
+  });
+  const HAN = '"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","SimHei","Songti SC",serif';
+  // painted panels: rows of 512x128, top first: name board, ridge frieze, two garden scenes, fretwork
+  await layer('DEN0', 172, () => {
+    fill('#4d565e');
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = `900 104px ${HAN}`;
+    [...'館會肇廣'].forEach((t, i) => {
+      c.fillStyle = 'rgba(0,0,0,.45)';
+      c.fillText(t, 67 + i * 126, 71);
+      c.fillStyle = '#f6bb3c';
+      c.fillText(t, 64 + i * 126, 66);
+    });
+    const line = (P, col, w) => {
+        c.strokeStyle = col;
+        c.lineWidth = w;
+        c.lineCap = c.lineJoin = 'round';
+        c.beginPath();
+        P.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]));
+        c.stroke();
+      },
+      dot = (x, y, r, col, sy = 1) => {
+        c.fillStyle = col;
+        c.beginPath();
+        c.ellipse(x, y, r, r * sy, 0, 0, TAU);
+        c.fill();
+      },
+      cloud = (x, y, r, col) => {
+        for (const [a, b, q] of [[-1, .1, .7], [0, -.25, 1], [1, .1, .75], [.4, .35, .7], [-.5, .35, .6]]) dot(x + a * r, y + b * r, r * q, col, .75);
+      };
+    // frieze: framed panels in blue, a dragon in the middle
+    rc(0, 128, 512, 128, '#f4ead0');
+    const PN = [[6, 88, 0], [98, 60, 1], [162, 30, 2], [196, 120, 3], [320, 30, 2], [354, 60, 1], [418, 88, 0]];
+    for (const [x, w, k] of PN) {
+      rc(x, 136, w, 112, k === 2 ? '#b63a34' : '#1f5fb0');
+      const g = c.createLinearGradient(0, 140, 0, 244);
+      g.addColorStop(0, k === 2 ? '#d86a5e' : '#5fb0e6');
+      g.addColorStop(1, k === 2 ? '#a83230' : '#d6eef4');
+      c.fillStyle = g;
+      c.fillRect(x + 4, 140, w - 8, 104);
+      c.save();
+      c.beginPath();
+      c.rect(x + 4, 140, w - 8, 104);
+      c.clip();
+      if (k === 2) {
+        dot(x + w / 2, 192, 10, '#f6e6c0', 1.5);
+        dot(x + w / 2, 192, 6, '#2b4a3c', 1.5);
+      } else if (k === 1) {
+        for (let i = 0; i < 7; i++) cloud(x + R.r(6, w - 6), R.r(158, 236), R.r(9, 15), R.pick(['#2f74bc', '#88b9dc', '#eef6f4', '#3d8f98']));
+      } else {
+        for (let i = 0; i < 6; i++) cloud(x + R.r(6, w - 6), R.r(214, 246), R.r(10, 16), R.pick(['#3a78a8', '#7fa8b8', '#cfe3e0']));
+        const P = [];
+        for (let i = 0; i <= 20; i++) P.push([x + 10 + i / 20 * (w - 20), 188 + Math.sin(i * .72) * (k === 3 ? 20 : 14)]);
+        line(P, '#5b3d1c', 17);
+        line(P, k === 3 ? '#e4a62c' : '#c8b04c', 12);
+        line(P.map(p => [p[0], p[1] - 3]), '#fbe08a', 3);
+        for (let i = 1; i < 20; i += 2) line([[P[i][0], P[i][1] - 6], [P[i][0] - 4, P[i][1] - 15]], '#3a9a5a', 4);
+        dot(P[20][0] - 6, P[20][1] - 3, 13, '#e9b23c');
+        dot(P[20][0] - 3, P[20][1] - 6, 3, '#20140c');
+      }
+      c.restore();
+    }
+    // two garden scenes, blue sky, a flowering branch, birds
+    for (let q = 0; q < 2; q++) {
+      const x0 = q * 256;
+      rc(x0, 256, 256, 128, '#f4ead0');
+      const g = c.createLinearGradient(0, 264, 0, 376);
+      g.addColorStop(0, '#2f7fd0');
+      g.addColorStop(1, '#c4ecf2');
+      c.fillStyle = g;
+      c.fillRect(x0 + 8, 264, 240, 112);
+      c.save();
+      c.beginPath();
+      c.rect(x0 + 8, 264, 240, 112);
+      c.clip();
+      for (let i = 0; i < 7; i++) cloud(x0 + R.r(10, 246), 374, R.r(16, 26), R.pick(['#7c8894', '#9fb0b2', '#5e7a6e']));
+      const s = q ? -1 : 1, bx = x0 + (q ? 214 : 42), T = [[bx, 372], [bx + s * 16, 340], [bx + s * 10, 316], [bx + s * 60, 298], [bx + s * 120, 306], [bx + s * 160, 288]];
+      line(T, '#4a2c1c', 9);
+      line(T.map(p => [p[0] - 1, p[1] - 2]), '#8a5a34', 4);
+      line([[bx + s * 60, 298], [bx + s * 84, 276]], '#5a3622', 5);
+      line([[bx + s * 120, 306], [bx + s * 146, 326]], '#5a3622', 5);
+      for (let i = 0; i < 34; i++) {
+        const t = R.n(), k = 2 + Math.floor(t * 3), a = T[k], b = T[k + 1], f = R.n();
+        const X = a[0] + (b[0] - a[0]) * f + R.r(-9, 9), Y = a[1] + (b[1] - a[1]) * f + R.r(-16, 14);
+        dot(X, Y, R.r(4, 7), R.pick(['#e85a78', '#f6a0b4', '#2f8a4c', '#3fa860', '#fff0f0']));
+      }
+      for (let i = 0; i < 5; i++) {
+        const X = x0 + 60 + R.r(0, 140), Y = 276 + R.r(0, 30);
+        line([[X - 7, Y - 4], [X, Y], [X + 7, Y - 5]], '#1e2a38', 2.4);
+      }
+      c.restore();
+    }
+    // fretwork: a square spiral repeated
+    rc(0, 384, 512, 128, '#f6e4c2');
+    for (let i = 0; i < 4; i++) {
+      const x = i * 128 + 12, y = 398;
+      for (const f of [0, 1]) {
+        const M = p => f ? [x + 104 - p[0], y + 100 - p[1]] : [x + p[0], y + p[1]];
+        line([[0, 100], [0, 0], [76, 0], [76, 64], [28, 64], [28, 32], [50, 32]].map(M), '#d08a62', 9);
+      }
+    }
+    c.lineCap = c.lineJoin = 'butt';
+    c.lineJoin = 'miter';
+  });
+  // couplets down the left, gold writing on red at the top right, lettering for the market and the two pagodas
+  await layer('DEN1', 173, () => {
+    const PI2 = Math.PI / 2;
+    fill('#4d565e');
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    ['志在春秋功在漢', '忠同日月義同天'].forEach((t, i) => {
+      rc(i * 64, 0, 64, S, '#454e57');
+      c.strokeStyle = '#d9a43a';
+      c.lineWidth = 3;
+      c.strokeRect(i * 64 + 5, 5, 54, S - 10);
+      c.font = `900 50px ${HAN}`;
+      [...t].forEach((q, j) => {
+        c.fillStyle = '#f6bb3c';
+        c.fillText(q, i * 64 + 32, 48 + j * 69);
+      });
+    });
+    // cement floor tile and painted ceiling panel for the old house
+    rc(128, 0, 128, 128, '#efe6d8');
+    for (const [x, y] of [[128, 0], [192, 0], [128, 64], [192, 64]]) {
+      c.save();
+      c.beginPath();
+      c.rect(x, y, 64, 64);
+      c.clip();
+      for (const [a, b] of [[0, 0], [64, 0], [0, 64], [64, 64]]) {
+        c.fillStyle = '#8f3f30';
+        c.beginPath();
+        c.arc(x + a, y + b, 27, 0, TAU);
+        c.fill();
+        c.fillStyle = '#efe6d8';
+        c.beginPath();
+        c.arc(x + a, y + b, 19, 0, TAU);
+        c.fill();
+        c.fillStyle = '#2f3438';
+        c.beginPath();
+        c.arc(x + a, y + b, 11, 0, TAU);
+        c.fill();
+      }
+      c.fillStyle = '#2f3438';
+      for (let i = 0; i < 4; i++) {
+        c.beginPath();
+        c.ellipse(x + 32 + Math.cos(i * PI2 + .785) * 12, y + 32 + Math.sin(i * PI2 + .785) * 12, 10, 5, i * PI2 + .785, 0, TAU);
+        c.fill();
+      }
+      c.restore();
+      c.strokeStyle = 'rgba(90,70,60,.5)';
+      c.lineWidth = 1;
+      c.strokeRect(x, y, 64, 64);
+    }
+    rc(256, 0, 128, 128, '#7aa868');
+    rc(262, 6, 116, 116, '#fbf3dc');
+    c.strokeStyle = '#e8b54a';
+    c.lineWidth = 4;
+    for (let i = 0; i < 4; i++) {
+      const a = i * PI2, X = 320 + Math.cos(a) * 34, Y = 64 + Math.sin(a) * 34;
+      c.beginPath();
+      c.arc(X, Y, 18, a + 1, a + 5.3);
+      c.stroke();
+      c.fillStyle = '#4f9a4a';
+      c.beginPath();
+      c.ellipse(320 + Math.cos(a + .785) * 26, 64 + Math.sin(a + .785) * 26, 20, 7, a + .785, 0, TAU);
+      c.fill();
+    }
+    c.fillStyle = '#e07a3c';
+    c.beginPath();
+    c.arc(320, 64, 9, 0, TAU);
+    c.fill();
+    rc(384, 0, 128, 256, '#b3231d');
+    c.strokeStyle = '#f0bd48';
+    c.lineWidth = 7;
+    c.strokeRect(390, 6, 116, 244);
+    c.font = `900 92px ${HAN}`;
+    c.fillStyle = '#ffd35a';
+    c.fillText('福', 448, 76);
+    c.fillText('壽', 448, 182);
+    const strip = (y, t, b, fg, wt = 900, w = 356, sz = 52) => {
+      rc(128, y, 384, 64, b);
+      fit(t, w, sz, FONTS[0], wt);
+      c.fillStyle = fg;
+      c.fillText(t, 320, y + 34);
+    };
+    strip(256, 'CHỢ CẦN THƠ', '#fbecc6', '#a8241c');
+    strip(320, 'CHỢ CẦN THƠ KÍNH CHÀO QUÝ KHÁCH', '#4c1a16', '#ffd98a');
+    strip(384, 'CHÙA MUNIR ANSAY', '#e9f4f8', '#1d5f9c');
+    strip(448, 'PHẬT GIÁO VIỆT NAM', '#7c1c16', '#ffdc86');
+  });
 }
 // small helper textures: tiling noise (R clouds, G blobs, B fine, A streaks) and wave normals
 export function noiseTex(n = 256) {
