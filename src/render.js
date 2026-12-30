@@ -187,14 +187,19 @@ export class Renderer {
     this.casc = [0, 1, 2, 3].map(() => ({ ok: false, c: [0, 0, 0], m: new Float32Array(16) }));
     this.lr = { x: 1e9, z: 1e9, S: 512, ver: -1 };
     this.mk();
-    this.lampT = this.tex2(1024, 1024, ...this.HDR, gl.LINEAR, gl.CLAMP_TO_EDGE);
-    this.lampF = this.fbo(this.lampT);
-    this.hgtT = this.tex2(1024, 1024, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE);
-    this.hgtF = this.fbo(this.hgtT);
-    const rb = gl.createRenderbuffer();
-    gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, 1024, 1024);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+    // the view from above is kept twice: one is shown while the other is being painted
+    this.tops = [0, 1].map(() => {
+      const lampT = this.tex2(1024, 1024, ...this.HDR, gl.LINEAR, gl.CLAMP_TO_EDGE),
+        lampF = this.fbo(lampT),
+        hgtT = this.tex2(1024, 1024, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE),
+        hgtF = this.fbo(hgtT),
+        rb = gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, 1024, 1024);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+      return { lampT, lampF, hgtT, hgtF };
+    });
+    Object.assign(this, this.tops[0]);
     this.shadowAlloc();
     this.models = {};
     this.sz = new Float32Array(64);
@@ -252,7 +257,7 @@ export class Renderer {
     if (this.shT) gl.deleteTexture(this.shT);
     this.shT = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.shT);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.DEPTH_COMPONENT16, n, n, 4);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.DEPTH_COMPONENT16, n, n, 5);
     const p = (k, v) => gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
     p(gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     p(gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -260,7 +265,9 @@ export class Renderer {
     p(gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     p(gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
     p(gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
-    this.shF = [0, 1, 2, 3].map(i => {
+    this.lay = [0, 1, 2, 3, 4];
+    this.jobs = [];
+    this.shF = this.lay.map(i => {
       const f = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, f);
       gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, this.shT, 0, i);
@@ -388,6 +395,7 @@ export class Renderer {
     this.progs = {};
     this.mk();
     if (old.sm !== this.q.sm) this.shadowAlloc();
+    this.jobs = [];
     if (old.dyn !== this.q.dyn) this.act.alloc();
     for (const c of this.casc) c.ok = false;
     this.W = 0;
@@ -463,6 +471,7 @@ export class Renderer {
   }
   free(m) {
     const gl = this.gl;
+    m.dead = true;
     gl.deleteVertexArray(m.v);
     gl.deleteBuffer(m.b);
     gl.deleteBuffer(m.i);
@@ -491,6 +500,7 @@ export class Renderer {
     return q;
   }
   freeSet(q) {
+    q.dead = true;
     this.gl.deleteVertexArray(q.v);
     this.gl.deleteBuffer(q.b);
   }
@@ -675,8 +685,8 @@ export class Renderer {
       this.w0[3],
       clip,
       skyz,
-      0,
-      0
+      this.lay[2],
+      this.lay[3]
     ], 80);
     {
       const a = this.act, c = a.c;
@@ -713,7 +723,7 @@ export class Renderer {
     const gl = this.gl;
     for (const t of list) {
       const m = pick(t);
-      if (!m || !(m.c[g0] || m.c[g1])) continue;
+      if (!m || m.dead || !(m.c[g0] || m.c[g1])) continue;
       gl.uniform4f(u.uOrg, m.x - cam[0], -cam[1], m.z - cam[2], m.sc);
       gl.bindVertexArray(m.v);
       this.draw(m, g0, g1);
@@ -796,84 +806,120 @@ export class Renderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, d, gl.STREAM_DRAW);
   }
+  // Four shadow maps round the camera. The two small ones are drawn at once, the two big ones are painted
+  // on a spare layer a few tiles per frame and shown when finished, so no single frame has to pay for all.
   shadows(w, cam, env) {
-    const gl = this.gl, L = this.sun, q = this.q;
-    const up = Math.abs(L[1]) > .99 ? [0, 0, 1] : [0, 1, 0];
-    let r = [up[1] * L[2] - up[2] * L[1], up[2] * L[0] - up[0] * L[2], up[0] * L[1] - up[1] * L[0]];
-    const l = Math.hypot(...r);
-    r = r.map(v => v / l);
-    const u = [L[1] * r[2] - L[2] * r[1], L[2] * r[0] - L[0] * r[2], L[0] * r[1] - L[1] * r[0]];
+    const L = this.sun, q = this.q, now = performance.now();
     let did = 0;
     for (let k = 0; k < 4; k++) {
       const c = this.casc[k],
         R = q.casc[k],
         mv = Math.hypot(cam[0] - c.c[0], (cam[1] - c.c[1]) * .7, cam[2] - c.c[2]),
         sd = c.s ? c.s[0] * L[0] + c.s[1] * L[1] + c.s[2] * L[2] : 0;
-      const stale = !c.ok || mv > R * .13 || sd < [1 - 2e-7, 1 - 5e-7, 1 - 2e-6, 1 - 8e-6][k] || c.ver !== w.vers[k] && (k > 1 ? performance.now() - c.at > (k > 2 ? 900 : 450) : true);
-      if (!stale || (did >= 2 && c.ok)) continue;
+      const stale = !c.ok || mv > R * .13 || sd < [1 - 2e-7, 1 - 5e-7, 1 - 4e-6, 1 - 2e-5][k] || c.ver !== w.vers[k] && (k > 1 ? now - c.at > (k > 2 ? 1500 : 600) : true);
+      if (!stale) continue;
+      const far = k > 1 && c.ok && mv < R * .6;
+      if (far) {
+        if (!this.jobs.some(j => j.k === k || j.k > 1 && j.k < 4)) this.jobs.push({ k, run: this.cascade(k, w, cam, env, 4) });
+        continue;
+      }
+      if (did && c.ok) continue;
       did++;
-      const tx = R * 2 / q.sm,
-        a = Math.round((cam[0] * r[0] + cam[1] * r[1] + cam[2] * r[2]) / tx) * tx,
-        b = Math.round((cam[0] * u[0] + cam[1] * u[1] + cam[2] * u[2]) / tx) * tx,
-        d = cam[0] * L[0] + cam[1] * L[1] + cam[2] * L[2];
-      c.c = [0, 1, 2].map(i => r[i] * a + u[i] * b + L[i] * d);
-      const zr = R + 190;
-      c.m = new Float32Array([r[0] / R, u[0] / R, -L[0] / zr, 0, r[1] / R, u[1] / R, -L[1] / zr, 0, r[2] / R, u[2] / R, -L[2] / zr, 0, 0, 0, 0, 1]);
-      c.ok = true;
-      c.s = L.slice();
-      c.ver = w.vers[k];
-      c.at = performance.now();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.shF[k]);
+      this.jobs = this.jobs.filter(j => j.k !== k);
+      for (const _ of this.cascade(k, w, cam, env, this.lay[k])) this.stat.calls++;
+    }
+    return did;
+  }
+  // one step of the slow painting. The next job waits until this one is done.
+  chores(busy) {
+    const j = this.jobs[0];
+    if (!j || busy && (j.wait = (j.wait || 0) + 1) < 3) return;
+    j.wait = 0;
+    if (j.run.next().done) this.jobs.shift();
+  }
+  *cascade(k, w, cam, env, slot) {
+    const gl = this.gl, L = this.sun.slice(), q = this.q, c = this.casc[k], R = q.casc[k], ver = w.vers[k], spread = slot === 4;
+    const up = Math.abs(L[1]) > .99 ? [0, 0, 1] : [0, 1, 0];
+    let r = [up[1] * L[2] - up[2] * L[1], up[2] * L[0] - up[0] * L[2], up[0] * L[1] - up[1] * L[0]];
+    const l = Math.hypot(...r);
+    r = r.map(v => v / l);
+    const u = [L[1] * r[2] - L[2] * r[1], L[2] * r[0] - L[0] * r[2], L[0] * r[1] - L[1] * r[0]];
+    const tx = R * 2 / q.sm,
+      a = Math.round((cam[0] * r[0] + cam[1] * r[1] + cam[2] * r[2]) / tx) * tx,
+      b = Math.round((cam[0] * u[0] + cam[1] * u[1] + cam[2] * u[2]) / tx) * tx,
+      d = cam[0] * L[0] + cam[1] * L[1] + cam[2] * L[2],
+      C = [0, 1, 2].map(i => r[i] * a + u[i] * b + L[i] * d),
+      zr = R + 190,
+      m = new Float32Array([r[0] / R, u[0] / R, -L[0] / zr, 0, r[1] / R, u[1] / R, -L[1] / zr, 0, r[2] / R, u[2] / R, -L[2] / zr, 0, 0, 0, 0, 1]);
+    const show = () => Object.assign(c, { c: C, m, ok: true, s: L, ver, at: performance.now() });
+    if (!spread) show();
+    const P = planes(m),
+      ls = w.pick(C, R * 1.6 + 60, k < 2 ? q.r0 : k === 2 ? 70 : 0).filter(t => boxIn(P, t.x0 - C[0], -6 - C[1], t.z0 - C[2], t.x0 + 128 - C[0], t.y1 - C[1], t.z0 + 128 - C[2]));
+    const on = cull => {
+      this.frame(2, m, C, env);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.shF[slot]);
       gl.viewport(0, 0, q.sm, q.sm);
       gl.colorMask(false, false, false, false);
       gl.depthMask(true);
-      gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1.7, 3);
-      const C = c.c,
-        P = planes(c.m),
-        ls = w.pick(C, R * 1.6 + 60, k < 2 ? q.r0 : k === 2 ? 70 : 0).filter(t => boxIn(P, t.x0 - C[0], -6 - C[1], t.z0 - C[2], t.x0 + 128 - C[0], t.y1 - C[1], t.z0 + 128 - C[2]));
-      this.frame(2, c.m, C, env);
-      const o = { u: null };
-      let U = this.use('ds');
-      gl.uniformMatrix4fv(U.uLVP, false, c.m);
-      gl.enable(gl.CULL_FACE);
-      gl.cullFace(gl.BACK);
-      this.tiles(ls, C, U, t => t.m, 0, k < 2 ? 1 : 0);
-      this.tiles(w.marks.filter(m => sphIn(P, m.x - C[0], m.y - C[1], m.z - C[2], m.r)), C, U, t => t.m, 0, 1);
+      if (cull) {
+        gl.enable(gl.CULL_FACE);
+        gl.cullFace(gl.BACK);
+      } else gl.disable(gl.CULL_FACE);
+    };
+    const off = () => {
       gl.disable(gl.CULL_FACE);
-      if (k < 2) {
-        U = this.use('dc');
-        gl.uniformMatrix4fv(U.uLVP, false, c.m);
-        this.tiles(ls, C, U, t => t.m, 3, 3);
-      }
-      if (k < 3) {
-        const S = this.gather(ls, C, P, k ? 0 : 18, k < 2 ? 95 : 200, .8, k ? 1 : 0, w.still || w.extra);
-        this.upload(this.dynS, S.data);
-        U = this.use('dis');
-        gl.uniformMatrix4fv(U.uLVP, false, c.m);
-        this.batches(S, this.dynS, U, 0, 1);
-        U = this.use('dic');
-        gl.uniformMatrix4fv(U.uLVP, false, c.m);
-        this.batches(S, this.dynS, U, 3, 3);
-      }
-      if (k > 1) {
-        U = this.use('dbb');
-        gl.uniformMatrix4fv(U.uLVP, false, c.m);
-        gl.uniform4fv(U.uSz, this.sz);
-        gl.uniform4f(U.uCut, k === 2 ? 200 : 0, 0, 0, 0);
-        const h = Math.hypot(L[0], L[2]) || 1;
-        gl.uniform3f(U.uFace, L[0] / h, 0, L[2] / h);
-        this.boards(ls);
-      }
       gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.colorMask(true, true, true, true);
+    };
+    const use = n => {
+      const U = this.use(n);
+      gl.uniformMatrix4fv(U.uLVP, false, m);
+      return U;
+    };
+    on(true);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    const g1 = k < 2 ? 1 : 0, solid = ls.concat(w.marks.filter(q => sphIn(P, q.x - C[0], q.y - C[1], q.z - C[2], q.r)));
+    for (let i = 0; i < solid.length;) {
+      const U = use('ds');
+      let n = 0;
+      const from = i;
+      while (i < solid.length && (!spread || n < 9e5)) n += solid[i].m ? solid[i].m.c[0] + solid[i++].m.c[1] * g1 : +!++i;
+      this.tiles(solid.slice(from, i), C, U, t => t.m, 0, g1);
+      if (spread) {
+        off();
+        yield;
+        on(true);
+      }
+    }
+    gl.disable(gl.CULL_FACE);
+    if (k < 2) this.tiles(ls, C, use('dc'), t => t.m, 3, 3);
+    if (k < 3) {
+      const S = this.gather(ls, C, P, k ? 0 : 18, k < 2 ? 95 : 200, .8, k ? 1 : 0, w.still || w.extra);
+      this.upload(this.dynS, S.data);
+      this.batches(S, this.dynS, use('dis'), 0, 1);
+      this.batches(S, this.dynS, use('dic'), 3, 3);
+    }
+    if (k > 1) {
+      const U = use('dbb');
+      gl.uniform4fv(U.uSz, this.sz);
+      gl.uniform4f(U.uCut, k === 2 ? 200 : 0, 0, 0, 0);
+      const h = Math.hypot(L[0], L[2]) || 1;
+      gl.uniform3f(U.uFace, L[0] / h, 0, L[2] / h);
+      this.boards(ls);
+    }
+    off();
+    if (spread) {
+      [this.lay[k], this.lay[4]] = [this.lay[4], this.lay[k]];
+      [this.shF[k], this.shF[4]] = [this.shF[4], this.shF[k]];
+      show();
     }
   }
   boards(ls) {
     const gl = this.gl;
     for (const t of ls)
-      if (t.trees && t.trees.n) {
+      if (t.trees && t.trees.n && !t.trees.dead) {
         gl.bindVertexArray(t.trees.v);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, t.trees.n);
         this.stat.calls++;
@@ -881,43 +927,60 @@ export class Renderer {
       }
   }
   topDown(w, cam, env) {
-    const gl = this.gl, lr = this.lr, x = Math.round(cam[0] / 8) * 8 - 256, z = Math.round(cam[2] / 8) * 8 - 256;
-    if (Math.hypot(x - lr.x, z - lr.z) < 40 && (lr.ver === w.vers[4] || performance.now() - lr.at < 500)) return;
-    lr.x = x;
-    lr.z = z;
-    lr.ver = w.vers[4];
-    lr.at = performance.now();
-    const C = [x + 256, 0, z + 256], ls = w.pick(C, 420, this.q.hq ? 64 : 0);
+    const lr = this.lr, x = Math.round(cam[0] / 8) * 8 - 256, z = Math.round(cam[2] / 8) * 8 - 256, far = Math.hypot(x - lr.x, z - lr.z);
+    if (far < 40 && (lr.ver === w.vers[4] || performance.now() - lr.at < 1200)) return;
+    if (far < 150) {
+      if (!this.jobs.some(j => j.k === 9)) this.jobs.push({ k: 9, run: this.above(w, x, z, env, true) });
+      return;
+    }
+    this.jobs = this.jobs.filter(j => j.k !== 9);
+    for (const _ of this.above(w, x, z, env, false)) this.stat.calls++;
+  }
+  *above(w, x, z, env, spread) {
+    const gl = this.gl, ver = w.vers[4], hq = this.q.hq, to = this.tops.find(t => t.hgtT !== this.hgtT);
+    const C = [x + 256, 0, z + 256], ls = w.pick(C, 420, hq ? 64 : 0);
     const m = new Float32Array([1 / 256, 0, 0, 0, 0, 0, -1 / 200, 0, 0, 1 / 256, 0, 0, 0, 0, 0, 1]);
+    const on = n => {
+      this.frame(2, m, C, env);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, to.hgtF);
+      gl.viewport(0, 0, 1024, 1024);
+      gl.depthMask(true);
+      gl.disable(gl.CULL_FACE);
+      const U = this.use(n);
+      gl.uniformMatrix4fv(U.uLVP, false, m);
+      return U;
+    };
+    on('hs');
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const part = function* (list, name, pick, g0, g1) {
+      for (let i = 0; i < list.length;) {
+        const from = i;
+        let n = 0;
+        while (i < list.length && (!spread || n < 9e5)) {
+          const q = pick(list[i++]);
+          if (q) for (let g = g0; g <= g1; g++) n += q.c[g];
+        }
+        this.tiles(list.slice(from, i), C, on(name), pick, g0, g1);
+        if (spread) yield;
+      }
+    }.bind(this);
+    if (hq) yield* part(ls, 'hl', t => t.land, 1, 1);
+    yield* part(ls.concat(w.marks.filter(q => Math.abs(q.x - C[0]) < 400 && Math.abs(q.z - C[2]) < 400)), 'hs', t => t.m, 0, hq ? 1 : 0);
     this.frame(2, m, C, env);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.hgtF);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, to.hgtT);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to.lampF);
     gl.viewport(0, 0, 1024, 1024);
     gl.clearColor(0, 0, 0, 1);
-    gl.depthMask(true);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.disable(gl.CULL_FACE);
-    let U;
-    if (this.q.hq) {
-      U = this.use('hl');
-      gl.uniformMatrix4fv(U.uLVP, false, m);
-      this.tiles(ls, C, U, t => t.land, 1, 1);
-    }
-    U = this.use('hs');
-    gl.uniformMatrix4fv(U.uLVP, false, m);
-    this.tiles(ls, C, U, t => t.m, 0, this.q.hq ? 1 : 0);
-    this.tiles(w.marks.filter(q => Math.abs(q.x - C[0]) < 400 && Math.abs(q.z - C[2]) < 400), C, U, t => t.m, 0, 0);
-    gl.activeTexture(gl.TEXTURE3);
-    gl.bindTexture(gl.TEXTURE_2D, this.hgtT);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.lampF);
-    gl.viewport(0, 0, 1024, 1024);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     this.use('lm');
-    for (const t of this.q.hq ? w.pick(C, 420, 0) : ls)
-      if (t.lights) {
+    for (const t of hq ? w.pick(C, 420, 0) : ls)
+      if (t.lights && !t.lights.dead) {
         gl.bindVertexArray(t.lights.v);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, t.lights.n);
       }
@@ -927,6 +990,8 @@ export class Renderer {
     }
     gl.disable(gl.BLEND);
     gl.enable(gl.DEPTH_TEST);
+    Object.assign(this, to);
+    Object.assign(this.lr, { x, z, ver, at: performance.now() });
   }
   bindAll() {
     const gl = this.gl,
@@ -1036,9 +1101,10 @@ export class Renderer {
     this.bindAll();
     const A = this.act;
     if (A.ready) A.upload();
-    this.shadows(w, cam, env);
+    const busy = this.shadows(w, cam, env);
     if (A.ready) A.shadow(env);
     this.topDown(w, cam, env);
+    this.chores(busy);
     this.bindAll();
     const wy = env.water, wet = w.waterNear(cam, P);
     let has = 0;

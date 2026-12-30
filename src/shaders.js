@@ -68,17 +68,17 @@ float shadow(vec3 p,vec3 N){
 #ifdef NOSHADOW
  return 1.;
 #else
- for(int i=0;i<4;i++){vec3 q=(uSh[i]*vec4(p+N*uTexel[i]*1.6,1.)).xyz;vec2 e=abs(q.xy-.5);if(max(e.x,e.y)<.492&&q.z<1.){
+ for(int i=0;i<4;i++){vec3 q=(uSh[i]*vec4(p+N*uTexel[i]*1.6,1.)).xyz;vec2 e=abs(q.xy-.5);if(max(e.x,e.y)<.492&&q.z<1.){float l=i<2?float(i):i==2?uClip.z:uClip.w;
 #ifdef SOFT
   float a=ign(gl_FragCoord.xy)*6.2832,c=cos(a),s=sin(a);float r=(i==0?1.9:i==1?1.35:1.)/float(textureSize(uShT,0).x);mat2 m=mat2(c,s,-s,c)*r;float t=0.;
-  t+=texture(uShT,vec4(q.xy+m*vec2(-.94,-.35),float(i),q.z));t+=texture(uShT,vec4(q.xy+m*vec2(.95,-.4),float(i),q.z));t+=texture(uShT,vec4(q.xy+m*vec2(-.2,.95),float(i),q.z));t+=texture(uShT,vec4(q.xy+m*vec2(.34,.3),float(i),q.z));t+=texture(uShT,vec4(q.xy+m*vec2(-.3,-.3),float(i),q.z));
+  t+=texture(uShT,vec4(q.xy+m*vec2(-.94,-.35),l,q.z));t+=texture(uShT,vec4(q.xy+m*vec2(.95,-.4),l,q.z));t+=texture(uShT,vec4(q.xy+m*vec2(-.2,.95),l,q.z));t+=texture(uShT,vec4(q.xy+m*vec2(.34,.3),l,q.z));t+=texture(uShT,vec4(q.xy+m*vec2(-.3,-.3),l,q.z));
 #ifdef HQ
-  m*=1.9;t+=texture(uShT,vec4(q.xy+m*vec2(.1,-.95),float(i),q.z))+texture(uShT,vec4(q.xy+m*vec2(-.85,.45),float(i),q.z))+texture(uShT,vec4(q.xy+m*vec2(.7,.62),float(i),q.z));t*=.125;
+  m*=1.9;t+=texture(uShT,vec4(q.xy+m*vec2(.1,-.95),l,q.z))+texture(uShT,vec4(q.xy+m*vec2(-.85,.45),l,q.z))+texture(uShT,vec4(q.xy+m*vec2(.7,.62),l,q.z));t*=.125;
 #else
   t*=.2;
 #endif
 #else
-  float t=texture(uShT,vec4(q.xy,float(i),q.z));
+  float t=texture(uShT,vec4(q.xy,l,q.z));
 #endif
   if(i==3){float f=smoothstep(.4,.49,max(e.x,e.y));t=mix(t,1.,f);}return t;}}
  return 1.;
