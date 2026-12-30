@@ -126,7 +126,7 @@ void main(){
   gls=clamp(1.-t.a*2.,0.,1.);float tn=clamp(t.a*2.-1.,0.,1.);alb=t.rgb*mix(vec3(1.),vC.rgb,tn);
  #endif
  if((fl&16u)!=0u)alb*=vT;
- bool gnd=(fl&1u)!=0u;if(gnd||N.y>.9){vec4 n=texture(uNoi,W.xz*.017);alb*=.86+.28*n.r;}
+ bool gnd=(fl&1u)!=0u;if(gnd||N.y>.9){vec4 n=texture(uNoi,W.xz*.017);alb*=.86+.28*n.r;if(gnd&&vD.x!=${L.ASPHALT}u&&gls<.5&&(fl&4u)==0u){float k=texture(uNoi,W.xz*.047).g*.6+texture(uNoi,W.xz*.21).r*.4;alb*=mix(vec3(.93),vec3(.60,.575,.53),smoothstep(.44,.72,k)*.8);}}
 #endif
  float ao=vC.a;vec3 L=uSun.xyz;float wt=0.;
 #if !defined(CUT)&&!defined(LANDM)
@@ -144,7 +144,8 @@ void main(){
  float nl=dot(N,L);float sh=1.;bool leaf=(fl&64u)!=0u;if(nl>0.||leaf){sh=shadow(vP,leaf?L*.6:normalize(vN));if(sh>.02)sh=min(sh,shadowDyn(vP,normalize(vN)));}sh=mix(1.,sh,uSunC.w);
  float cn=canyon(vP,normalize(vN));
 #if !defined(INSTF)&&!defined(PARTS)
- if(abs(N.y)<.5){float b=W.y+(texture(uNoi,vec2(W.x+W.z,W.y)*.11).g-.5)*.9;alb*=mix(.66,1.,smoothstep(-.1,1.1,b));}
+ if(abs(N.y)<.5){float b=W.y+(texture(uNoi,vec2(W.x+W.z,W.y)*.11).g-.5)*.9;alb*=mix(.66,1.,smoothstep(-.1,1.1,b));
+  if(gls<.5&&(fl&134u)==0u&&vD.x!=${L.WHITE}u&&D<260.&&inRm(vP)<.5){float s=W.x*N.z-W.z*N.x,hd=fract(float(vD.w)*.381);vec4 n0=texture(uNoi,vec2(s*.19,W.y*.013+hd));float rn=n0.b,k=n0.r*.55+texture(uNoi,vec2(s*.027+hd,W.y*.034)).g*.45;float g=smoothstep(.50,.74,k)*(.35+.65*hd);g=max(g*(.55+.45*rn),0.);alb*=mix(vec3(1.),vec3(.50,.485,.44),g*.85*smoothstep(260.,160.,D));}}
 #endif
  vec3 amb=mix(uBot.rgb,uTop.rgb,N.y*.5+.5)*ao*cn;vec3 dif;vec3 ll=lamps(vP,N)*(.35+.65*ao);
  if(leaf){float w=clamp((nl+.45)/1.45,0.,1.);float tr=pow(max(dot(-V,L),0.),4.)*.6+.07;dif=uSunC.rgb*sh*(w*.86*ao+tr*vec3(.95,1.05,.42)*ao)+amb+ll;alb=mix(alb,vec3(dot(alb,vec3(.35,.5,.15))),.16);}

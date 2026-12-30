@@ -109,9 +109,43 @@ const SIGNS = [
   ['SỮA HẠT – NGŨ CỐC', 'Tươi mỗi ngày', '#f4f0e0', '#5b7f2b', '#a0692c', '🌰'],
   ['KIM KHÍ ĐIỆN MÁY', 'Dụng cụ · Máy bơm · Dây điện', '#e2e6ea', '#0d3f86', '#c4161c', '🔩'],
   ['CÂU LẠC BỘ THỂ HÌNH', 'Gym · Yoga · Boxing', '#17181c', '#ff4338', '#fff', '🏋️'],
-  ['QUÁN CHAY AN NHIÊN', 'Cơm · Bún · Lẩu nấm', '#7a4a12', '#ffe9a8', '#fff', '🪷']
+  ['QUÁN CHAY AN NHIÊN', 'Cơm · Bún · Lẩu nấm', '#7a4a12', '#ffe9a8', '#fff', '🪷'],
+  // from here on boards are numbered straight: board 64 + n
+  ['BÁNH XÈO CỐNG CHÙA', 'Bánh xèo · Gỏi cuốn · Rau rừng', '#f4e3b0', '#8a1f12', '#2e6b36', '🥞', 3],
+  ['CÀ PHÊ SÂN VƯỜN', 'Yên tĩnh · Mát mẻ', '#e8e2d2', '#33432c', '#7a5a34', '☕', 7],
+  ['VLXD HƯNG THỊNH', 'Cát · Đá · Xi măng · Gạch · Sắt', '#1a4d9c', '#fff', '#ffd400', '🧱', 6],
+  ['TÔN – XÀ GỒ BẢY LỰC', 'Cán tôn tại chỗ', '#cfd8dd', '#0d4a8a', '#c4161c', '🏗️', 6],
+  ['SƠN NƯỚC BẢY MÀU', 'Pha màu bằng máy', '#ffffff', '#d2232a', '#1b63b0', '🎨', 6],
+  ['ĐIỆN NƯỚC ÚT THƠ', 'Sửa nhanh · Có mặt sau 15 phút', '#ffe14a', '#1b3f8b', '#c4161c', '🔌', 6],
+  ['RỬA XE TÁM CHƯƠNG', 'Rửa xe · Hút bụi · Thay nhớt', '#0e86c8', '#fff', '#ffe14a', '🚿', 6],
+  ['TIỆM MAY ÁO DÀI NGỌC', 'May đo · Lấy gấp', '#7a1238', '#ffe3c0', '#fff', '🪡', 2],
+  ['GIÀY BA LÔ TÚI XÁCH', 'Đồng giá 199K', '#e02020', '#fff', '#ffe14a', '🎒', 2],
+  ['QUẦN ÁO TRẺ EM BI BI', 'Từ 0 đến 12 tuổi', '#ffe9f0', '#d9467f', '#2a7fb8', '🧒', 2],
+  ['ĐỒ LÓT – ĐỒ BỘ CHỊ TƯ', 'Hàng mới mỗi tuần', '#f7c6d6', '#8a1b4d', '#5a1e63', '👚', 2],
+  ['TRẠM SẠC ĐIỆN THOẠI', 'Pin · Ốp lưng · Dán màn hình', '#111418', '#39d0ff', '#fff', '🔋', 5],
+  ['CAMERA AN TÂM', 'Lắp đặt · Bảo hành tận nơi', '#0c2f66', '#fff', '#ffcf33', '📹', 5],
+  ['TỦ THUỐC XANH', 'Thuốc · Thiết bị y tế', '#e8f6ee', '#0b7a3e', '#0a57a4', '💊', 4],
+  ['PHÒNG KHÁM MẮT SÁNG', 'Khám từ 17g đến 20g', '#ffffff', '#0a7a8a', '#c4161c', '🩺', 4],
+  ['TẠP HÓA NĂM RẠNG', 'Bia · Nước ngọt · Gạo · Gas', '#0f8a4a', '#fff', '#ffe14a', '🥫', 1],
+  ['ĐẠI LÝ GAS – NƯỚC SUỐI', 'Gọi là giao', '#1670c0', '#fff', '#ffe14a', '💧', 1],
+  ['TRỨNG GÀ TRỨNG VỊT', 'Sỉ và lẻ', '#fbf3d6', '#a8461c', '#5a2b00', '🥚', 1],
+  ['CƠM GÀ XỐI MỠ', 'Gà giòn · Canh chua · Trà đá', '#d92a1c', '#fff36b', '#fff', '🍗', 3],
+  ['HỦ TIẾU GÕ', 'Từ 17 giờ', '#fff6de', '#c4242b', '#1b3f8b', '🍜', 3],
+  ['BÁNH CANH GIÒ HEO', 'Bún · Bánh canh · Cháo lòng', '#0a5f8a', '#fff', '#ffe14a', '🥘', 3],
+  ['CƠM CHAY TÂM AN', 'Buffet rằm và mùng một', '#6b3d10', '#ffe9a8', '#fff', '🥗', 3],
+  ['TRÀ SỮA NHÀ LÁ', 'Size lớn 25K', '#d8ead0', '#2c5a34', '#a8461c', '🧋', 7],
+  ['SINH TỐ CÔ HƯƠNG', 'Bơ · Mãng cầu · Dâu tằm', '#ff8a1f', '#fff', '#5a2b00', '🥑', 7],
+  ['KEM BƠ BỜ HỒ', 'Kem bơ · Yaourt dẻo', '#dff2ea', '#2a7a5a', '#c23b6b', '🍨', 7],
+  ['NỆM MÚT GIA ĐÌNH', 'Trả góp 0%', '#13408a', '#fff', '#ffd400', '🛏️', 1],
+  ['MỸ PHẨM HOA MỘC', 'Hàng có hóa đơn', '#fdeef2', '#b8436a', '#444444', '💄', 4],
+  ['SÁCH CŨ ÔNG GIÁO', 'Mua · Bán · Đổi', '#3a2a1c', '#f0d9a8', '#fff', '📖', 1],
+  ['IN – PHOTO MINH CHÂU', 'In màu · In bảng hiệu', '#ffffff', '#1b63b0', '#d2232a', '🖨️', 5],
+  ['TIỆM GỖ THẦY BA', 'Cửa · Tủ · Bàn thờ', '#5a3419', '#ffe2ae', '#fff', '🪑', 6],
+  ['VÀNG BẠC KIM PHÁT ĐẠT', 'Mua bán đúng giá', '#8c0d14', '#ffe07a', '#fff', '💎', 5],
+  ['BẢO HIỂM XE – VÉ SỐ', 'Đại lý cấp một', '#ffd23c', '#a30d14', '#1b3f8b', '🎟️', 1]
 ];
-export const SIGNCAT = '3334441433322244433311333344424411444444411443333311424141231143'.split('').map(Number);
+export const signAt = k => k < 64 ? ((k >> 2) * 4 + (k & 3) * 17) % 64 : k;
+export const SIGNCAT = '3374551633722251433711333344126511664444411543373765624611277643'.split('').map(Number).concat(SIGNS.slice(64).map(s => s[6]));
 const VS = [
   ['KHÁCH SẠN', '#0c2c54', '#ffe5a0'],
   ['NHÀ THUỐC', '#0b7a3e', '#fff'],
@@ -254,6 +288,7 @@ export async function paintAll(plates, put, progress) {
   // ---- shared painters
   const goods = (x, y, w, h, cols, bot) => {
     let u = x;
+    if (bot) gr(x, y - 8, w, h + 8, ['rgba(20,14,8,.55)', 'rgba(20,14,8,.3)']);
     while (u < x + w - 5) {
       const k = R.r(7, 24), hh = h * R.r(.5, .95), col = R.pick(cols), n = R.i(3) + 1, kind = R.i(3);
       for (let i = 0; i < n && u < x + w - k; i++) {
@@ -276,6 +311,7 @@ export async function paintAll(plates, put, progress) {
       u += R.r(0, 4);
     }
     if (bot) {
+      gr(x, y - 8, w, h * .62, ['rgba(14,10,6,.5)', 'rgba(14,10,6,0)']);
       rc(x, y + h, w, bot, 'rgba(236,232,224,1)');
       rc(x, y + h + bot, w, 6, 'rgba(0,0,0,.35)');
     }
@@ -663,9 +699,9 @@ export async function paintAll(plates, put, progress) {
     }
   });
   await layer('SHOP3', 22, () => {
-    room('#dfe3cf', '#b39a80');
+    room('#b7b698', '#8f7a64');
     for (let y = 180; y < 440; y += 26)
-      for (let x = 0; x < S; x += 26) rc(x + 1, y + 1, 24, 24, 'rgba(255,255,255,.34)');
+      for (let x = 0; x < S; x += 26) rc(x + 1, y + 1, 24, 24, 'rgba(255,255,255,.16)');
     rc(26, 50, 190, 96, '#c4242b');
     c.fillStyle = '#ffe9a0';
     c.font = '900 30px "Be Vietnam Pro",Arial';
@@ -716,7 +752,9 @@ export async function paintAll(plates, put, progress) {
   await layer('GOODS', 24, () => {
     fill('#cbbd9f', G5);
     for (let r = 0; r < 6; r++) goods(4, 26 + r * 76, 504, 60, BR, 6);
+    for (const x of [0, 168, 338, 506]) rc(x, 0, 6, 480, '#a49c8e');
     rc(0, 480, S, 32, '#6c5c4a');
+    rc(0, 0, S, S, 'rgba(40,30,18,.2)');
   });
   // windows
   const bars = (x, y, w, h, n, col) => {
@@ -1163,8 +1201,10 @@ export async function paintAll(plates, put, progress) {
   });
   await layer('BARK', 52, () => {
     fill('#9a948a');
-    ov(nStreak, .303);
-    ov(nBlot, .34);
+    ov(nStreak, .16);
+    ov(nBlot, .5);
+    ov(nCloud, .4);
+    speck(26, 10, 40, ['rgba(206,208,190,.5)', 'rgba(110,122,86,.45)'], .45);
     for (let i = 0; i < 150; i++) {
       const x = R.n() * S, y = R.n() * S;
       c.strokeStyle = `rgba(48,38,30,${R.r(.2, .5)})`;
@@ -1399,10 +1439,10 @@ export async function paintAll(plates, put, progress) {
     rc(x, y, w, 2, 'rgba(0,0,0,.35)');
     rc(x, y + h - 2, w, 2, 'rgba(0,0,0,.35)');
   };
-  for (let q = 0; q < 16; q++) {
-    await layer('SIGN' + q, 90 + q, () => {
+  for (let q = 0; q < 24; q++) {
+    await layer('SIGN' + q, q < 16 ? 90 + q : 184 + q, () => {
       fill('#222', G5);
-      for (let i = 0; i < 4; i++) board(SIGNS[(q * 4 + i * 17) % 64], 0, i * 128, S, 128, q * 4 + i);
+      for (let i = 0; i < 4; i++) board(SIGNS[signAt(q * 4 + i)], 0, i * 128, S, 128, q * 4 + i);
     });
     if (q % 4 === 3) await progress();
   }
@@ -1785,6 +1825,331 @@ export async function paintAll(plates, put, progress) {
       c.fill();
     }
   });
+  // ---- weathered town surfaces
+  await layer('PARTY', 181, () => {
+    fill('#b9b4a9');
+    ov(nCloud, .5);
+    ov(nBlot, .34);
+    ov(nMould, .3, 'multiply');
+    ov(nFine, .24);
+    for (let y = 0; y < S; y += 128) {
+      rc(0, y, S, 2, 'rgba(60,56,50,.35)');
+      rc(0, y + 2, S, 5, 'rgba(255,255,255,.12)');
+    }
+    for (let i = 0; i < 7; i++) rc(R.n() * S, R.n() * S, R.r(40, 130), R.r(26, 80), `rgba(${R.chance(.5) ? '214,210,200' : '132,128,120'},.3)`);
+    rc(120, 300, 90, 70, 'rgba(214,210,200,.35)');
+    crack(4, 'rgba(48,44,40,.4)', 1.3, 22);
+    c.strokeStyle = 'rgba(70,66,60,.3)';
+    ov(nStreak, .12);
+  });
+  await layer('PEEL', 182, () => {
+    fill('#f1eee6');
+    ov(nCloud, .3);
+    ov(nStreak, .08);
+    ov(nMould, .13, 'multiply');
+    for (let i = 0; i < 12; i++) {
+      const e = i % 4 / 3, x = R.n() * S, y = R.n() * S, w = R.r(14, 60), h = R.r(10, 34), k = 16, g0 = R.n() * 6;
+      wrap(x, y, 66, (X, Y) => {
+        for (const [q, col] of [[c, `rgba(${206 - e * 14},${200 - e * 14},${188 - e * 14},.55)`], [a, 'rgba(226,226,226,.8)']]) {
+          q.fillStyle = col;
+          q.beginPath();
+          for (let j = 0; j <= k; j++) {
+            const g = g0 + j / k * TAU, z = .72 + .16 * Math.sin(g * 3 + i) + .1 * Math.sin(g * 5 + i * 2);
+            q.lineTo(X + Math.cos(g) * w * z, Y + Math.sin(g) * h * z);
+          }
+          q.fill();
+        }
+      });
+    }
+    ov(nFine, .14);
+    crack(5, 'rgba(70,62,54,.32)', 1.1, 20);
+  });
+  await layer('CAGE', 183, () => {
+    cut('#dcdcdc');
+    both(k => {
+      for (let i = 0; i < 9; i++) k.fillRect(i * 56.9 + 22, 0, 11, S);
+      for (const y of [6, 176, 346]) k.fillRect(0, y, S, 15);
+      k.lineWidth = 7;
+      for (let i = 0; i < 9; i += 2)
+        for (const y of [98, 268, 438]) {
+          k.beginPath();
+          k.ellipse(i * 56.9 + 56, y, 24, 34, 0, 0, TAU);
+          k.stroke();
+        }
+    });
+  });
+  await layer('GATEI', 184, () => {
+    cut('#e2e2e2');
+    both(k => {
+      for (let i = 0; i < 16; i++) {
+        const x = i * 32 + 10;
+        k.fillRect(x, 26, 11, 270);
+        k.beginPath();
+        k.moveTo(x - 4, 34);
+        k.lineTo(x + 5.5, 2);
+        k.lineTo(x + 15, 34);
+        k.fill();
+      }
+      k.fillRect(0, 62, S, 14);
+      k.fillRect(0, 282, S, 230);
+      k.fillRect(0, 26, 20, 486);
+      k.fillRect(246, 26, 20, 486);
+      k.fillRect(492, 26, 20, 486);
+      k.lineWidth = 9;
+      for (const x of [133, 379])
+        for (const q of [-1, 1]) {
+          k.beginPath();
+          k.arc(x + q * 38, 176, 36, 0, TAU);
+          k.stroke();
+        }
+    });
+    for (const x of [26, 272]) {
+      rc(x, 300, 214, 190, 'rgba(0,0,0,.16)');
+      rc(x + 8, 308, 198, 174, 'rgba(255,255,255,.2)');
+      for (let i = 1; i < 9; i++) rc(x + 8 + i * 22, 308, 3, 174, 'rgba(0,0,0,.2)');
+    }
+    rc(255, 26, 3, 486, 'rgba(0,0,0,.7)');
+    ov(nMould, .25, 'multiply');
+  });
+  await layer('ALU', 185, () => {
+    fill('#efefee');
+    ov(nCloud, .1);
+    ov(nStreak, .06);
+    for (let i = 0; i < 4; i++) {
+      rc(i * 128, 0, 3, S, 'rgba(0,0,0,.42)');
+      rc(i * 128 + 3, 0, 2, S, 'rgba(255,255,255,.4)');
+    }
+    for (let j = 0; j < 2; j++) {
+      rc(0, j * 256, S, 3, 'rgba(0,0,0,.42)');
+      rc(0, j * 256 + 3, S, 2, 'rgba(255,255,255,.35)');
+    }
+  });
+  await layer('LAUNDRY', 186, () => {
+    cut('#fff');
+    const pal = ['#c94a58', '#3d6fa5', '#f2efe6', '#5b8c5a', '#d99a2b', '#7a4a86', '#2c2f3a', '#e87fa3', '#8bc2c9', '#f2efe6', '#b9c4cc'];
+    both(k => k.fillRect(0, 40, S, 7));
+    for (let x = 12; x < 470;) {
+      const w = R.r(44, 78), h = R.r(180, 400), col = R.pick(pal), tr = R.chance(.35);
+      for (const k of [c, a]) {
+        k.fillStyle = k === c ? col : '#fff';
+        k.beginPath();
+        if (tr) {
+          k.moveTo(x + 6, 48);
+          k.lineTo(x + w - 6, 48);
+          k.lineTo(x + w, h);
+          k.lineTo(x + w * .56, h);
+          k.lineTo(x + w * .5, 130);
+          k.lineTo(x + w * .44, h);
+          k.lineTo(x, h);
+        } else {
+          k.moveTo(x + w * .34, 46);
+          k.lineTo(x + w * .66, 46);
+          k.lineTo(x + w, 92);
+          k.lineTo(x + w * .86, 118);
+          k.lineTo(x + w * .84, h * .72);
+          k.lineTo(x + w * .16, h * .72);
+          k.lineTo(x + w * .14, 118);
+          k.lineTo(x, 92);
+        }
+        k.fill();
+      }
+      gr(x, 48, w, h, ['rgba(0,0,0,.05)', 'rgba(0,0,0,.25)']);
+      rc(x + w * .3, 90, 4, h * .6, 'rgba(0,0,0,.14)');
+      x += w + R.r(-4, 14);
+    }
+  });
+  // sliding aluminium window with blue-green glass and a white burglar grille behind it
+  await layer('WINE', 187, () => {
+    fill('#e6e8e8', G5);
+    for (let i = 0; i < 4; i++) {
+      const x = 14 + i * 122;
+      glassPane(x, 126, 112, 372, { top: '#4f7f86', bot: '#27474e', curtain: i % 3 ? 0 : .3, m: '#141414' });
+      glassPane(x, 16, 112, 94, { top: '#5f929a', bot: '#3b646c', m: '#141414' });
+      for (let k = 1; k < 4; k++) rc(x + k * 28 - 2, 126, 4, 372, 'rgba(236,240,240,.72)', G5);
+      for (let k = 1; k < 5; k++) rc(x, 126 + k * 74, 112, 4, 'rgba(236,240,240,.72)', G5);
+    }
+    shade(14, 126, 484, 60, .5);
+    rc(250, 126, 12, 372, '#c3c8ca', G5);
+    rc(0, 0, S, 10, 'rgba(0,0,0,.3)');
+    ov(nMould, .1, 'multiply');
+  });
+  // old timber louvres, one leaf left ajar; the leaves take the colour of the house
+  await layer('WINF', 188, () => {
+    fill('#e9e4d8', '#fff');
+    glassPane(24, 24, 464, 464, { top: '#2c3334', bot: '#15191a' });
+    const n = 4, w = 116;
+    for (let i = 0; i < n; i++) {
+      const x = 24 + i * 116, W1 = i === 2 ? 58 : w;
+      rc(x, 24, W1, 464, '#d9d6cc', '#fff');
+      for (let y = 44; y < 470; y += 14) {
+        if (y > 240 && y < 262) continue;
+        rc(x + 12, y, W1 - 24, 6, 'rgba(255,255,255,.35)');
+        rc(x + 12, y + 6, W1 - 24, 6, 'rgba(0,0,0,.5)');
+      }
+      rc(x, 24, 4, 464, 'rgba(255,255,255,.3)');
+      rc(x + W1 - 5, 24, 5, 464, 'rgba(0,0,0,.45)');
+    }
+    shade(24, 24, 464, 50, .5);
+    ov(nStreak, .25);
+    ov(nMould, .25, 'multiply');
+  });
+  const seen = (m) => {
+    a.fillStyle = m;
+    a.fillRect(0, 0, S, S);
+  }, frames = (col, xs, top = 84) => {
+    rc(0, 0, S, 12, col, G5);
+    rc(0, top, S, 9, col, G5);
+    rc(0, S - 22, S, 22, col, G5);
+    for (const x of xs) rc(x, 0, 9, S, col, G5);
+  };
+  // cafe seen through its glass front
+  await layer('GLASS2', 189, () => {
+    room('#7a5a40', '#4c3a2c');
+    for (let i = 0; i < 16; i++) rc(i * 32, 60, 2, 260, 'rgba(0,0,0,.25)');
+    rc(300, 250, 200, 200, '#3c2a1e');
+    rc(300, 244, 200, 12, '#c9a676');
+    goods(312, 120, 176, 50, ['#d9c7a4', '#7a3b1c', '#2f4a3a', '#efe6d2', '#a8752c'], 5);
+    goods(312, 186, 176, 44, ['#efe6d2', '#c23b2e', '#e0b040', '#354b5a'], 5);
+    for (const x of [46, 160]) {
+      rc(x, 372, 84, 9, '#c89c6a');
+      rc(x + 38, 381, 7, 84, '#2a2220');
+      for (const q of [-22, 84]) {
+        rc(x + q, 350, 8, 112, '#2a2220');
+        rc(x + q, 398, 30, 7, '#8a5e3a');
+      }
+    }
+    for (const x of [70, 190, 380]) {
+      rc(x + 9, 12, 2, 100, '#1c1814');
+      const g = c.createRadialGradient(x + 10, 122, 3, x + 10, 122, 70);
+      g.addColorStop(0, 'rgba(255,226,150,1)');
+      g.addColorStop(.2, 'rgba(255,204,120,.55)');
+      g.addColorStop(1, 'rgba(255,190,100,0)');
+      c.fillStyle = g;
+      c.fillRect(x - 60, 52, 140, 140);
+    }
+    for (let i = 0; i < 26; i++) leafAt(24 + R.r(-10, 26), 330 + R.r(-60, 10), R.r(20, 46), 8, -R.r(.2, 2.9), green(110, 38, R.r(20, 36)), null, 128);
+    seen('#2c2c2c');
+    frames('#2a2624', [0, 168, 336, S - 9]);
+  });
+  // bright boutique with mannequins
+  await layer('GLASS3', 190, () => {
+    room('#efe9e0', '#c9bba6');
+    for (const y of [96, 250]) {
+      rc(20, y, 180, 4, '#b9a36a');
+      rc(312, y, 180, 4, '#b9a36a');
+      for (const x0 of [22, 314])
+        for (let x = x0; x < x0 + 168; x += 17) {
+          rc(x, y + 5, 15, R.r(84, 124), R.pick(['#c94a58', '#e8b7a0', '#3d6fa5', '#f7f4ec', '#5b8c5a', '#d9c49a', '#2c2f3a', '#b98a9c', '#8bb2b9']));
+          rc(x + 11, y + 5, 4, 90, 'rgba(0,0,0,.16)');
+        }
+    }
+    for (const x of [92, 256, 420]) {
+      c.fillStyle = '#eadfce';
+      c.beginPath();
+      c.ellipse(x, 196, 13, 18, 0, 0, TAU);
+      c.fill();
+      rc(x - 5, 210, 10, 16, '#eadfce');
+      c.fillStyle = R.pick(['#a8242e', '#26466b', '#1f1f24', '#e6b84a', '#3f6b52']);
+      c.beginPath();
+      c.moveTo(x - 27, 226);
+      c.lineTo(x + 27, 226);
+      c.lineTo(x + 18, 296);
+      c.lineTo(x + 40, 420);
+      c.lineTo(x - 40, 420);
+      c.lineTo(x - 18, 296);
+      c.fill();
+      gr(x - 40, 226, 80, 194, ['rgba(255,255,255,.2)', 'rgba(0,0,0,.2)'], true);
+      rc(x - 4, 420, 8, 34, '#999');
+      rc(x - 22, 454, 44, 6, '#888');
+    }
+    seen('#2a2a2a');
+    frames('#d8dadb', [0, 168, 336, S - 9]);
+    c.font = '900 40px "Be Vietnam Pro",Arial';
+    a.font = c.font;
+    c.textAlign = a.textAlign = 'center';
+    c.fillStyle = '#d8232b';
+    a.fillStyle = G5;
+    c.fillText('SALE 50%', 256, 150);
+    a.fillText('SALE 50%', 256, 150);
+  });
+  // phones, watches, glasses: lit cabinets
+  await layer('SHOP5', 191, () => {
+    room('#dfe6ea', '#a9b0b4');
+    rc(0, 40, S, 40, '#1b4fa0');
+    c.font = '900 26px "Be Vietnam Pro",Arial';
+    c.textAlign = 'center';
+    c.fillStyle = '#fff';
+    c.fillText('TRẢ GÓP 0%  ·  BẢO HÀNH 12 THÁNG', 256, 70, 480);
+    for (let r = 0; r < 3; r++) {
+      rc(14, 96 + r * 72, 484, 60, '#f4f7f8');
+      for (let x = 24; x < 480; x += 30) {
+        rc(x, 104 + r * 72, 18, 40, R.pick(['#16181c', '#2a2d33', '#d8dade', '#0f2c66', '#7a1a2a', '#c9b48a']));
+        rc(x + 2, 108 + r * 72, 14, 28, R.pick(['#39a0ff', '#ffb03a', '#4bd08a', '#e25aa0', '#9ad0ff']));
+      }
+      rc(14, 156 + r * 72, 484, 5, 'rgba(0,0,0,.25)');
+    }
+    gr(14, 330, 484, 130, ['#e9eef0', '#9fb0b8']);
+    rc(20, 338, 472, 46, 'rgba(40,60,80,.55)');
+    for (let x = 28; x < 480; x += 22) rc(x, 350, 14, 26, R.pick(['#16181c', '#d8dade', '#c9a24a', '#26466b']));
+    rc(14, 330, 484, 6, '#fff');
+    rc(14, 392, 484, 60, '#1b4fa0');
+  });
+  // workshop: tyres, tools, engine parts, oil stains
+  await layer('SHOP6', 192, () => {
+    room('#9a958a', '#5a5650');
+    ov(nMould, .4, 'multiply');
+    for (let i = 0; i < 7; i++) {
+      const x = 30 + i * 38;
+      for (const y of [84, 142]) {
+        c.strokeStyle = '#1b1b1d';
+        c.lineWidth = 9;
+        c.beginPath();
+        c.ellipse(x, y, 15, 27, 0, 0, TAU);
+        c.stroke();
+      }
+    }
+    rc(300, 60, 196, 130, '#6f5a42');
+    for (let i = 0; i < 26; i++) rc(308 + (i % 9) * 21, 70 + (i / 9 | 0) * 40, R.r(4, 9), R.r(16, 32), R.pick(['#c9ced2', '#8f969a', '#d8262c', '#e2b020', '#2a2a2c']));
+    for (let r = 0; r < 3; r++) goods(10, 200 + r * 62, 270, 44, ['#d8262c', '#1c5fb0', '#2a2a2c', '#e2b020', '#c9ced2', '#1f8a4c', '#8a8f92'], 5);
+    rc(300, 330, 196, 12, '#8a6a44');
+    rc(308, 342, 10, 110, '#6a5034');
+    rc(478, 342, 10, 110, '#6a5034');
+    goods(312, 296, 170, 34, ['#2a2a2c', '#c9ced2', '#d8262c', '#5a6a72']);
+    rc(330, 380, 60, 72, '#c4242b');
+    for (let y = 390; y < 450; y += 15) rc(334, y, 52, 3, 'rgba(0,0,0,.4)');
+    speck(20, 5, 26, ['rgba(20,18,16,.4)'], .5);
+    gr(0, 0, S, 120, ['rgba(0,0,0,.35)', 'rgba(0,0,0,0)']);
+  });
+  // open coffee shop: bar counter, plastic chairs, bamboo screen
+  await layer('SHOP7', 193, () => {
+    room('#c7b48e', '#7d6a54');
+    for (let x = 0; x < S; x += 15) rc(x, 40, 3, 280, 'rgba(80,54,26,.28)');
+    rc(270, 170, 230, 12, '#d9b27c');
+    rc(270, 182, 230, 130, '#5a3c24');
+    for (let i = 0; i < 6; i++) rc(278 + i * 37, 190, 30, 114, 'rgba(255,220,170,.1)');
+    goods(280, 128, 200, 40, ['#f0f0ea', '#d8262c', '#1f8a4c', '#a8752c', '#f4b81c']);
+    goods(280, 66, 200, 40, ['#6b3a1e', '#d9c7a4', '#2f4a3a', '#a8752c'], 5);
+    rc(24, 60, 210, 104, '#24402f');
+    c.font = '400 30px "Lobster",Arial';
+    c.textAlign = 'left';
+    c.fillStyle = '#f3e6b8';
+    c.fillText('Cà phê sữa đá', 40, 100, 180);
+    c.fillText('Trà đào · Sâm dứa', 40, 140, 180);
+    for (const x of [30, 150, 290, 410]) {
+      rc(x, 392, 70, 8, '#b0402c');
+      rc(x + 6, 400, 5, 56, '#8a2f20');
+      rc(x + 58, 400, 5, 56, '#8a2f20');
+      const cc = R.pick(['#c23a2c', '#1c5fb0', '#2e7d4f', '#d9a02c']);
+      for (const q of [-18, 74]) {
+        rc(x + q, 360, 22, 48, cc);
+        rc(x + q, 408, 22, 7, cc);
+        rc(x + q, 415, 4, 40, cc);
+        rc(x + q + 18, 415, 4, 40, cc);
+      }
+    }
+    gr(0, 0, S, 90, ['rgba(0,0,0,.4)', 'rgba(0,0,0,0)']);
+  });
+  await progress();
   await layer('STREET', 171, () => {
     cut('#ffffff');
     const Fn = `${FONTS[0]}, "Segoe UI", Arial`,

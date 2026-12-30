@@ -5,7 +5,7 @@ import { Rng, clamp } from './util.js';
 import { triangulate, area } from './poly.js';
 import { at, nearRoad } from './ground.js';
 import { style } from './streets.js';
-import { SIGNCAT } from './textures.js';
+import { SIGNCAT, signAt } from './textures.js';
 const W = [255, 255, 255];
 const WALL = [
   [240, 230, 204],
@@ -28,7 +28,7 @@ const WALL = [
   [205, 142, 116],
   [152, 190, 196]
 ];
-const TRIM = [[250, 248, 242], [250, 248, 242], [238, 226, 200], [214, 208, 196], [176, 120, 92], [120, 104, 92], [96, 120, 124]];
+const TRIM = [[250, 248, 242], [250, 248, 242], [238, 226, 200], [214, 208, 196], [196, 176, 152], [128, 116, 106], [150, 160, 160]];
 const TINC = [[150, 84, 66], [168, 104, 78], [92, 120, 150], [120, 148, 158], [156, 160, 158], [176, 178, 174], [106, 132, 108], [186, 150, 124], [134, 70, 60]];
 const CLOTH = [[196, 58, 48], [38, 108, 168], [44, 132, 92], [226, 150, 44], [150, 44, 60], [60, 70, 120], [236, 226, 206]];
 const RAILC = [[70, 74, 78], [232, 230, 224], [150, 124, 86], [92, 60, 48], [186, 190, 192]];
@@ -40,9 +40,215 @@ const SK = [];
 for (let k = 0; k < 64; k++) SK[((k >> 2) * 4 + (k & 3) * 17) % 64] = k;
 const STRIPE = [[62, 118, 190], [70, 130, 200], [230, 236, 240], [60, 140, 110]];
 const GLOW = [[255, 206, 150], [255, 206, 150], [255, 232, 205], [214, 232, 255], [255, 150, 190], [170, 240, 220], [255, 180, 110]];
-const layerWin = [L.WINA, L.WINB, L.WINB, L.WINA];
-export function sign(H, R, u0, u1, y0, v, lamp, big, k = R.i(NSIGN * 4)) {
-  const m = H.m, ly = L.SIGN0 + (k >> 2), r = k & 3, w = u1 - u0, h = clamp(w / 4.1, .55, big || 1.25), dp = .16;
+const layerWin = [L.WINA, L.WINB, L.WINB, L.WINA, L.WINE, L.WINE, L.WINF];
+const LEAFC = [[74, 116, 96], [98, 132, 140], [120, 86, 60], [150, 146, 134], [70, 96, 120], [128, 146, 110]];
+const ALUC = [[238, 176, 34], [34, 34, 38], [196, 34, 36], [18, 120, 124], [240, 240, 238], [240, 240, 238], [26, 84, 56], [30, 62, 128], [120, 116, 112], [226, 110, 34]];
+const SIDEC = [[92, 122, 150], [106, 132, 112], [170, 172, 168], [196, 186, 164], [150, 96, 78], [150, 156, 156]];
+// the last few boards put up, so that two neighbours never hang the same one
+let LAST = [];
+export const freshSigns = () => { LAST = []; };
+function anySign(R, cat) {
+  let k = 0;
+  for (let t = 0; t < 9; t++) {
+    k = R.i(NSIGN * 4);
+    if (!LAST.includes(k) && (!cat || t > 6 || SIGNCAT[signAt(k)] === cat)) break;
+  }
+  return seen(k);
+}
+const seen = k => {
+  LAST.push(k);
+  if (LAST.length > 14) LAST.shift();
+  return k;
+};
+// iron bars round a balcony, with washing behind them more often than not
+function cage(H, R, u0, u1, y, h, dep, col) {
+  const m = H.m, k = 1 / 1.25;
+  if (R.chance(.7)) {
+    m.g = G.CUT;
+    m.mat(L.LAUNDRY, [236, 232, 226]);
+    const w = Math.min(u1 - u0 - .3, R.r(1.4, 2.6)), c = R.r(u0 + .15 + w / 2, u1 - .15 - w / 2), o = R.n();
+    H.front(c - w / 2, c + w / 2, y + h - 1.75, y + h - .2, dep * .62, o, 0, o + w / 2.4, 1);
+  }
+  m.g = G.CUT;
+  m.mat(L.CAGE, col);
+  H.front(u0, u1, y, y + h, dep, 0, 0, (u1 - u0) * k, h * k);
+  for (const u of [u0, u1]) {
+    H.right(u, y, y + h, 0, dep, 0, 0, dep * k, h * k);
+    H.left(u, y, y + h, 0, dep, 0, 0, dep * k, h * k);
+  }
+}
+// striped canvas let down in front of a balcony
+function blind(H, R, u0, u1, y1, v, drop) {
+  const m = H.m, c = R.pick(BLIND), k = (u1 - u0) / 1.3;
+  m.g = G.DETAIL;
+  m.mat(L.AWNING, c);
+  H.q([u0, y1 - drop, v + .5], [u1, y1 - drop, v + .5], [u1, y1, v], [u0, y1, v], 0, 0, k, 1);
+  H.q([u1, y1 - drop, v + .5], [u0, y1 - drop, v + .5], [u0, y1, v], [u1, y1, v], 0, 0, k, 1, 140, 140);
+}
+const BLIND = [[52, 140, 96], [58, 120, 190], [210, 214, 210], [196, 96, 40], [60, 140, 110], [120, 132, 140]];
+// yard gate between two posts; the house itself stands a few steps back
+function yardGate(H, R, hw, dep, near) {
+  const m = H.m, gw = Math.min(hw - .3, R.r(1.35, 1.9)), h = R.r(1.9, 2.3), post = R.pick([[236, 230, 216], [206, 196, 178], [184, 176, 166], [226, 206, 160]]), o = R.chance(.5) ? 0 : (hw - .3 - gw) * (R.chance(.5) ? 1 : -1),
+    ly = R.pick([L.PEEL, L.PLASTER, L.STONE, L.CERAMIC]);
+  m.g = G.SOLID;
+  m.mat(L.CONCRETE, [196, 190, 180]);
+  H.top(-hw, hw, .1, -dep, .02, 0, 0, hw * .66, dep / 3, 225);
+  for (const s of [1, -1]) {
+    m.mat(L.PARTY, W);
+    H.box(s * hw - (s > 0 ? .1 : 0), s * hw + (s > 0 ? 0 : .1), 0, h, -dep, -.02, 'lrt', .25, 170, 245);
+  }
+  m.mat(ly, post);
+  for (const u of [o - gw - .3, o + gw]) H.box(u, u + .3, 0, h + .18, -.3, 0, 'fblrt', .5, 170, 250);
+  for (const [a, b] of [[-hw, o - gw - .3], [o + gw + .3, hw]])
+    if (b - a > .15) {
+      H.box(a, b, 0, h * .5, -.16, -.03, 'fbt', .5, 170, 245);
+      m.g = G.CUT;
+      m.mat(L.CAGE, [70, 74, 78]);
+      H.front(a, b, h * .5, h, -.09, 0, 0, (b - a) * .8, h * .4);
+      H.back(a, b, h * .5, h, -.09, 0, 0, (b - a) * .8, h * .4);
+      m.g = G.SOLID;
+      m.mat(ly, post);
+    }
+  m.g = G.DETAIL;
+  m.mat(L.PLASTER, [250, 246, 236]);
+  for (const u of [o - gw - .3, o + gw]) H.box(u - .06, u + .36, h + .18, h + .28, -.36, .06, 'fblrtu', .5);
+  m.g = G.CUT;
+  m.mat(L.GATEI, R.pick([[196, 202, 206], [52, 56, 60], [58, 104, 84], [60, 92, 140], [110, 78, 56], [150, 156, 158], [206, 196, 170]]));
+  H.front(o - gw, o + gw, .06, h, -.13, 0, 0, 1, 1, 200, 255);
+  H.back(o - gw, o + gw, .06, h, -.13, 0, 0, 1, 1, 180, 235);
+  if (R.chance(.42)) {
+    const s = R.chance(.5) ? 1 : -1, n = 4;
+    for (let i = 0; i < n; i++) {
+      const u = o + s * (gw * (.2 + i * .33)), q = R.r(.5, .85);
+      m.mat(R.chance(.7) ? L.FLOWER : L.LEAF1, R.pick([[255, 170, 210], [255, 255, 255], [240, 200, 140]]), F.SWAY);
+      m.sw = 3;
+      H.front(u - q, u + q, h - .5, h - .5 + q * 1.7, -.02 + i * .05);
+      H.back(u - q, u + q, h - .5, h - .5 + q * 1.7, -.02 + i * .05);
+      m.sw = 0;
+    }
+  }
+  if (R.chance(.5)) {
+    m.g = G.SOLID;
+    m.mat(L.TIN, R.pick(TINC));
+    const y = 3;
+    H.q([-hw + .05, y - .25, -.35], [hw - .05, y - .25, -.35], [hw - .05, y, -dep], [-hw + .05, y, -dep], 0, 0, hw, dep / 2);
+    m.g = G.DETAIL;
+    H.q([hw - .05, y - .29, -.35], [-hw + .05, y - .29, -.35], [-hw + .05, y - .04, -dep], [hw - .05, y - .04, -dep], 0, 0, hw, dep / 2, 130, 130);
+  } else if (near) plants(H, -hw + .3, hw - .3, .1, -dep * .6, R);
+}
+// pots, a ramp for the motorbike, the meter, a water drum: what stands along the foot of a house
+const POTC = [[176, 92, 62], [176, 92, 62], [226, 222, 214], [64, 108, 170], [92, 88, 84], [150, 70, 52]];
+function homeFront(H, R, hw) {
+  const m = H.m;
+  m.g = G.DETAIL;
+  m.mat(R.chance(.5) ? L.CEMENT : L.METAL, [172, 168, 160]);
+  const c = R.r(-hw * .4, hw * .4), rw = R.r(.3, .55);
+  H.q([c - rw, .02, .5], [c + rw, .02, .5], [c + rw, .13, .02], [c - rw, .13, .02], 0, 0, .5, .3);
+  if (R.chance(.6)) {
+    m.mat(L.WHITE, [30, 74, 150]);
+    const u = R.chance(.5) ? hw - .1 : -hw + .1;
+    H.box(u - .09, u + .09, 2, 2.13, 0, .02, 'f');
+  }
+  if (R.chance(.5)) {
+    m.mat(L.WHITE, [198, 202, 200]);
+    const u = R.chance(.5) ? hw - .22 : -hw + .22;
+    H.box(u - .13, u + .13, 2.35, 2.75, 0, .16, 'flrtu');
+    H.box(u - .015, u + .015, 2.75, 3.3, 0, .03, 'flr');
+  }
+  const s = R.chance(.5) ? 1 : -1, n = R.chance(.72) ? 1 + R.i(4) : 0;
+  for (let i = 0; i < n; i++) {
+    const u = s * (hw - .28 - i * R.r(.42, .5));
+    if (Math.abs(u - c) < rw + .15) break;
+    const r = R.r(.13, .22), h = R.r(.2, .38), q = R.r(.25, .52), v = .24, k = R.n();
+    m.g = G.DETAIL;
+    m.mat(L.WHITE, R.pick(POTC));
+    m.cyl(H.X(u, v), H.y, H.Z(u, v), r * .78, H.y + h, r, 7, false);
+    m.mat(L.DIRT, [96, 78, 60]);
+    H.top(u - r * .7, u + r * .7, h - .03, v - r * .7, v + r * .7, 0, 0, .1, .1);
+    m.g = G.CUT;
+    k < .3 ? m.mat(L.FLOWER, R.pick([[255, 170, 210], [255, 240, 230], [255, 200, 120]]), F.SWAY | F.LEAF) : k < .55 ? m.mat(L.LEAF1, [200, 226, 170], F.SWAY | F.LEAF) : m.mat(L.TUFT, R.pick([[180, 216, 130], [140, 190, 110], [210, 220, 150]]), F.SWAY | F.LEAF);
+    const t = h + q * (k < .55 ? 1.5 : 1.9);
+    H.front(u - q * .7, u + q * .7, h - .06, t, v);
+    H.back(u - q * .7, u + q * .7, h - .06, t, v);
+    H.right(u, h - .06, t, Math.max(.02, v - q * .7), v + q * .7);
+    H.left(u, h - .06, t, Math.max(.02, v - q * .7), v + q * .7);
+  }
+  if (R.chance(.2)) {
+    const u = -s * (hw - .42);
+    m.g = G.DETAIL;
+    if (R.chance(.5)) {
+      m.mat(L.WHITE, R.pick([[40, 96, 176], [70, 74, 80], [200, 204, 206]]));
+      m.cyl(H.X(u, .36), H.y, H.Z(u, .36), .26, H.y + .85, .28, 9, true);
+    } else {
+      m.mat(L.STONE, [200, 194, 184]);
+      H.box(u - .4, u + .4, .34, .42, .08, .42, 'flrtu');
+      H.box(u - .32, u - .24, 0, .34, .12, .38, 'flr');
+      H.box(u + .24, u + .32, 0, .34, .12, .38, 'flr');
+    }
+  }
+}
+let SIGNK = 0;
+// what a shop sets out in front of its door
+function setOut(H, R, cat, a, b) {
+  const m = H.m, w = b - a;
+  if (w < 2.2) return;
+  const side = R.chance(.5) ? 1 : -1, at = q => side > 0 ? b - q : a + q;
+  if (cat === 1 || cat === 6) {
+    m.g = G.DETAIL;
+    const n = 2 + R.i(2);
+    for (let i = 0; i < n; i++) {
+      const u = at(.42 + i * .74), h = R.r(.45, 1.15), dv = R.r(.5, .7);
+      m.mat(L.GOODS, [235, 226, 214]);
+      H.box(u - .33, u + .33, .1, .1 + h, .1, .1 + dv, 'flr', .5);
+      m.mat(L.WOOD, [180, 150, 116]);
+      H.top(u - .33, u + .33, .1 + h, .1, .1 + dv, 0, 0, .5, .5);
+      if (R.chance(.6)) {
+        m.mat(L.WHITE, R.pick([[210, 60, 50], [40, 110, 180], [240, 190, 60], [60, 150, 90], [236, 236, 230]]));
+        for (let q = 0; q < 3; q++) m.cyl(H.X(u - .2 + q * .2, .4), H.y + .1 + h, H.Z(u - .2 + q * .2, .4), .07, H.y + .36 + h, .05, 6, true);
+      }
+    }
+  } else if (cat === 2) {
+    const u0 = at(.3), u1 = at(Math.min(w * .55, 2.1)), l = Math.min(u0, u1), r = Math.max(u0, u1);
+    m.g = G.CUT;
+    m.mat(L.LAUNDRY, W);
+    const o = R.n();
+    H.front(l, r, .55, 1.75, .5, o, 0, o + (r - l) / 1.3, 1);
+    H.back(l, r, .55, 1.75, .5, o, 0, o + (r - l) / 1.3, 1);
+    m.g = G.DETAIL;
+    m.mat(L.METAL, [200, 204, 208]);
+    for (const u of [l, r]) H.box(u - .02, u + .02, .1, 1.72, .48, .52, 'fblr');
+  } else if (cat === 3) {
+    const u = at(.75);
+    m.g = G.DETAIL;
+    m.mat(L.METAL, [206, 212, 216], F.SHINY);
+    H.box(u - .6, u + .6, .1, .86, .12, .68, 'flrt', .6);
+    m.mat(L.GLASS2, W, F.SHINY);
+    H.box(u - .58, u + .58, .86, 1.4, .18, .62, 'flr', .8);
+    m.mat(L.METAL, [206, 60, 44]);
+    H.box(u - .62, u + .62, 1.4, 1.46, .14, .66, 'flrtu');
+    m.mat(L.WHITE, [168, 174, 178], F.SHINY);
+    m.cyl(H.X(u + side * -1.0, .4), H.y + .1, H.Z(u + side * -1.0, .4), .25, H.y + .72, .25, 10, true);
+  } else if (cat === 5 || cat === 4) {
+    const u = at(.62);
+    m.g = G.DETAIL;
+    const q = R.i(NVS * 4), c = (q & 3) / 4;
+    m.mat(L.METAL, [90, 90, 94]);
+    H.box(u - .24, u + .24, .1, 1.9, .3, .4, 'blrt');
+    m.mat(L.VSIGN0 + (q >> 2), W, F.SIGN, 90);
+    H.front(u - .24, u + .24, .1, 1.9, .4, c + .002, .002, c + .248, .998);
+  }
+}
+function solar(H, u, v, y) {
+  const m = H.m;
+  m.g = G.DETAIL;
+  m.mat(L.WHITE, [30, 34, 52], F.SHINY);
+  H.q([u - .9, y + .25, v + .8], [u + .9, y + .25, v + .8], [u + .9, y + 1.15, v - .5], [u - .9, y + 1.15, v - .5], 0, 0, 1, 1);
+  m.mat(L.METAL, [216, 220, 224], F.SHINY);
+  H.box(u - 1, u + 1, y + 1.1, y + 1.5, v - .85, v - .45, 'fblrtu', .5);
+  for (const s of [-.85, .85]) H.box(u + s - .025, u + s + .025, y, y + 1.1, v - .67, v - .62, 'fblr');
+}
+export function sign(H, R, u0, u1, y0, v, lamp, big, k = anySign(R)) {
+  const m = H.m, ly = L.SIGN0 + (k >> 2), r = k & 3, w = u1 - u0, h = clamp(w / 4.1, .55, big || 1.45), dp = .16;
   m.g = G.DETAIL;
   m.mat(L.METAL, [70, 70, 74]);
   H.box(u0, u1, y0, y0 + h, v, v + dp, 'lrtu', .5);
@@ -50,8 +256,17 @@ export function sign(H, R, u0, u1, y0, v, lamp, big, k = R.i(NSIGN * 4)) {
   H.front(u0, u1, y0, y0 + h, v + dp, .002, (3 - r) / 4 + .002, .998, (4 - r) / 4 - .002);
   return h;
 }
+// what the hanging boards and the big ones sell: same numbers as SIGNCAT, 0 goes with anything
+const VCAT = [0, 4, 7, 0, 0, 3, 5, 4, 3, 5, 0, 5, 4, 3, 0, 4], BCAT = [5, 2, 4, 3, 7, 4, 1, 4];
+let LASTV = -1, SHOP = 1;
 function vsign(H, R, u, y0, h, v, out) {
-  const m = H.m, k = R.i(NVS * 4), ly = L.VSIGN0 + (k >> 2), c = k & 3, w = h / 4;
+  let k = 0;
+  for (let t = 0; t < 14; t++) {
+    k = R.i(NVS * 4);
+    if (k !== LASTV && (VCAT[k] === SHOP || !VCAT[k] && t > 5)) break;
+  }
+  LASTV = k;
+  const m = H.m, ly = L.VSIGN0 + (k >> 2), c = k & 3, w = h / 4;
   m.g = G.DETAIL;
   const S = H;
   m.mat(L.METAL, [80, 80, 84]);
@@ -204,22 +419,25 @@ export function hip(H, u0, u1, y, v0, v1, rise, ly, col, ov = .6, curve = 0) {
 }
 
 const FLOOR = [L.FLOORA, L.FLOORB, L.FLOORC];
-function shopFront(H, R, hw, g0, ty, col, trim, near, lod) { // ground floor facing the street
+function shopFront(H, R, hw, g0, ty, col, trim, near, lod, want = 0, plain = false) { // ground floor facing the street
   const m = H.m, oh = Math.min(g0 - .55, R.r(2.9, 3.25)), pw = .2, night = R.chance(ty === 0 ? .78 : .35), n = R.n();
-  const sk = ZH.sg && R.chance(.68) ? SK[R.pick(ZH.sg)] : R.i(NSIGN * 4),
-    cat = SIGNCAT[((sk >> 2) * 4 + (sk & 3) * 17) % 64];
-  let kind = ty === 0 ? (n < .62 ? 0 : n < .8 ? 1 : 2) : n < .5 ? 3 : n < .75 ? 1 : 4; // 0 open shop 1 shutter 2 glass 3 folding gate 4 wooden doors
+  let sk = ZH.sg && R.chance(.5) ? SK[R.pick(ZH.sg)] : -1;
+  sk = want || sk < 0 || LAST.includes(sk) ? anySign(R, want) : seen(sk);
+  const cat = SHOP = SIGNCAT[signAt(sk)], shopL = [0, L.SHOP1, L.SHOP2, L.SHOP3, L.SHOP4, L.SHOP5, L.SHOP6, L.SHOP7][cat], face = R.pick([L.PLASTER, L.PLASTER, L.CERAMIC, L.STONE, L.PEEL]);
+  let kind = ty === 0 ? (n < .62 ? 0 : n < .8 ? 1 : 2) : n < .3 ? 3 : n < .5 ? 1 : n < .68 ? 4 : 5; // 0 open shop 1 shutter 2 glass 3 folding gate 4 wooden doors 5 door and barred window
   if (!near && kind === 0) kind = 3;
   m.g = G.SOLID;
   m.mat(L.PLASTER, col);
   H.front(-hw, hw, oh, g0, 0, 0, 0, hw * .66, (g0 - oh) / 3);
+  m.mat(face, face === L.CERAMIC || face === L.STONE ? R.pick([[236, 232, 224], [196, 186, 172], [150, 144, 140], [214, 204, 180]]) : col);
   H.front(-hw, -hw + pw, -.3, oh, 0, 0, 0, .1, 1, 150, 250);
   H.front(hw - pw, hw, -.3, oh, 0, 0, 0, .1, 1, 150, 250);
   const a = -hw + pw, b = hw - pw, dp = kind === 0 ? 2.4 : kind === 2 ? .5 : .28;
   m.g = G.DETAIL;
   const inner = kind === 0 ? [236, 230, 214] : col;
   m.mat(L.PLASTER, inner, kind === 0 ? F.LIT | F.SIGN : 0, kind === 0 && night ? 90 : 0);
-  if (kind === 0 && cat !== 3) m.ly = L.GOODS;
+  if (kind === 0 && (cat === 1 || cat === 6 || cat === 5)) m.ly = L.GOODS;
+  if (kind === 0 && cat === 2) m.ly = L.SHOP2;
   H.right(a, 0, oh, -dp, 0, 0, 0, dp / 2.4, 1, 190, 235);
   H.left(b, 0, oh, -dp, 0, 0, 0, dp / 2.4, 1, 190, 235);
   m.ly = L.PLASTER;
@@ -230,17 +448,31 @@ function shopFront(H, R, hw, g0, ty, col, trim, near, lod) { // ground floor fac
   H.front(-hw, hw, -.1, .12, .02, 0, 0, hw, .05, 150, 200);
   const w = b - a;
   if (kind === 0) {
-    m.mat(L.SHOP1 + cat - 1, W, F.SIGN, night ? 210 : 24);
+    m.mat(shopL, W, F.SIGN, night ? 105 : 20);
     H.front(a, b, .12, oh, -dp, 0, 0, Math.max(1, Math.round(w / 4.4)), 1);
   } else if (kind === 1) {
     m.mat(L.SHUTTER, R.pick([[196, 200, 202], [120, 150, 176], [206, 196, 172], [140, 156, 140]]));
     H.front(a, b, .12, oh, -dp, 0, 0, w / 3, 1, 170, 235);
   } else if (kind === 2) {
-    m.mat(L.GLASSDOOR, W, F.LIT | F.SHINY, night ? 220 : 0);
+    m.mat(cat === 7 || cat === 3 ? L.GLASS2 : cat === 2 ? L.GLASS3 : R.pick([L.GLASSDOOR, L.GLASS3, L.GLASS2]), W, F.SIGN | F.SHINY, night ? 115 : 30);
     H.front(a, b, .12, oh, -dp, 0, 0, Math.max(1, Math.round(w / 3.6)), 1);
   } else if (kind === 3) {
-    m.mat(L.GATE, R.pick([[120, 140, 150], [96, 116, 120], [170, 176, 178], [90, 120, 104]]));
+    m.mat(L.GATE, R.pick([[120, 140, 150], [150, 176, 190], [206, 210, 212], [120, 160, 138], [226, 214, 176], [226, 214, 176], [190, 150, 120]]));
     H.front(a, b, .12, oh, -dp, 0, 0, w / 2.6, 1, 180, 235);
+  } else if (kind === 5) {
+    const s = R.chance(.5) ? 1 : -1, dw = Math.min(1.7, w * .5), d0 = s > 0 ? a + .15 : b - .15 - dw, w0 = s > 0 ? d0 + dw + .25 : a + .2, w1 = s > 0 ? b - .2 : d0 - .25, lv = R.chance(.4);
+    m.mat(R.pick([L.PLASTER, L.PEEL, L.CERAMIC]), mul(col, .97));
+    H.front(a, b, .12, oh, -dp, 0, 0, w / 3, 1, 180, 240);
+    m.mat(R.chance(.5) ? L.DOORB : L.GATE, R.pick([[150, 96, 62], [120, 78, 54], [96, 128, 120], [170, 176, 178]]));
+    H.front(d0, d0 + dw, .12, 2.45, -dp + .03, 0, 0, R.chance(.5) ? .5 : 1, 1, 180, 235);
+    if (w1 - w0 > .5) {
+      m.mat(lv ? L.WINF : L.WINE, lv ? R.pick(LEAFC) : W, F.LIT);
+      H.front(w0, w1, .95, 2.45, -dp + .03, 3, 3, 4, 4, 210, 240);
+      m.mat(L.PLASTER, trim);
+      H.box(w0 - .08, w1 + .08, .85, .95, -dp, -dp + .18, 'fltru', .3);
+      cage(H, { chance: () => false }, w0 - .05, w1 + .05, .92, 1.56, -dp + .3, R.pick([[226, 226, 222], [90, 94, 98], [150, 170, 160]]));
+      m.g = G.DETAIL;
+    }
   } else {
     m.mat(L.DOORB, R.pick([[150, 96, 62], [120, 78, 54], [96, 128, 120]]));
     H.front(a, b, .12, oh, -dp, 0, 0, Math.max(1, Math.round(w / 3.4)), 1, 180, 235);
@@ -251,10 +483,13 @@ function shopFront(H, R, hw, g0, ty, col, trim, near, lod) { // ground floor fac
     LIGHTS.push(H.X(0, 1.7), 2.7, H.Z(0, 1.7), g[0] / 255 * k, g[1] / 255 * k, g[2] / 255 * k, 5 + hw, 1);
   }
   if (ty === 0 && near) {
-    sh = sign(H, R, -hw + .06, hw - .06, oh + .04, .02, night, 0, sk);
+    sh = plain ? 0 : sign(H, R, -hw + .06, hw - .06, oh + .04, .02, night, 0, sk);
+    SIGNK = sk;
+    if (kind === 0 && R.chance(.7) || kind === 2 && R.chance(.2)) setOut(H, R, cat, a, b);
     if (R.chance(ZH.aw ?? .66))
       awning(H, R, -hw + .05, hw - .05, oh + .02, .03, R.r(1.3, 2.3) + (ZH.ac ? .5 : 0), R.chance(ZH.ac ? .1 : .4));
   } else if (R.chance(.45)) awning(H, R, -hw + .05, hw - .05, oh + .1, .02, R.r(.9, 1.6), 1);
+  if (ty !== 0) homeFront(H, R, hw);
   return oh + sh;
 }
 // the long wall of a corner house that looks onto a side street
@@ -266,10 +501,11 @@ function sideFace(H, sgn, hw, d, g0, fh, fl, R, col, trim, ty, win, tint, rc) {
     w = d / n;
   S.y = H.y;
   m.g = G.DETAIL;
+  const tone = win === L.WINF ? R.pick(LEAFC) : tint;
   const shop = ty === 0 && R.chance(.7), board = fl > 2 && R.chance(.42) ? 1 + R.i(Math.max(1, n - 1)) : -1;
   if (shop) {
     const e = Math.min(d * .5, 5.5), a = sgn > 0 ? -D : D - e, b = a + e;
-    m.mat(R.chance(.5) ? L.SHUTTER : L.GLASSDOOR, R.pick([[196, 200, 202], [150, 170, 186]]), F.LIT | F.SHINY);
+    R.chance(.4) ? m.mat(L.SHUTTER, R.pick([[196, 200, 202], [150, 170, 186]])) : m.mat(R.pick([L.GLASSDOOR, L.GLASS2, L.GLASS3]), W, F.SIGN | F.SHINY, 90);
     S.front(a + .25, b - .25, .1, 2.9, .03, 0, 0, Math.max(1, Math.round(e / 3)), 1, 190, 240);
     sign(S, R, a + .1, b - .1, 3.0, .02, true);
     if (R.chance(.6)) awning(S, R, a + .1, b - .1, 2.96, .03, 1.2, R.chance(.4));
@@ -299,12 +535,12 @@ function sideFace(H, sgn, hw, d, g0, fh, fl, R, col, trim, ty, win, tint, rc) {
       }
       if (R.chance(.16)) continue;
       const ww = Math.min(1.35, w * .5), y0 = y + (k ? .95 : 1.05);
-      m.mat(win, tint, F.LIT);
+      m.mat(win, tone, F.LIT);
       S.front(u - ww / 2, u + ww / 2, y0, y0 + 1.45, .03, i + k * 7, k + 20, i + k * 7 + 1, k + 21);
       m.mat(L.PLASTER, trim);
       S.box(u - ww / 2 - .08, u + ww / 2 + .08, y0 - .1, y0, 0, .12, 'fltru', .3);
       S.box(u - ww / 2 - .14, u + ww / 2 + .14, y0 + 1.52, y0 + 1.6, 0, .45, 'fltru', .3, 200, 240);
-      if (R.chance(.2) && !(board >= 0 && k <= 2 && Math.abs(i - board) < 2)) ac(S, u + (R.chance(.5) ? 1 : -1) * (ww / 2 + .5), y0 + .2, .03);
+      if (R.chance(.34) && !(board >= 0 && k <= 2 && Math.abs(i - board) < 2)) ac(S, u + (R.chance(.5) ? 1 : -1) * (ww / 2 + .5), y0 + .2, .03);
     }
     if (k) {
       m.mat(L.PLASTER, trim);
@@ -372,8 +608,12 @@ function tube(H, w, d, fl, R, ty, fc, near, lod, old, sides = 0) {
     arc = ZH.arc && fl > 1 && R.chance(ZH.arc),
     col = ZH.pal && (arc || R.chance(.7)) ? R.pick(ZH.pal) : st === 3 ? R.pick([[240, 212, 140], [236, 220, 178], [226, 196, 130], [238, 228, 204]]) : st === 0 ? R.pick([[246, 244, 238], [226, 226, 222], [212, 214, 212], [250, 246, 236], [206, 200, 190]]) : R.pick(WALL),
     trim = R.pick(TRIM),
-    side = R.chance(.45) ? [198, 192, 182] : mul(col, .93),
-    sl = R.chance(.5) ? L.CEMENT : L.PLASTER;
+    sq = R.n(),
+    sl = sq < .3 ? L.PARTY : sq < .48 ? L.TIN : sq < .6 ? L.CEMENT : sq < .82 ? L.PEEL : L.PLASTER,
+    side = sl === L.PARTY ? R.pick([[236, 232, 226], [214, 212, 208], [240, 230, 214]]) : sl === L.TIN ? R.pick(SIDEC) : sl === L.CEMENT ? [198, 192, 182] : mul(col, .93),
+    cq = R.n(),
+    cov = !(ty === 0 && near && fl > 1 && !arc && w > 2.8) ? 0 : cq < .13 ? 1 : cq < (st === 3 ? .13 : .3) ? 2 : 0,
+    back = fl > 2 && !cov && !arc && !sides && R.chance(.3) ? R.r(1.7, 2.6) : 0;
   m.sd = R.i(255);
   if (lod) {
     m.g = G.SOLID;
@@ -387,7 +627,7 @@ function tube(H, w, d, fl, R, ty, fc, near, lod, old, sides = 0) {
     else m.mat(R.pick([L.GATE, L.SHUTTER, L.DOORB]), [170, 170, 168]);
     H.front(-hw, hw, 0, 3, 0, 0, 0, 1, 1, 170, 240);
     if (near && ty === 0) {
-      const k = R.i(NSIGN * 4);
+      const k = anySign(R);
       m.mat(L.SIGN0 + (k >> 2), W, F.SIGN, 200);
       H.front(-hw, hw, 3, g0, 0, 0, (3 - (k & 3)) / 4, 1, (4 - (k & 3)) / 4);
       m.mat(L.TIN, R.pick(TINC));
@@ -397,9 +637,9 @@ function tube(H, w, d, fl, R, ty, fc, near, lod, old, sides = 0) {
       H.front(-hw, hw, 3, g0, 0, 0, 0, 1, .3);
     }
     if (fl > 1) {
-      m.mat(st === 0 ? FLOOR[2] : FLOOR[R.i(2)], col, F.LIT);
+      cov === 2 ? m.mat(L.ALU, ALUC[Math.floor(cq * 997) % ALUC.length]) : m.mat(st === 0 ? FLOOR[2] : FLOOR[R.i(2)], col, F.LIT);
       H.front(-hw, hw, g0, top, 0, 0, 0, 1, fl - 1);
-      if (st < 3) {
+      if (st < 3 && !cov) {
         m.mat(L.PLASTER, trim);
         for (let k = 1; k < fl; k++) {
           const y = g0 + (k - 1) * fh;
@@ -445,27 +685,90 @@ function tube(H, w, d, fl, R, ty, fc, near, lod, old, sides = 0) {
   m.g = G.SOLID;
   m.mat(sl, side);
   const nx = Math.max(1, Math.round(d / 3));
-  H.right(hw, -.3, top + .3, -d, 0, 0, 0, d / 3, top / 3, 160, 255);
-  H.left(-hw, -.3, top + .3, -d, 0, 0, 0, d / 3, top / 3, 160, 255);
+  const vk = sl === L.TIN ? 2 : sl === L.PARTY ? 5 : 3, t1 = back ? top - fh + .9 : 0;
+  H.right(hw, -.3, top + .3, -d, -back, 0, 0, (d - back) / vk, top / vk, 160, 255);
+  H.left(-hw, -.3, top + .3, -d, -back, 0, 0, (d - back) / vk, top / vk, 160, 255);
+  if (back) {
+    H.right(hw, -.3, t1, -back, 0, (d - back) / vk, 0, d / vk, t1 / vk, 160, 255);
+    H.left(-hw, -.3, t1, -back, 0, (d - back) / vk, 0, d / vk, t1 / vk, 160, 255);
+  }
+  const T = back ? new Frame(m, H.X(0, -back), H.Z(0, -back), H.fx, H.fz) : H, D = d - back;
+  T.y = H.y;
   m.mat(L.FLOORA, mul(col, .93), F.LIT);
   H.back(-hw, hw, -.3, top, -d, 0, 0, Math.max(1, Math.round(w / 4.4)), fl, 180, 255);
-  const sg = shopFront(H, R, hw, g0, ty, col, trim, near, lod),
+  const bq = Math.floor(cq * 7919) % (NBIG * 2), sg = shopFront(H, R, hw, g0, ty, col, trim, near, lod, cov === 1 ? BCAT[bq] : 0, cov === 2),
     rk = st === 0 ? (R.chance(.5) ? 3 : 0) : st === 3 ? 2 : R.pick([0, 1, 1, 2, 4]),
     rc = rk === 2 || rk === 4 ? trim : R.pick(RAILC),
     bal = st === 4 ? 0 : R.r(.85, 1.35),
-    covered = ty === 0 && near && fl >= 2 && R.chance(.13),
-    win = R.pick(layerWin),
-    tint = R.pick([W, [236, 226, 206], [214, 228, 232]]);
+    covered = cov === 1,
+    win = st === 0 ? R.pick([L.WINA, L.WINE]) : R.pick(layerWin),
+    door = R.pick([L.WINC, L.WINC, L.WINE, L.WINF]),
+    tint = R.pick([W, [236, 226, 206], [214, 228, 232]]),
+    leaf = R.pick(LEAFC),
+    wt = win === L.WINF ? leaf : tint,
+    grim = R.chance(.45) ? 0 : 1, // barred balconies on this house
+    cg = R.pick([[226, 226, 222], [90, 94, 98], [150, 170, 160], [196, 200, 204], [120, 92, 74]]),
+    wall = Math.min(...col) > 150 && R.chance(.34) ? L.PEEL : L.PLASTER;
+  const H0 = H;
   for (let k = 1; k < fl; k++) {
     const y = g0 + (k - 1) * fh, last = k === fl - 1;
+    if (last && back) {
+      m.g = G.SOLID;
+      m.mat(L.PAVE, [196, 186, 176]);
+      H.top(-hw, hw, y + .03, -back, 0, 0, 0, w / 2, back / 2, 220);
+      m.mat(L.PLASTER, trim);
+      H.box(-hw, hw, y - .16, y + .02, 0, .12, 'fltru', .33);
+      rail(H, -hw + .04, hw - .04, y + .03, -back + .1, .06, rk, rc);
+      if (R.chance(.7)) plants(H, -hw + .2, hw - .2, y + .1, -.3, R);
+      if (R.chance(.55)) {
+        m.g = G.SOLID;
+        m.mat(L.TIN, R.pick(TINC));
+        H.q([-hw, y + 2.55, .25], [hw, y + 2.55, .25], [hw, y + 2.95, -back], [-hw, y + 2.95, -back], 0, 0, w / 2, 1);
+        m.g = G.DETAIL;
+        H.q([hw, y + 2.5, .25], [-hw, y + 2.5, .25], [-hw, y + 2.9, -back], [hw, y + 2.9, -back], 0, 0, w / 2, 1, 130, 130);
+        m.mat(L.METAL, [150, 150, 150]);
+        for (const u of [-hw + .08, hw - .08]) H.box(u - .03, u + .03, y, y + 2.55, -.02, .04, 'fblr');
+      }
+      if (R.chance(.4)) {
+        m.g = G.CUT;
+        m.mat(L.LAUNDRY, W);
+        const o = R.n();
+        H.front(-hw + .2, hw * .4, y + .9, y + 2.2, -back * .5, o, 0, o + w * .3, 1);
+        H.back(-hw + .2, hw * .4, y + .9, y + 2.2, -back * .5, o, 0, o + w * .3, 1);
+      }
+      H = T;
+    }
+    if (cov === 2) {
+      if (k === 1) {
+        const c = ALUC[Math.floor(cq * 997) % ALUC.length], y1 = top + .5, sw = Math.min(w * .82, 6.5), n = fl > 3 && w > 3.4 ? 1 : 0;
+        m.g = G.SOLID;
+        m.mat(L.ALU, c, F.SHINY);
+        H.box(-hw + .02, hw - .02, sg + .02, y1, 0, .24, 'flrtu', .42);
+        m.g = G.DETAIL;
+        if (n) {
+          m.mat(L.OFFICE, [200, 216, 226], F.LIT | F.SHINY);
+          H.front(-hw + .5, hw - .5, y + fh * 1.05, y1 - .7, .27, 0, 0, Math.max(1, Math.round(w / 2.6)), fl - 2);
+        }
+        const kk = SIGNK, ys = n ? y + .15 : (sg + y1) / 2 - sw / 8.2;
+        sign(H, R, -sw / 2, sw / 2, Math.max(sg + .2, ys), .24, true, 1.9, kk);
+        m.g = G.DETAIL;
+        m.mat(L.METAL, [60, 60, 64]);
+        for (let i = 0; i < 3; i++) {
+          const u = (i - 1) * sw * .34, q = Math.max(sg + .2, ys) + sw / 4.1 + .2;
+          H.box(u - .02, u + .02, q, q + .04, .24, .8, 'fblrtu');
+          H.box(u - .09, u + .09, q - .07, q + .03, .78, .92, 'fblrtu');
+        }
+      }
+      continue;
+    }
     m.g = G.SOLID;
     const c2 = st === 0 && R.chance(.3) ? mul(col, .88) : col;
-    m.mat(st === 0 && R.chance(.25) ? L.STONE : L.PLASTER, c2);
+    m.mat(st === 0 && R.chance(.25) ? R.pick([L.STONE, L.CERAMIC]) : wall, c2);
     if (st !== 4 && !(covered && k <= 2))
       H.front(-hw, hw, y, y + fh, 0, 0, y / 3, w / 3, (y + fh) / 3, 215, 255);
     if (covered && k <= 2) {
       if (k === 1) {
-        const b = R.i(NBIG * 2), h = Math.min(fh * Math.min(2, fl - 1), w * .95);
+        const b = bq, h = Math.min(fh * Math.min(2, fl - 1), w * .95);
         m.mat(L.PLASTER, col);
         H.front(-hw, hw, y, y + fh * Math.min(2, fl - 1), 0, 0, 0, w / 3, 2);
         m.g = G.DETAIL;
@@ -497,18 +800,31 @@ function tube(H, w, d, fl, R, ty, fc, near, lod, old, sides = 0) {
       H.box(-hw + o, hw, y - .16, y + .02, 0, bal, 'fltru', .33, 190, 230);
       rail(H, -hw + .04 + o, hw - .04, y + .02, 0, bal - .02, rk, rc);
       m.g = G.DETAIL;
-      m.mat(L.WINC, tint, F.LIT);
+      m.mat(door, door === L.WINF ? leaf : tint, F.LIT);
       const ww = Math.min(w - .7, 3.3), o2 = R.chance(.35) ? (w - ww) / 2 - .25 : 0;
       H.front(-ww / 2 + o2, ww / 2 + o2, y + .02, y + 2.62, .025, k, k, k + 1, k + 1);
-      if (R.chance(.34)) ac(H, R.chance(.5) ? hw - .6 : -hw + .6, y + 2.0, .03);
-      if (R.chance(.38)) plants(H, -hw + .2, hw - .2, y + .3, bal - .15, R);
+      if (R.chance(.45)) ac(H, R.chance(.5) ? hw - .6 : -hw + .6, R.chance(.4) ? y + .06 : y + 2.0, .03);
+      const e = R.n();
+      if (!grim && e < .7) cage(H, R, -hw + .06 + o, hw - .06, y + .02, fh - .3, bal - .03, cg);
+      else if (e < .22) blind(H, R, -hw + .1, hw - .1, y + fh - .22, bal - .1, R.r(.9, 1.7));
+      else if (e < .36) {
+        m.g = G.CUT;
+        m.mat(L.LAUNDRY, W);
+        const a = R.n(), l = Math.min(w - .5, 2.4);
+        H.front(-l / 2, l / 2, y + .95, y + 2.35, bal * .7, a, 0, a + l / 2.2, 1);
+      }
+      if (R.chance(.42)) plants(H, -hw + .2, hw - .2, y + .3, bal - .15, R);
     }
     else {
       const n = w > 5.4 ? 3 : w > 3.2 ? 2 : 1, ww = Math.min(1.5, (w - .5) / n - .25), wh = R.r(1.35, 1.65);
       for (let i = 0; i < n; i++) {
         const u = -hw + (i + .5) * w / n;
-        m.mat(win, tint, F.LIT);
+        m.mat(win, wt, F.LIT);
         H.front(u - ww / 2, u + ww / 2, y + .95, y + .95 + wh, .03, i + k * 3, k, i + k * 3 + 1, k + 1);
+        if (!grim && R.chance(.6)) {
+          cage(H, { chance: () => false }, u - ww / 2 - .06, u + ww / 2 + .06, y + .9, wh + .15, .32, cg);
+          m.g = G.DETAIL;
+        }
         m.mat(L.PLASTER, trim);
         H.box(u - ww / 2 - .08, u + ww / 2 + .08, y + .84, y + .95, 0, .14, 'fltru', .3);
         if (st !== 0)
@@ -521,7 +837,7 @@ function tube(H, w, d, fl, R, ty, fc, near, lod, old, sides = 0) {
         H.front(e < 0 ? -hw + .1 : hw - 1.15, e < 0 ? -hw + 1.15 : hw - .1, y + .1, y + fh - .1, .16, 0, 0, 2, 6);
         m.g = G.DETAIL;
       }
-      if (R.chance(.3)) ac(H, R.r(-hw + .6, hw - .6), y + .1, .02);
+      if (R.chance(.45)) ac(H, R.r(-hw + .6, hw - .6), y + .1, .02);
     }
     if (st === 1 || st === 3) {
       m.g = G.DETAIL;
@@ -529,10 +845,11 @@ function tube(H, w, d, fl, R, ty, fc, near, lod, old, sides = 0) {
       H.box(-hw, hw, y + fh - .26, y + fh - .06, 0, st === 3 ? .16 : .08, 'ftu', st === 3 ? .8 : .33);
     }
   }
+  H = H0;
   if (sides & 1) sideFace(H, 1, hw, d, g0, fh, fl, R, col, trim, ty, win, tint, rc);
   if (sides & 2) sideFace(H, -1, hw, d, g0, fh, fl, R, col, trim, ty, win, tint, rc);
   // frame box around modern fronts
-  if (st === 0 && fl > 1 && R.chance(.6)) {
+  if (st === 0 && fl > 1 && !cov && !back && R.chance(.6)) {
     m.g = G.SOLID;
     const c = R.pick([[250, 250, 248], [120, 116, 112], [160, 112, 78], [206, 200, 190]]);
     m.mat(L.PLASTER, c);
@@ -541,6 +858,9 @@ function tube(H, w, d, fl, R, ty, fc, near, lod, old, sides = 0) {
     H.box(hw - .22, hw, y0, y1, 0, e, 'fblrtu', .33);
     H.box(-hw + .22, hw - .22, y1 - .24, y1, 0, e, 'ftu', .33);
   }
+  // everything on the roof belongs to the upper block
+  H = T;
+  d = D;
   const ph = st === 3 ? .9 : R.r(.75, 1.15);
   m.g = G.SOLID;
   m.mat(L.PLASTER, st === 0 ? col : trim);
@@ -580,6 +900,7 @@ function tube(H, w, d, fl, R, ty, fc, near, lod, old, sides = 0) {
     m.mat(L.WOOD, [130, 96, 72]);
     H.front(u0 + .4, u0 + 1.25, top + .06, top + 2.1, -d * .5 + sd / 2 + .02);
     if (R.chance(.66)) tank(H, u0 + sw / 2, -d * .5, top + 2.63, R);
+    if (R.chance(.22) && w > 3) solar(H, 0, -d * .5 - sd / 2 - 1.4, top + .06);
     if (R.chance(.42) && d > 9) {
       m.g = G.SOLID;
       m.mat(L.TIN, R.pick(TINC));
@@ -592,7 +913,8 @@ function tube(H, w, d, fl, R, ty, fc, near, lod, old, sides = 0) {
         H.box(u - .04, u + .04, top, y - .25, z1 - .12, z1 - .04, 'fblr');
     } else if (R.chance(.5)) { plants(H, -hw + .4, hw - .4, top + ph * .5, -.5, R); }
   }
-  if (ty === 0 && near && fl >= 2 && R.chance(.5))
+  H = H0;
+  if (ty === 0 && near && fl >= 2 && !cov && R.chance(.42))
     vsign(H, R, (R.chance(.5) ? 1 : -1) * (hw - .16), g0 + R.r(.2, .8), Math.min(fh * (fl - 1) - .6, R.r(2.4, 3.8)), bal && st !== 4 ? bal : 0);
   return top;
 }
@@ -604,21 +926,45 @@ function lowHouse(H, w, d, R, lod, urban) {
     dir = w > d ? 1 : 0,
     rise = Math.min(2.2, (dir ? d : w) * .2 + .4),
     ly = R.chance(.8) ? L.TIN : L.TILE,
-    rc = ly === L.TILE ? [184, 104, 78] : R.pick(TINC);
+    rc = ly === L.TILE ? [184, 104, 78] : R.pick(TINC),
+    shop = urban && w > 2.8 && R.chance(.66),
+    sq = R.n(),
+    wl = sq < .3 ? L.PARTY : sq < .5 ? L.TIN : sq < .8 ? L.PEEL : L.PLASTER;
   m.sd = R.i(255);
   m.g = G.SOLID;
-  m.mat(L.PLASTER, col);
+  m.mat(wl, wl === L.PARTY ? [230, 226, 220] : wl === L.TIN ? R.pick(SIDEC) : col);
   H.right(hw, -.3, h, -d, 0, 0, 0, d / 3, h / 3, 150, 250);
   H.left(-hw, -.3, h, -d, 0, 0, 0, d / 3, h / 3, 150, 250);
-  H.front(-hw, hw, -.3, h, 0, 0, 0, w / 3, h / 3, 150, 250);
   H.back(-hw, hw, -.3, h, -d, 0, 0, w / 3, h / 3, 150, 250);
-  gable(H, -hw, hw, h, -d, 0, rise, dir, ly, rc, .45, col);
+  m.mat(R.chance(.4) ? L.PEEL : L.PLASTER, col);
+  if (!shop || lod) H.front(-hw, hw, -.3, h, 0, 0, 0, w / 3, h / 3, 150, 250);
+  gable(H, -hw, hw, h, -d, shop ? -.5 : 0, rise, dir, ly, rc, shop ? .1 : .45, col);
+  if (shop) { // a board as tall as the roof hides the tin behind it
+    const kd = R.n(), y0 = h - .1, y1 = h + R.r(1.1, 2.3);
+    const q = R.i(NBIG * 2);
+    if (!lod) shopFront(H, R, hw, h, 0, col, TRIM[0], true, false, kd < .4 && w > 3.4 ? BCAT[q] : 0);
+    m.g = lod ? G.SOLID : G.DETAIL;
+    if (kd < .4 && w > 3.4) {
+      const bw = Math.min(w - .1, 6), bh = bw / 2.1;
+      m.mat(L.METAL, [96, 98, 102]);
+      H.box(-bw / 2, bw / 2, y0 + .75, y0 + .75 + bh, -.1, .1, 'blrt');
+      m.mat(L.BIG0 + (q >> 1), W, F.SIGN, 170);
+      H.front(-bw / 2, bw / 2, y0 + .75, y0 + .75 + bh, .11, .002, (q & 1) / 2 + .002, .998, (q & 1) / 2 + .498);
+    } else {
+      kd < .7 ? m.mat(L.ALU, R.pick(ALUC), F.SHINY) : m.mat(kd < .85 ? L.TIN : L.PEEL, kd < .85 ? R.pick(SIDEC) : col);
+      H.box(-hw + .02, hw - .02, y0, y1 + .8, -.12, .015, 'fblrt', .42);
+    }
+    if (lod) return h + rise;
+    if (R.chance(.4)) ac(H, R.chance(.5) ? hw - .6 : -hw + .6, h + .15, .02);
+    return h + rise;
+  }
   if (lod) return h + rise;
   m.g = G.DETAIL;
   const dw = Math.min(1.6, w * .32);
   m.mat(R.pick([L.DOORB, L.GATE, L.WOOD]), R.pick([[150, 96, 62], [110, 130, 136], [90, 130, 120]]));
   H.front(-dw / 2, dw / 2, 0, 2.3, .03);
-  m.mat(R.pick(layerWin), W, F.LIT);
+  const wn = R.pick(layerWin);
+  m.mat(wn, wn === L.WINF ? R.pick(LEAFC) : W, F.LIT);
   if (w > 3.6)
     for (const s of [-1, 1]) {
       const u = s * (dw / 2 + (hw - dw / 2) / 2), q = Math.min(.65, (hw - dw / 2) / 2 - .15);
@@ -630,6 +976,7 @@ function lowHouse(H, w, d, R, lod, urban) {
       H.left(-hw - .03, 1, 2.2, -d / 2 + s * d - .55, -d / 2 + s * d + .55, 5, 1, 6, 2);
     }
   if (R.chance(.6)) awning(H, R, -hw + .1, hw - .1, 2.85, .03, R.r(1.4, 2.4), 1);
+  homeFront(H, R, hw);
   if (!urban && R.chance(.4)) {
     m.g = G.DETAIL;
     m.mat(L.TANK, [90, 84, 78]);
@@ -705,8 +1052,26 @@ export function shaped(m, P, R, o) {
       k = Math.max(1, Math.round(l / bay));
     m.g = G.SOLID;
     if (base != null && baseH) {
-      m.mat(base, W, F.LIT | F.SHINY, 160);
-      H.front(-h, h, 0, baseH, 0, 0, 0, Math.max(1, Math.round(l / 3.8)), 1, 200, 255);
+      const nb = Math.max(1, Math.round(l / 3.8)), bs = l / nb, main = !lod && o.shops && nx * o.shops[0] + nz * o.shops[1] > .9;
+      if (base !== L.GLASSDOOR || lod) {
+        m.mat(base, W, F.LIT | F.SHINY, 160);
+        H.front(-h, h, 0, baseH, 0, 0, 0, nb, 1, 200, 255);
+      } else
+        for (let q = 0, g = L.GLASSDOOR, cat = 0; q < nb; q++) {
+          if (!(q & 1)) {
+            const k = main && l > 9 ? anySign(R) : 0;
+            cat = main && l > 9 ? SIGNCAT[signAt(k)] : 0;
+            g = cat === 7 || cat === 3 ? L.GLASS2 : cat === 2 ? L.GLASS3 : cat ? R.pick([L.GLASSDOOR, L.GLASS3, L.SHUTTER]) : R.pick([L.GLASSDOOR, L.GLASS2]);
+            if (cat && R.chance(.75)) {
+              const e = Math.min(h - .2, -h + (q + 2) * bs - .25);
+              sign(H, R, -h + q * bs + .25, e, baseH - 1.35, .04, true, 1.1, k);
+              if (R.chance(.4)) awning(H, R, -h + q * bs + .2, e, baseH - 1.4, .05, 1.5, R.chance(.3));
+            }
+            m.g = G.SOLID;
+          }
+          m.mat(g, g === L.SHUTTER ? [176, 188, 196] : W, g === L.SHUTTER ? 0 : F.SIGN | F.SHINY, g === L.SHUTTER ? 0 : 100);
+          H.front(-h + q * bs, -h + (q + 1) * bs, 0, baseH, 0, 0, 0, 1, 1, 200, 255);
+        }
       m.mat(L.PLASTER, trim);
       H.front(-h, h, -.4, .02, 0, 0, 0, l / 3, .1);
       H.box(-h - .2, h + .2, baseH - .25, baseH + .15, 0, .5, 'ftu', .33);
@@ -792,6 +1157,7 @@ export function block(H, w, d, fl, R, fc, near, lod, P, face) { // hotels, offic
     bands: lay !== L.OFFICE,
     fins: lay === L.OFFICE && k < .2,
     balc: lay === L.HOTEL && fl > 3 && !lod,
+    shops: near && [H.fx, H.fz],
     lod
   });
   if (near && fl > 1 && w > 6) {
@@ -946,10 +1312,18 @@ export function building(city, i, m, lod, wet, f) {
           }
       if (k > 1) sides |= s > 0 ? 1 : 2;
     }
+  const Y = new Rng(i * 57 + 11);
+  let hy = H, dy = d;
+  if ((ty === 1 && Y.chance(near ? .2 : .42) || ty === 2 && !near && Y.chance(.5)) && d > 8.5 && w > 3) {
+    const q = Y.r(1.9, 3);
+    if (!lod) yardGate(H, Y, w / 2, q, near);
+    hy = new Frame(m, H.X(0, -q), H.Z(0, -q), fx, fz);
+    dy = d - q;
+  }
   switch (ty) {
     case 0:
-    case 1: return tube(H, w, d, fl, R, ty, fc, near, lod, old, sides);
-    case 2: return lowHouse(H, w, d, R, lod, near);
+    case 1: return tube(hy, w, dy, fl, R, ty, fc, near, lod, old, sides);
+    case 2: return lowHouse(hy, w, dy, R, lod, near);
     case 3: return villa(H, w, d, Math.max(1, fl), R, lod);
     case 4: return block(H, w, d, fl, R, fc, near, lod);
     case 5: return hall(H, w, d, fl, R, lod);

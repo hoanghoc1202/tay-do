@@ -1,7 +1,7 @@
 // One 128 m map tile: ground, houses, trees, poles, wires, street furniture and light sources.
 import { parkCar, parkBike } from './fleet.js';
 import { fields, ground, kerbs, paint, bridges, at, pointAt, clear, isA } from './ground.js';
-import { building, shapedBuilding, LIGHTS } from './house.js';
+import { building, shapedBuilding, freshSigns, LIGHTS } from './house.js';
 import { MB, Frame, F, G } from './mesh.js';
 import { M } from './models.js';
 import { L } from './layers.js';
@@ -265,6 +265,20 @@ export function dress(city, t, f, m, lod, inst, lights) {
           }
         }
       }
+    if (e.cls === 7 || e.cls === 8)
+      for (const s of [1, -1])
+        for (let q = s0 + R.r(0, 5); q < s1; q += R.r(3.5, 9)) {
+          const a = pointAt(e, q), pt = o => [a.x - a.uz * o * s, a.z + a.ux * o * s];
+          let o = e.hw * .5;
+          for (; o < e.hw + 4; o += .25) if (houseAt(city, ...pt(o), 0) !== -1) break;
+          const room = o - e.hw, n = R.n(), [x, z] = pt(o - .42);
+          if (room > 4 || room < .15 || !here(x, z)) continue;
+          const along = Math.atan2(a.ux, a.uz);
+          if (n < .4 && room > .55) put(parkBike(R.n()), ...[pt(o - .5)[0], .02, pt(o - .5)[1]], along + (R.chance(.5) ? Math.PI : 0) + R.r(-.12, .12), R.r(.96, 1.03), R.pick(BIKECOL));
+          else if (n < .62) put(R.chance(.5) ? M.BONSAI : M.POT, x, .02, z, n * 9, R.r(.8, 1.15));
+          else if (n < .72 && room > .6) put(M.CRATES, x, .02, z, along, .85);
+          else if (n < .78 && room > .6) put(M.BIN, x, .02, z, along + Math.PI / 2);
+        }
     if (e.cls <= 5 && e.hw > 3.6)
       for (let q = s0 + 6; q < s1 - 4; q += R.r(18, 46)) {
         if (R.chance(.45)) continue;
@@ -548,6 +562,7 @@ export function tile(city, t, lod) {
     paint(city, t, f, m);
   }
   bridges(city, t, f, m, lod);
+  freshSigns();
   for (const i of city.tB[t] || [])
     if (!city.skip?.has(i)) building(city, i, m, lod, at(f, f.W, city.bx[i], city.bz[i]) < 1, f);
   for (const g of city.tG[t] || []) if (!city.skipG?.has(g.i)) shapedBuilding(g, m, lod);

@@ -11,7 +11,7 @@ export const PAVES = {
   beige: ['PAVE', [226, 206, 190]],
   check: ['PCHECK', [232, 226, 214]],
   lock: ['PLOCK', [220, 220, 216]],
-  cement: ['CONCRETE', [206, 202, 194]]
+  cement: ['CONCRETE', [190, 186, 177]]
 };
 export function whitewash(m, x, z, k) {
   m.g = G.DETAIL;

@@ -165,16 +165,42 @@ const blobsIn = (R, n, C, E, r0, r1) => Array.from({ length: n }, (_, i) => {
   return [C[0] + Math.cos(a) * r * E[0] * k, C[1] + y * E[1] * k, C[2] + Math.sin(a) * r * E[0] * k, R.r(r0, r1)];
 });
 
+// street tree with a stem that bends a little and parts into heavy limbs; every blob of leaves hangs on a limb
+function forked(m, R, o, lod) { // o: h fork height, r radius, limbs [[x,y,z],...], B blobs, col
+  const { h, r, limbs, B, col } = o, bx = R.r(-.16, .16), bz = R.r(-.16, .16);
+  m.g = G.SOLID;
+  m.mat(L.BARK, col, F.SWAY);
+  const f = [bx, h, bz], P = [[0, 0, 0], [bx * .2 - .05, h * .3, bz * -.3], [bx * 1.3 + .06, h * .66, bz * .8 - .05], f];
+  m.tube(lod ? [P[0], f] : [[0, 0, 0], [0, .28, 0], ...P.slice(1)], t => r * (lod ? 1.05 - .25 * t : t < .1 ? 1.75 : t < .3 ? 1.2 : 1.08 - .26 * t), lod ? 4 : 8, 2, .45, 140);
+  const ends = limbs.map((q, i) => {
+    const mid = [lerp(f[0], q[0], .4) + R.r(-.15, .15), lerp(f[1], q[1], .5), lerp(f[2], q[2], .4) + R.r(-.15, .15)], Q = lod ? [f, q] : [[f[0], f[1] - .25, f[2]], [lerp(f[0], mid[0], .5), lerp(f[1], mid[1], .42), lerp(f[2], mid[2], .5)], mid, q];
+    m.tube(Q, t => r * (i ? .58 : .7) * (1 - .62 * t), lod ? 3 : 6, 1, .5, 150);
+    return [mid, q];
+  });
+  if (lod) return;
+  for (const b of B) {
+    let best = null, d = 1e9;
+    for (const [a, e] of ends)
+      for (const t of [0, .35, .7, 1]) {
+        const p = [0, 1, 2].map(i => lerp(a[i], e[i], t)), l = Math.hypot(p[0] - b[0], (p[1] - b[1]) * 1.2 + .5, p[2] - b[2]);
+        if (l < d && p[1] < b[1] + .5) {
+          d = l;
+          best = p;
+        }
+      }
+    if (best) m.tube([best, [lerp(best[0], b[0], .5) + R.r(-.2, .2), lerp(best[1], b[1], .4), lerp(best[2], b[2], .5) + R.r(-.2, .2)], [b[0], b[1], b[2]]], t => .075 * (1 - .7 * t), 4, 1, .5);
+  }
+}
 export const TREES = {
   [M.SAO](m, R, lod) {
-    const h = 8.2, C = [.3, 11.4, 0], E = [3.5, 4.1], B = blobsIn(R, 13, C, E, 1.5, 2);
-    trunk(m, R, h + 2.4, .27, [.3, .1], lod, B.slice(3, 9).map(b => ({ p: b, t: R.r(.62, .9) })));
-    crown(m, R, { blobs: B, C, E, ly: L.LEAF3, col: [232, 236, 214], n: 14, s: 1.08 }, lod);
+    const C = [.2, 10.6, 0], E = [4.3, 4], B = blobsIn(R, 15, C, E, 1.2, 1.75);
+    forked(m, R, { h: 4.7, r: .25, B, col: [118, 108, 96], limbs: [[.5, 12.6, .3], [-2.3, 10.4, .9], [1.9, 9.8, -1.7], [.6, 9.4, 2.3]] }, lod);
+    crown(m, R, { blobs: B, C, E, ly: L.LEAF3, col: [222, 226, 200], n: 12, s: 1.02 }, lod);
   },
   // dau: bare straight trunk, narrow high crown
   [M.DAU](m, R, lod) {
     const h = 11.5, C = [.1, 12.6, 0], E = [2.5, 4.4], B = blobsIn(R, 15, C, E, 1.05, 1.5);
-    trunk(m, R, h + 3, .25, [.15, .1], lod, B.slice(2, 11).map(b => ({ p: b, t: clamp((b[1] - 1.2) / 14.5, .5, .95) })), [168, 158, 146]);
+    forked(m, R, { h: 7.6, r: .22, B, col: [142, 134, 122], limbs: [[.2, 15, .1], [-1.3, 12.4, .7], [1.3, 12, -.9]] }, lod);
     crown(m, R, { blobs: B, C, E, ly: L.LEAF3, col: [216, 232, 196], n: 12, s: .92 }, lod);
   },
   // clipped cone
@@ -213,7 +239,7 @@ export const TREES = {
   },
   [M.ME](m, R, lod) {
     const C = [0, 6.6, 0], E = [4.1, 2.7], B = blobsIn(R, 14, C, E, 1.4, 1.9);
-    trunk(m, R, 5, .3, [.2, -.2], lod, B.slice(1, 10).map(b => ({ p: b, t: R.r(.55, .95) })), [150, 134, 116]);
+    forked(m, R, { h: 2.7, r: .27, B, col: [122, 108, 94], limbs: [[.4, 7.6, .4], [-2.4, 6.4, 1.1], [2.1, 6, -1.6], [.3, 5.8, 2.4]] }, lod);
     crown(m, R, { blobs: B, C, E, ly: L.LEAF2, col: [230, 236, 206], n: 15, s: 1.1 }, lod);
   },
   [M.PHUONG](m, R, lod) {
