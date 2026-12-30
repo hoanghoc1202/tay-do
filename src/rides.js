@@ -599,6 +599,7 @@ export function buildRides() {
     mk = (name, sc, f, r) => O.push({ name, r, outs: [0, 1].map(l => {
       const m = new MB(0, 0, sc, 2048);
       f(m, l);
+      m.orient();
       return tidy(m.out(), m.keep);
     }) });
   for (const k in MOTO) mk(k, 8000, (m, l) => moto(m, k, l, { pod, tyre, fender, loft }), 1.15);

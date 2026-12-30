@@ -13,6 +13,7 @@ import { Rng, clamp, lerp } from './util.js';
 const W = [255, 255, 255], TILE = [196, 92, 62];
 let SOL, LT;
 const fin = (m, name, max = 0) => {
+  m.orient();
   const r = m.out(), A = new Int16Array(r.vb), my = (r.y0 + r.y1) / 2;
   let R = 0;
   for (let i = 0; i < r.nv; i++) {

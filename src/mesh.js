@@ -113,8 +113,8 @@ export class MB {
       }
       if (prev)
         for (let i = 0; i < seg; i++) {
-          this.tri(prev[i], prev[i + 1], row[i + 1]);
-          this.tri(prev[i], row[i + 1], row[i]);
+          this.tri(prev[i], row[i + 1], prev[i + 1]);
+          this.tri(prev[i], row[i], row[i + 1]);
         }
       prev = row;
     }
@@ -196,11 +196,31 @@ export class MB {
       }
       if (prev)
         for (let k = 0; k < seg; k++) {
-          this.tri(prev[k], prev[k + 1], ring[k + 1]);
-          this.tri(prev[k], ring[k + 1], ring[k]);
+          this.tri(prev[k], ring[k + 1], prev[k + 1]);
+          this.tri(prev[k], ring[k], ring[k + 1]);
         }
       prev = ring;
     }
+  }
+  // turn round every triangle whose winding disagrees with the normals written at its corners (they are drawn one-sided)
+  orient() {
+    const A = this.i16, B = this.i8;
+    let turned = 0;
+    for (const g of [0, 1, 2]) {
+      const I = this.ix[g];
+      for (let k = 0; k < I.n; k += 3) {
+        const a = I.a[k], b = I.a[k + 1], c = I.a[k + 2], p = a * 12, q = b * 12, r = c * 12;
+        const ux = A[q] - A[p], uy = A[q + 1] - A[p + 1], uz = A[q + 2] - A[p + 2], wx = A[r] - A[p], wy = A[r + 1] - A[p + 1], wz = A[r + 2] - A[p + 2];
+        const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, e = a * 24 + 8, f = b * 24 + 8, h = c * 24 + 8;
+        const sx = B[e] + B[f] + B[h], sy = B[e + 1] + B[f + 1] + B[h + 1], sz = B[e + 2] + B[f + 2] + B[h + 2], d = nx * sx + ny * sy + nz * sz;
+        if (d < 0 && d * d > .04 * (nx * nx + ny * ny + nz * nz) * (sx * sx + sy * sy + sz * sz)) {
+          I.a[k + 1] = c;
+          I.a[k + 2] = b;
+          turned++;
+        }
+      }
+    }
+    return turned;
   }
   out() {
     const n = this.ix.map(i => i.n), tot = n[0] + n[1] + n[2] + n[3], ix = new Uint32Array(tot);

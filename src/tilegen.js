@@ -627,5 +627,6 @@ export function tile(city, t, lod) {
     if (city.tileOf(q[i], q[i + 2]) === t) lights.push(...q.slice(i, i + 8));
   for (const v of LIGHTS) lights.push(v);
   for (const v of INSIDE) inst.push(v);
+  m.orient();
   return { t, lod, m: m.out(), land: land.out(), inst: new Float32Array(inst), lights: new Float32Array(lights) };
 }

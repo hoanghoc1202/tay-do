@@ -828,7 +828,7 @@ export class Mall {
     const R = this.G.R;
     Builder.n = 0;
     this.fl = FLOORS.map((_, k) => {
-      const b = new Builder(k), o = b.m.out(), gl = b.g.out();
+      const b = new Builder(k), o = (b.m.orient(), b.m.out()), gl = b.g.out();
       return { ...b, m: null, H: null, mark: { m: R.mesh(o), x: o.cx, y: (o.y0 + o.y1) / 2, z: o.cz, r: 75, max: 0, name: 'mall' + k, glass: R.mesh(gl) }, tris: (o.cnt[0] + o.cnt[1] + o.cnt[2]) / 3 };
     });
     this.room.items = this.fl.flatMap(f => f.items.map(([id, x, y, z, r]) => ({ id, x, y, z, R: r })).concat(f.calls));

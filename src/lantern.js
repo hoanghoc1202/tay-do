@@ -14,8 +14,8 @@ export function lantern(m, x, y, z, r, { up = .3, glow = 210, seg = 32 } = {}) {
       row.push(m.v(x + c * r * k, y + sin(f) * h * 1.04, z + s * r * k, c * cos(f), sin(f), s * cos(f), i / seg, j / rows));
     }
     if (pre) for (let i = 0; i < seg; i++) {
-      m.tri(pre[i], pre[i + 1], row[i + 1]);
-      m.tri(pre[i], row[i + 1], row[i]);
+      m.tri(pre[i], row[i + 1], pre[i + 1]);
+      m.tri(pre[i], row[i], row[i + 1]);
     }
     pre = row;
   }
