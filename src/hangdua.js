@@ -13,7 +13,7 @@ export function hangDuaClear(x, z) {
 }
 export const HANG_DUA_SIGNS = ['XIÊN QUE · CÁ VIÊN', 'XÔI GÀ · BÁNH BAO', 'BÁNH TRÁNG NƯỚNG', 'HẢI SẢN NƯỚNG', 'CHÈ · TÀU HŨ', 'SINH TỐ · TRÁI CÂY', 'BÁNH MÌ NƯỚNG', 'NƯỚC MÍA · RAU MÁ'];
 export const HANG_DUA_CARTS = [];
-for (let u = 12, i = 0; u < length - 10; u += 6.6, i++) for (const side of [-1, 1]) for (const outer of [false, true])
+for (let u = 12, i = 0; u < 77; u += 6.6, i++) for (const side of [-1, 1]) for (const outer of [false, true])
   HANG_DUA_CARTS.push({ u, v: side * (outer ? 15.25 : 5.35), face: side * (outer ? -1 : 1), kind: (i + (side > 0 ? 3 : 0) + (outer ? 2 : 0)) % 8 });
 
 export function hangDuaMesh({ solid, lamp }) {
@@ -21,8 +21,8 @@ export function hangDuaMesh({ solid, lamp }) {
   const mat = (ly, color, flags = 0, glow = 0) => { m.g = G.SOLID; m.mat(ly, color, flags, glow); };
   // Replace the accidental island houses with a low landscaped coconut island.
   mat(L.PAVE, [205, 194, 164], F.WET); H.top(0, length, .16, -6.8, 6.8, 0, 0, length / 2, 6.8);
-  for (let a = 5; a < length - 8; a += 23) {
-    const b = Math.min(length - 5, a + 20);
+  for (let a = 5; a < 77; a += 23) {
+    const b = Math.min(77, a + 20);
     mat(L.STONE, [161, 157, 132]); H.box(a, b, .15, .42, -3.7, 3.7);
     mat(L.GRASS, [180, 196, 132]); H.top(a + .1, b - .1, .425, -3.6, 3.6, 0, 0, (b - a) / 2, 3.6);
     solid(H, a, b, -3.7, 3.7);
@@ -77,7 +77,7 @@ export function hangDuaMesh({ solid, lamp }) {
     }
   }
   // Festoon strings span each street, above a clear carriageway.
-  for (let u = 15; u < length - 12; u += 20) for (const side of [-1, 1]) {
+  for (let u = 15; u < 77; u += 20) for (const side of [-1, 1]) {
     const points = [];
     for (let i = 0; i <= 12; i++) {
       const t = i / 12, v = side * (5.3 + t * 10), y = 3.8 - .35 * Math.sin(t * Math.PI);

@@ -1527,6 +1527,21 @@ export async function paintAll(plates, put, progress, K = 1) {
     rc(0, 0, 1, S, '#a29d92'); rc(256, 0, 1, S, '#a29d92');
     rc(0, 0, S, 1, '#a29d92'); rc(0, 256, S, 1, '#a29d92');
   });
+  await layer('HOTELCARPET', 285, () => {
+    fill('#b3a184', G5);
+    for(let i=0;i<S;i+=3){rc(i,0,1,S,'#a8977c');rc(0,i,S,1,'#bdac8f');}
+    for(let y=8;y<S;y+=32)for(let x=8;x<S;x+=32){rc(x,y,12,1,'#99886c');rc(x,y,1,12,'#99886c');}
+  });
+  await layer('NGUYENKIM', 284, () => {
+    fill('#bc242e', G5);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff9df';
+    fit('NGUYỄN KIM',490,90,FONTS[0],800);c.fillText('NGUYỄN KIM',256,128);
+    fit('SIÊU THỊ ĐIỆN MÁY',490,55,FONTS[0],800);c.fillText('SIÊU THỊ ĐIỆN MÁY',256,384);
+  });
+  await layer('APARTMENT', 283, () => {
+    fill('#172735', G5);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#a0ec80';
+    fit('RTX 3060', 480, 100, FONTS[0], 800); c.fillText('RTX 3060', 256, 256);
+  });
   await layer('HANGDUA', 282, () => {
     fill('#862a25', G5);
     for (let i = 0; i < 8; i++) {
@@ -1536,10 +1551,10 @@ export async function paintAll(plates, put, progress, K = 1) {
       fit(HANG_DUA_SIGNS[i], 485, 34, FONTS[0], 800); c.fillText(HANG_DUA_SIGNS[i], 256, y + 32);
     }
   });
-  for (let q = 0; q < 6; q++) await layer('VISIT' + q, 270 + q, () => {
+  for (let q = 0; q < 8; q++) await layer('VISIT' + q, 270 + q, () => {
     fill('#f4f0df', G5);
     for (let i = 0; i < 8; i++) {
-      const n = q * 8 + i, bank = n >= 16 && n < 33, y = i * 64;
+      const n = q * 8 + i, bank = n >= 16 && n < 33 || n >= 48, y = i * 64;
       rc(0, y, S, 64, bank ? '#e3c466' : '#b52b32');
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = bank ? '#244775' : '#fff6d5';
       fit(VISIT_TEXT[n], 490, 38, FONTS[0], 800); c.fillText(VISIT_TEXT[n], 256, y + 33);

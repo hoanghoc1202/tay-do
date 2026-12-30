@@ -60,3 +60,8 @@ Mọi tệp nằm trong `src`.
 - Cái Răng đã có dữ liệu địa lý mở rộng và mô hình Hưng Phú / Nam Á Bank; cần đối chiếu thêm từng mặt tiền. Bình Thủy và sân bay còn sơ sài.
 - Nhà và tiệm nhỏ ở các đường phụ mới gần đúng, cần người rành từng khu.
 - Nhiệm vụ mới, thêm chỗ bí ẩn.
+
+- `src/hangdua.js`: đảo dừa và các quầy thức ăn Hàng Dừa.
+- `src/roadfit.js`: sửa mặt bằng nhà mô phỏng xâm phạm đường, đồng bộ hình và va chạm.
+- `src/hotelbuild.js`: sảnh Mường Thanh, nhà hàng, hội nghị và phòng nghỉ có phòng tắm riêng; dùng hệ thang máy `Visits`.
+- `src/nguyenkim.js`: siêu thị điện máy hai tầng gần công viên Lưu Hữu Phước, thay cụm nhà giả người dùng đánh dấu.

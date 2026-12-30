@@ -9,6 +9,7 @@ import { L } from './layers.js';
 import { F, G, Frame } from './mesh.js';
 import { caiRangAdorn, CAI_RANG_ROADS } from './cairang.js';
 import { memorialClear, memorialPaving, MEMORIAL_BOUNDS } from './ninhkieu.js';
+import { fitRoadBuildings } from './roadfit.js';
 export const pip2 = (x, z, p) => {
   let c = false;
   for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2)
@@ -353,6 +354,7 @@ export function adorn(city) {
   compounds(city);
   openRooms(city);
   caiRangAdorn(city);
+  fitRoadBuildings(city);
   return P;
 }
 // quay wall, railing, lamps, benches, hedges and trees of the waterfront inside one tile

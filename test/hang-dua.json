@@ -18,7 +18,7 @@
     "shot": true
   },
   {
-    "js": "(()=>{const H={\"x\":-14,\"z\":223,\"fx\":0.18224102248220045,\"fz\":-0.9832538887411745,\"length\":117.97563307734357},p=(u,v)=>[H.x+H.fz*u+H.fx*v,H.z-H.fx*u+H.fz*v];for(let u=12;u<H.length-10;u+=.5)for(const v of[-10.3,10.3])if(GAME.W.hit(...p(u,v),.27,0))throw Error('Market blocks road '+u+','+v);for(const i of[132685,132691,132724,132728,132729,132730])if(!GAME.city.skip.has(i))throw Error('Island house remains '+i);return {housesRemoved:6,foodCarts:60,roadCentres:'clear'};})()"
+    "js": "(()=>{const H={\"x\":-14,\"z\":223,\"fx\":0.18224102248220045,\"fz\":-0.9832538887411745,\"length\":117.97563307734357},p=(u,v)=>[H.x+H.fz*u+H.fx*v,H.z-H.fx*u+H.fz*v];for(let u=12;u<H.length-10;u+=.5)for(const v of[-10.3,10.3])if(GAME.W.hit(...p(u,v),.27,0))throw Error('Market blocks road '+u+','+v);for(const i of[132685,132691,132724,132728,132729,132730])if(!GAME.city.skip.has(i))throw Error('Island house remains '+i);return {housesRemoved:6,foodCarts:40,roadCentres:'clear'};})()"
   },
   {
     "js": "Object.assign(GAME.V,{hour:10,pos:[127.49920207412983,38,-60.13664941931899],yaw:-1.7,pitch:-.65});0",

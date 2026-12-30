@@ -26,12 +26,12 @@ let end = U0;
 export const PDP_ROOMS = PDP_UNITS.map((unit, i) => {
   const start = end; end += unit.width;
   const a = i === 3 ? STAIR_B + .14 : start + .14, b = end - .14;
-  return { a, b, door: (a + b) / 2, number: i + 1 };
+  return { a, b, rearA: i === 3 ? STAIR_A + .14 : a, door: (a + b) / 2, number: i + 1 };
 });
 // Furniture in both rooms shares exact draw/collision bounds. Keep the centre
 // door route clear; the smaller Bich Hang studio uses wall-mounted furniture.
 const roomFurniture = r => {
-  const { a, b } = r, wide = b - a > 3, bed = wide ? 1.6 : .8;
+  const { a, b, rearA } = r, wide = b - a > 3, bed = 1.6;
   const boxes = [
     [b - bed - .12, b - .12, -10.6, -8.55, 0, .32, L.WHITE, [74, 91, 101]],
     [b - bed - .10, b - .14, -10.57, -8.58, .32, .56, L.WHITE, [221, 229, 227]],
@@ -46,9 +46,11 @@ const roomFurniture = r => {
     [a + 1.02, Math.min(a + 1.7, r.door - .4), -3.95, -2.85, 0, .40, L.WOOD, [178, 151, 119]],
     [b - .72, b - .12, -2.35, -1.48, 0, 1.8, L.METAL, [198, 208, 205]],
     [b - .48, b - .12, -4.45, -3.05, 0, .48, L.WHITE, [206, 211, 204]],
-    [a + .12, a + .72, -9.7, -8.3, 0, 2.45, L.WHITE, [193, 206, 201]],
-    [a + .12, a + 1.2, -7.35, -6.7, .78, .86, L.WOOD, [180, 157, 126]]
+    [rearA + .12, rearA + .72, -9.55, -8.3, 0, 2.45, L.WHITE, [193, 206, 201]]
   );
+  boxes.push([rearA + .12, rearA + 1.52, -7.35, -6.7, .73, .81, L.WOOD, [180, 157, 126]],
+    [rearA + .52, rearA + 1.05, -8.05, -7.55, 0, .92, L.WHITE, [40, 49, 64]]);
+  if (!wide) boxes.push([b - .59, b - .12, -2.35, -1.5, 0, 1.8, L.METAL, [198, 208, 205]]);
   return boxes;
 };
 const PDP_FURNITURE = PDP_ROOMS.map(roomFurniture);
@@ -92,12 +94,17 @@ export function pdpAccess(x, z, y = 0, pad = 0) {
   if (floor === FLOOR && u > STAIR_A - pad && u < STAIR_B + pad && Math.abs(v + LANDING + .1) < .1 + pad) blocked = true;
   if (floor === FLOOR && u > STAIR_A - pad && u < STAIR_M + pad && Math.abs(v) < .1 + pad) blocked = true;
   for (const r of PDP_ROOMS) {
-    if (u < r.a - pad - .15 || u > r.b + pad + .15) continue;
+    const ra = v < PARTITION ? r.rearA : r.a;
+    if (u < ra - pad - .15 || u > r.b + pad + .15) continue;
     if (v > BACK - .1 - pad && v < -1.05 + pad) {
-      if (u < r.a + pad || u > r.b - pad) blocked = true;
+      if (u < ra + pad || u > r.b - pad) blocked = true;
       if ([-1.15, PARTITION, BACK].some(w => Math.abs(v - w) < .10 + pad) && Math.abs(u - r.door) > .55 - pad) blocked = true;
       for (const [a, b, c, d, y0, y1] of PDP_FURNITURE[r.number - 1])
         if (u > a - pad && u < b + pad && v > c - pad && v < d + pad && y < floor + y1 && y + 1.65 > floor + y0) blocked = true;
+      const ba = r.rearA + .08, bb = r.rearA + 1.66;
+      if (u > ba - pad && u < bb + pad && Math.abs(v + 9.65) < .06 + pad && (u < r.rearA + .65 + pad || u > r.rearA + 1.65 - pad)) blocked = true;
+      if (Math.abs(u - bb) < .06 + pad && v < -9.65 + pad && v > -11.3 - pad) blocked = true;
+      if (u > ba - pad && u < ba + .62 + pad && v < -10.6 + pad && v > -11.2 - pad) blocked = true;
     }
   }
   return { floor, blocked };
@@ -309,20 +316,24 @@ function apartment(H, r, base, lod) {
   const m = H.m, { a, b, door } = r, hi = base + 3.0;
   const wall = r.number % 2 ? [224, 231, 225] : [217, 229, 227];
   m.mat(L.WHITE, wall);
-  for (const u of [a - .12, b]) H.box(u, u + .12, base, hi, BACK - .1, -1.05, 'fblrtu');
+  H.box(a - .12, a, base, hi, PARTITION, -1.05, 'fblrtu');
+  H.box(r.rearA - .12, r.rearA, base, hi, BACK - .1, PARTITION, 'fblrtu');
+  H.box(b, b + .12, base, hi, BACK - .1, -1.05, 'fblrtu');
   for (const v of [-1.15, PARTITION, BACK]) {
     m.mat(L.WHITE, wall);
-    H.box(a, door - .55, base, hi, v - .06, v + .06, 'fblrtu');
+    H.box(v === -1.15 ? a : r.rearA, door - .55, base, hi, v - .06, v + .06, 'fblrtu');
     H.box(door + .55, b, base, hi, v - .06, v + .06, 'fblrtu');
     H.box(door - .55, door + .55, base + 2.35, hi, v - .06, v + .06, 'fblrtu');
     m.mat(L.WOOD, [180, 156, 121]);
-    H.box(door - .55, door - .51, base + .02, base + 2.3, v - .95, v - .03, 'fblrtu');
+    H.box(v === PARTITION ? door + .51 : door - .55, v === PARTITION ? door + .55 : door - .51, base + .02, base + 2.3, v - .95, v - .03, 'fblrtu');
     m.mat(L.METAL, [71, 91, 95]);
     for (const u of [door - .59, door + .55]) H.box(u, u + .04, base, base + 2.4, v - .09, v + .09, 'fblrtu');
   }
   m.mat(L.MARBLE, [228, 233, 227], F.SHINY);
   H.top(a, b, base + .008, BACK + .08, -1.23, 0, 0, (b - a) / 1.1, (11.4 - 1.23) / 1.1);
+  if (r.rearA < a) H.top(r.rearA, a, base + .008, BACK + .08, PARTITION, 0, 0, 2, 5);
   m.mat(L.WHITE, [235, 236, 229]); H.under(a, b, hi, BACK, -1.15);
+  if (r.rearA < a) H.under(r.rearA, a, hi, BACK, PARTITION);
   // Simple aluminium-framed facade windows keep the renovated row light.
   if (door - .68 > a + .2) {
     m.mat(L.BANKGLASS, [180, 205, 206], F.SHINY); H.front(a + .2, door - .68, base + .95, base + 2.2, -1.077);
@@ -330,13 +341,84 @@ function apartment(H, r, base, lod) {
   }
   if (lod) return;
   for (const [u0, u1, v0, v1, y0, y1, layer, col] of PDP_FURNITURE[r.number - 1]) {
+    if (col[0] === 40 && col[1] === 49) continue; // detailed gaming chair below
     m.mat(layer, col); H.box(u0, u1, base + y0, base + y1, v0, v1, 'fblrtu');
   }
+  apartmentEquipment(H, r, base);
   // Wall-mounted TV, a modern bedroom headboard and two ceiling fittings.
   m.mat(L.METAL, [39, 48, 54]); H.box(b - .10, b - .03, base + 1.05, base + 1.95, -4.5, -3.05, 'fblrtu');
   m.mat(L.WHITE, [39, 73, 87], F.SIGN, 30); H.left(b - .11, base + 1.1, base + 1.9, -4.45, -3.10);
-  m.mat(L.WHITE, [132, 154, 158]); H.box(b - (b - a > 3 ? 1.6 : .8) - .15, b - .10, base + .30, base + 1.12, -10.68, -10.58, 'fblrtu');
+  m.mat(L.WHITE, [132, 154, 158]); H.box(b - 1.75, b - .10, base + .30, base + 1.12, -10.68, -10.58, 'fblrtu');
   for (const v of [-3.7, -8.2]) {
     m.mat(L.WHITE, [252, 242, 215], F.SIGN, 130); H.box(door - .35, door + .35, hi - .07, hi, v - .2, v + .2, 'fblrtu');
   }
+}
+
+function apartmentEquipment(H, r, y) {
+  const m = H.m, a = r.rearA, b = r.b, C = H.sub(0, 0); C.y = y;
+  const mat = (l, c, f = 0, g = 0) => m.mat(l, c, f, g);
+  // Gaming desk: monitor, keyboard, mouse pad, speakers, glass-sided tower.
+  mat(L.METAL, [35, 42, 54]);
+  for (const u of [a + .2, a + 1.45]) C.box(u, u + .035, 0, .74, -7.3, -6.75);
+  C.box(a + .46, a + 1.12, 1, 1.44, -6.86, -6.8);
+  C.box(a + .76, a + .82, .8, 1.03, -6.85, -6.8);
+  C.box(a + .62, a + .97, .81, .83, -6.98, -6.73);
+  mat(L.WHITE, [27, 62, 111], F.SIGN, 75); C.back(a + .48, a + 1.10, 1.02, 1.42, -6.865);
+  mat(L.METAL, [27, 34, 43]); C.box(a + .47, a + 1.13, .82, .84, -7.30, -7.05);
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 12; i++) {
+    mat(L.WHITE, [[52, 190, 232], [158, 65, 229], [231, 55, 139]][i % 3], F.SIGN, 150);
+    C.box(a + .49 + i * .052, a + .53 + i * .052, .84, .85, -7.28 + row * .07, -7.23 + row * .07);
+  }
+  // High-back gaming chair with a pedestal and castors.
+  mat(L.METAL, [55, 65, 75]); C.box(a + .75, a + .81, .07, .47, -7.84, -7.77);
+  C.box(a + .46, a + 1.10, .07, .11, -7.85, -7.76); C.box(a + .75, a + .81, .07, .11, -8.11, -7.5);
+  for (const [u,v] of [[a+.48,-7.81],[a+1.08,-7.81],[a+.78,-8.09],[a+.78,-7.52]]) m.ball(C.X(u,v),y+.07,C.Z(u,v),.065,7,5);
+  mat(L.WHITE, [35, 43, 57]); C.box(a + .5, a + 1.08, .45, .53, -8.04, -7.53);
+  C.box(a + .53, a + 1.05, .53, 1.34, -8.05, -7.97); C.box(a + .63, a + .95, 1.34, 1.46, -8.05, -7.96);
+  for(const u of[a+.5,a+1.03]){C.box(u,u+.04,.53,.75,-7.9,-7.61);C.box(u-.025,u+.065,.75,.79,-7.94,-7.58);}
+  mat(L.WHITE, [61, 149, 177]);for(const u of[a+.55,a+.99])C.box(u,u+.035,.65,1.31,-7.965,-7.95);
+  mat(L.METAL, [28, 35, 43]); C.box(a + 1.14, a + 1.39, .81, .825, -7.28, -7.02);
+  mat(L.WHITE, [94, 156, 184]); m.ball(C.X(a + 1.26, -7.14), y + .85, C.Z(a + 1.26, -7.14), .045, 8, 5, .55);
+  for (const u of [a + .22, a + 1.3]) { mat(L.WHITE, [34, 43, 52]); C.box(u, u + .12, .81, .99, -6.91, -6.8); }
+  const T = C.sub(a + .12, -7.32);
+  mat(L.METAL, [22, 30, 41]); T.box(0, .29, .82, 1.37, 0, .43);
+  mat(L.WHITE, [59, 76, 85], F.ATLAS | F.SHINY); T.box(.012, .022, .86, 1.32, .03, .4);
+  mat(L.METAL, [102, 113, 119]); T.box(.045, .25, 1.03, 1.10, .08, .35);
+  for (let i = 0; i < 3; i++) {
+    const cy = 1.28 - i * .16;
+    mat(L.WHITE, [[45, 203, 233], [150, 72, 240], [239, 64, 139]][i], F.SIGN, 180);
+    m.ball(T.X(.145, -.012), y + cy, T.Z(.145, -.012), .063, 12, 7);
+    mat(L.METAL, [25, 33, 43]); m.ball(T.X(.145, -.04), y + cy, T.Z(.145, -.04), .032, 8, 5);
+  }
+  mat(L.APARTMENT, [255, 255, 255], F.SIGN, 55); T.back(.025, .27, .86, .97, -.014, 0, 0, 1, 1);
+  // Fridge: separate freezer, refrigerator doors, handles and rubber seam.
+  mat(L.METAL, [167, 182, 187], F.SHINY); C.box(b - .59, b - .13, 0, 1.8, -2.35, -1.49);
+  mat(L.WHITE, [217, 225, 224], F.SHINY); C.box(b - .58, b - .14, .08, 1.79, -1.5, -1.46);
+  mat(L.METAL, [55, 65, 69]); C.box(b - .58, b - .14, 1.32, 1.34, -1.46, -1.45);
+  for (const h of [.96, 1.48]) C.box(b - .23, b - .20, h, h + .18, -1.46, -1.42);
+  // Split air conditioner high on the bedroom wall, with a dark outlet.
+  mat(L.WHITE, [235, 240, 236]); C.box(b - .22, b - .07, 2.37, 2.72, -8.05, -6.85);
+  mat(L.METAL, [57, 70, 73]); C.box(b - .225, b - .215, 2.40, 2.46, -7.98, -6.92);
+  mat(L.WHITE, [91, 203, 173], F.SIGN, 80); C.left(b - .23, 2.61, 2.65, -7.07, -6.98);
+  // Private wet room, entered from the bedroom through an open 1 m doorway.
+  const A = a + .08, B = a + 1.66;
+  mat(L.CERAMIC, [213, 227, 225], F.SHINY); C.top(A, B, .018, -11.28, -9.65, 0, 0, 5, 5);
+  mat(L.WHITE, [221, 232, 230]); C.box(A, a + .65, 0, 2.7, -9.71, -9.59);
+  C.box(a + .65, B, 2.25, 2.7, -9.71, -9.59);
+  C.box(B - .06, B + .06, 0, 2.7, -11.3, -9.65);
+  // Open door folds along the wall; does not block the doorway.
+  mat(L.WHITE, [150, 174, 172]); C.box(B + .08, B + .15, .04, 2.23, -9.65, -8.77);
+  mat(L.WHITE, [241, 242, 231], F.SHINY);
+  C.box(A + .12, A + .5, .4, .88, -11.25, -11.08);
+  m.cyl(C.X(A + .32, -10.86), y + .04, C.Z(A + .32, -10.86), .16, y + .36, .2, 12, true);
+  m.ball(C.X(A + .32, -10.86), y + .4, C.Z(A + .32, -10.86), .25, 12, 7, .22);
+  mat(L.WHITE, [97, 120, 126]); m.ball(C.X(A + .32, -10.84), y + .445, C.Z(A + .32, -10.84), .15, 12, 7, .12);
+  mat(L.WHITE, [237, 242, 234], F.SHINY); C.box(A + .2, A + .78, .76, .86, -9.97, -9.73);
+  mat(L.METAL, [167, 188, 190], F.SHINY); C.box(A + .46, A + .49, .85, 1.02, -9.82, -9.78);
+  // Framed reflective glass mirror above the basin.
+  mat(L.METAL, [66, 88, 93]); C.box(A + .17, A + .81, 1.1, 1.92, -9.74, -9.70);
+  mat(L.WHITE, [208, 224, 231], F.ATLAS | F.SHINY); C.back(A + .21, A + .77, 1.14, 1.88, -9.745);
+  mat(L.METAL, [177, 192, 191], F.SHINY); C.box(A + 1.03, A + 1.06, .8, 2.2, -11.27, -11.23);
+  C.box(A + .93, A + 1.16, 2.16, 2.2, -11.24, -11.02);
+  mat(L.METAL, [94, 115, 118]); C.top(A + .98, A + 1.13, .025, -11.03, -10.88);
 }

@@ -9,3 +9,5 @@ Mô hình trong `src/ninhkieu.js` dựng bằng hình học, không đưa ảnh 
 - Mép bên sân được cắt theo mép ngoài vỉa hè Hai Bà Trưng, kể cả mặt sàn, bậc, nền lát và vùng va chạm. Cây/chậu/đèn quá sát mép cũng được bỏ khỏi lòng đường. Đường phố giữ nguyên tuyến trong dữ liệu bản đồ.
 
 Kiểm tra riêng: `node test/play.mjs tuong-dai test/tuong-dai.json`. Bài kiểm tra chụp nắng, mây, mưa, chiều và đêm; kiểm tra xoay đúng 180°, sân chạm mép vỉa hè Thủ Khoa Huân, đường đi lên sân và va chạm bệ tượng.
+
+Cập nhật căn trục: toàn bộ sân và bậc tượng đài song song đoạn Hai Bà Trưng từ (74.75,-88.1) tới (38.25,-18), khối lùi 6.2 m về phía công viên để giữ đủ bề ngang mà không lấn đường. `test/tuong-dai.json` kiểm tra trục và đường đi bộ lên bậc; `test/noi-that.mjs` kiểm tra toàn bộ đỉnh mesh không vượt mép vỉa hè.

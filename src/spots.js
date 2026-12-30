@@ -15,6 +15,8 @@ export const SPOTS = [
   },
   { id: 'tau', name: 'Bến tàu du lịch', sub: 'Xuống cầu phao xem ghe', at: [46, 9, 64, 12, 4], m: [68, 12] },
   { id: 'hang-dua', name: 'Chợ đêm Hàng Dừa', sub: 'Hai dãy phố ăn vặt Phan Bội Châu – Phan Chu Trinh', at: [...hangDuaPoint(4, 10), ...hangDuaPoint(65, 5), 3], m: hangDuaPoint(55, 0) },
+  { id: 'toa-an-cu', name: 'Tòa án cũ Ninh Kiều', sub: '61 Phan Đình Phùng · Đầu Hàng Dừa', at: [...hangDuaPoint(115, 0), ...hangDuaPoint(95, 0), 5], m: hangDuaPoint(96, 0) },
+  { id: 'nguyen-kim', name: 'Siêu thị điện máy Nguyễn Kim', sub: 'Đường 30 Tháng 4 · Cạnh công viên Lưu Hữu Phước', at: [-696, 245, -704, 232, 5], m: [-704, 233] },
   { id: 'tuong-bac', name: 'Tượng đài Bác Hồ', sub: 'Quảng trường bên bến Ninh Kiều', at: [MEMORIAL.x + MEMORIAL.fx * 14, MEMORIAL.z + MEMORIAL.fz * 14, MEMORIAL.x, MEMORIAL.z, 12], m: [MEMORIAL.x, MEMORIAL.z] },
   { id: 'cau', name: 'Cầu đi bộ Ninh Kiều', sub: 'Đẹp nhất sau 18 giờ', at: [262, -332, 300, -347, 4], m: [355, -392] },
   { id: 'cho', name: 'Chợ cổ Cần Thơ', sub: 'Nhà lồng mái ngói bên sông', at: [17, 176, 11, 223, 5], m: [7.4, 222.9] },
@@ -114,7 +116,7 @@ export const SPOTS = [
     at: [140, -1736, 60, -1700, 1],
     m: [106, -1720]
   },
-  { id: 'mt', name: 'Mường Thanh', sub: 'Khách sạn mái kính vút cong', at: [282, -947, 262, -985, 26], m: [274, -962] },
+  { id: 'mt', name: 'Mường Thanh', sub: 'Vào sảnh · Thang máy 27 tầng · Phòng nghỉ', at: [270, -973.1, 266.96, -978.23, 3], m: [274, -962] },
   {
     id: 'xang',
     name: 'Hồ Xáng Thổi',

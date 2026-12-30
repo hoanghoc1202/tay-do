@@ -94,7 +94,7 @@ export class Visits {
       if (p.clerk) { m.clerk = 1; m.P[1] = this.site.id === 'bank' ? [.12, .12, .10] : [.52, .05, .04]; }
     }
     if (spawn) {
-      const p = this.site.P(this.k ? 4.2 : 0, this.k ? -this.site.d + 3.8 : -4.2);
+      const p = this.site.P(this.k && this.site.id !== 'hotel' ? 4.2 : 0, this.k ? -this.site.d + 3.8 : -4.2);
       G.hero.place(...p, atan2(-this.site.fx, -this.site.fz) + (this.k ? Math.PI : 0), this.site.y(this.k)); G.hero.cp = -.06;
     }
     G.W.bump();
@@ -140,7 +140,7 @@ export class Visits {
       if (!cost) G.ui.toast('Giỏ hàng đang trống. Chọn hàng ở khu thực phẩm trước nhé.', 2500);
       else if (G.quest.s.money < cost) G.ui.toast('Chưa đủ xu cho giỏ hàng: ' + cost + ' xu', 2400);
       else { G.quest.s.money -= cost; this.basket = 0; G.hero.hp = min(G.hero.max, G.hero.hp + 15); G.quest.save(); G.ui.toast('Đã thanh toán ' + cost + ' xu và nhận thực phẩm', 2800); }
-    } else G.ui.toast(p.id === 'bank' ? 'Mời bạn tham quan khu giao dịch, khu tư vấn tầng 2 và các tầng văn phòng bằng thang máy.' : 'Ẩm thực và gian hàng ở tầng trệt; đại siêu thị ở tầng trên. Có thang cuốn và thang máy.', 4000);
+    } else G.ui.toast(this.site.id === 'hotel' ? 'Mời bạn tham quan. Thang máy ở cuối sảnh; bấm E chọn tầng. Các cửa phòng mở để bạn đi vào.' : p.id === 'bank' ? 'Mời bạn tham quan khu giao dịch, khu tư vấn tầng 2 và các tầng văn phòng bằng thang máy.' : 'Ẩm thực và gian hàng ở tầng trệt; đại siêu thị ở tầng trên. Có thang cuốn và thang máy.', 4000);
     return true;
   }
   openMenu() {
