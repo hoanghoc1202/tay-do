@@ -8,6 +8,7 @@ import { KIT } from './shopkit.js';
 import { MK, SOLIDK } from './mallkit.js';
 import { FLOORS, NAMES, ROWS } from './malldata.js';
 import { Lifts, DOOR } from './lift.js';
+import { Cinema, buildHall, HALL } from './cinema.js';
 const { sin, cos, abs, min, max, hypot, atan2, PI, random, floor } = Math,
   W = [255, 255, 255],
   pick = a => a[random() * a.length | 0],
@@ -305,7 +306,10 @@ class Builder {
       this.put(H, MK.TREE, -2.6, -20.9);
       this.wall(-4.2, -1, -22.5, -19.3, 6);
     }
-    if (k === N - 1) this.hang();
+    if (k === N - 1) {
+      this.hang();
+      buildHall(this);
+    }
     if (k === 3) this.screen();
     if (k > 1) { // a line of gold light along the lower edge of every gallery
       this.led([255, 196, 84], 230);
@@ -501,7 +505,21 @@ class Builder {
     }
     m.mat(L.WHITE, wl);
     S.right(-h + .12, 0, IH, -d, 0, 0, 0, 1, 1, 205, 245);
-    S.left(h - .12, 0, IH, -d, 0, 0, 0, 1, 1, 205, 245);
+    const D = kind === 'phim' ? HALL.door.map(v => v - UV(S.x, S.z)[1]) : null; // way through to the screening room
+    if (D) {
+      S.left(h - .12, 0, IH, -d, D[0], 0, 0, 1, 1, 205, 245);
+      S.left(h - .12, 0, IH, D[1], 0, 0, 0, 1, 1, 205, 245);
+      S.left(h - .12, 2.4, IH, D[0], D[1], 0, 0, 1, 1, 225, 245);
+      m.mat(L.WHITE, [190, 148, 84], F.SHINY);
+      for (const v of [D[0] - .1, D[1]]) S.box(h - .2, h + .02, 0, 2.5, v, v + .1, 'fbl');
+      S.box(h - .2, h + .02, 2.4, 2.5, D[0], D[1], 'lu');
+      this.led([40, 220, 110], 200);
+      S.box(h - .17, h - .13, 2.62, 2.92, D[0] + .1, D[1] - .1, 'lfbtu');
+      this.led([236, 255, 242], 235);
+      const c = (D[0] + D[1]) / 2;
+      S.left(h - .174, 2.68, 2.86, c - .05, c + .02); // the figure one
+      S.box(h - .5, h - .16, .02, .03, D[0], D[1], 't');
+    } else S.left(h - .12, 0, IH, -d, 0, 0, 0, 1, 1, 205, 245);
     this.led([255, 236, 200], 210);
     for (const q of [-h + .13, h - .19]) S.box(q, q + .06, IH - .05, IH - .02, -d, -.3, 'lru');
     S.box(-h + .2, h - .2, IH - .05, IH - .02, -d + .02, -d + .08, 'fu');
@@ -511,10 +529,13 @@ class Builder {
     }
     m.mat(L.WHITE, [244, 241, 234]);
     S.left(-h, 0, CH, -d, 0, 0, 0, 1, 1, 220, 250);
-    S.right(h, 0, CH, -d, 0, 0, 0, 1, 1, 220, 250);
+    if (kind !== 'phim') S.right(h, 0, CH, -d, 0, 0, 0, 1, 1, 220, 250);
     this.ceil(-h, h, -d, 0, IH, S, dark ? [52, 46, 46] : [250, 249, 246], dark ? 3 : 2.4);
     this.block(S, -h - .02, -h + .14, -d, 0);
-    this.block(S, h - .14, h + .02, -d, 0);
+    if (D) {
+      this.block(S, h - .14, h + .12, -d, D[0]);
+      this.block(S, h - .14, h + .12, D[1], 0);
+    } else this.block(S, h - .14, h + .02, -d, 0);
     this.block(S, -h, h, -d - .5, -d);
     // front
     m.mat(L.WHITE, c, F.SIGN, 50);
@@ -698,8 +719,8 @@ class Builder {
       }
       for (let u = -h + 1.6; u < h - 1; u += 1.7) put(MK.SCREEN, u, -d + .02, 0, pick([[70, 110, 170], [190, 80, 60], [90, 60, 120], [210, 150, 60], [50, 120, 100]]));
       this.sign(S, 'Phim đang chiếu', 0, 2.9, 5, -d + .06);
-      for (const s of [1, -1]) for (let v = -d + 1.4; v < -1.4; v += 1.7) put(MK.SCREEN, s * (h - .14), v, s > 0 ? -1 : 1, pick([[70, 110, 170], [190, 80, 60], [90, 60, 120]]));
-      for (const u of [-14, -9, 9, 14]) for (const v of [-4, -7]) {
+      for (const s of [1, -1]) for (let v = -d + 1.4; v < -1.4; v += 1.7) if (s < 0 || abs(v + 3.9) > 1.5) put(MK.SCREEN, s * (h - .14), v, s > 0 ? -1 : 1, pick([[70, 110, 170], [190, 80, 60], [90, 60, 120]]));
+      for (const u of [-14, -9, 9, 14]) for (const v of [-6.1, -8.6]) {
         put(MK.SEAT, u, v);
         this.seats.push([...at(u + .3, v + .3), dir, .47, 'talk'], [...at(u - .4, v + .3), dir, .47, 'talk']);
       }
@@ -747,6 +768,7 @@ class Builder {
 
 const CLERK = ['Dạ em chào anh, anh cứ coi tự nhiên nghen!', 'Hàng mới về đó anh.', 'Anh kiếm size nào để em lấy cho.', 'Dạ bữa nay đang giảm giá đó anh.'];
 export class Mall {
+  film() { return this.cine.film(); }
   constructor(G0) {
     this.G = G0;
     this.on = false;
@@ -754,7 +776,7 @@ export class Mall {
     this.k = 1;
     this.room = { id: 'mall', items: [], hi: ['Mát lạnh! Vô Vincom rồi.'] };
     this.lift = new Lifts(this, PT, UV, Y, N, [FX, FZ]);
-    this.lift.G = G0;
+    this.cine = new Cinema(this, PT, UV, Y(N - 1));
   }
   // ---- the world while inside
   hole(u, v, k, r = 0) {
@@ -764,6 +786,7 @@ export class Mall {
   floor(x, z, y = Y(1)) {
     const [u, v] = UV(x, z), k = level(y), lf = abs(u) > 52 ? this.lift.floor(u, v, y) : undefined, onLane = u > -14.95 && u < -11.45 && v > -34.4 && v < -19.6;
     if (lf != null) return lf;
+    if (this.cine.has(u, v, y)) return this.cine.floor(u);
     if (onLane && v < -20 && v > -34) {
       const s = surf(v, y);
       if (s != null && (this.hole(u, v, k) || abs(s - y) < .5)) return s;
@@ -789,6 +812,7 @@ export class Mall {
   shut(x, y, z) {
     const [u, v] = UV(x, z), r = .16, yy = y - Y1, k = clamp(floor(yy / FH), 0, N - 1), yl = yy - k * FH;
     if (abs(u) > 52 - r && v > -31 && v < -23) return !this.lift.sees(x, y, z);
+    if (this.cine.has(u, v, y)) return this.cine.shut(u, v, y);
     if (abs(u) > 52 - r || v < -54 + r || v > -2 - r || yy < .1) return true;
     const open = u > -15 + r && u < 15 - r && v > -34 + r && v < -20 - r;
     if (open && yy > FH + .2) {
@@ -849,7 +873,9 @@ export class Mall {
       E[i + 3] = z;
     }
     E.fill(-1, this.nL);
-    E.set(this.lift.parts([], this.pk).slice(0, 1280), this.nL);
+    const L = this.lift.parts([], this.pk), c = this.cine, h = this.G.hero;
+    if (c.seat) L.push(MK.POP, h.x + sin(h.yaw) * .30, h.y + .60, h.z + cos(h.yaw) * .30, 0, 1, 0xffffff, 0);
+    E.set(L.slice(0, 1280), this.nL);
     return E;
   }
   // ---- in and out
@@ -888,6 +914,9 @@ export class Mall {
     this.lift.in = this.lift.st = null;
     this.lift.w = 0;
     this.lift.show(false);
+    this.cine.rise(1);
+    this.cine.menu(false);
+    this.cine.w = this.cine.dim = this.cine.dark = 0;
     W0.indoor = null;
     W0.shade = null;
     W0.still = B.still;
@@ -951,6 +980,12 @@ export class Mall {
       m.h = h;
       m.act0 = act;
     }
+    if (f.hall) for (const [u, v, y] of f.hall.slice().sort(() => random() - .5).slice(0, 34 * q | 0)) { // an audience
+      const m = man(pick(KIND), u, v, face([1]));
+      m.y += y;
+      m.st = 'sit';
+      m.h = .46;
+    }
     const ring = [[-18.4, -17], [0, -16.6], [18.4, -17], [18.4, -27], [18.4, -37.4], [0, -37.6], [-18.4, -37.4], [-18.4, -27]];
     for (let i = 0; i < 15 * q; i++) {
       const wing = random() < .4, s = random() < .5 ? 1 : -1, a = random() * 8 | 0, p = wing ? [s * (23 + random() * 26), -25 + random() * .8 - (random() < .5 ? 0 : 4.4)] : ring[a],
@@ -996,6 +1031,7 @@ export class Mall {
       if (a > -14.95 && a < -11.45) this.carry(m, a, b, dt);
     }
     this.lift.step(dt);
+    this.cine.step(dt);
     const go = this.lift.in?.v, k = go ? go.t > .5 ? go.k : this.k : level(h.y - .6);
     if (k !== this.k) {
       this.k = k;
@@ -1042,5 +1078,6 @@ export class Mall {
     env.wet = 0;
     env.rain = 0;
     env.cloud = 0;
+    this.cine.light(env);
   }
 }

@@ -294,6 +294,37 @@ export class Renderer {
     gl.linkProgram(p);
     this.progs[key] = { p, sh, key, u: null };
   }
+  // moving picture on a flat screen (m = 0) or the light of its projector (m = 1)
+  film(f, m) {
+    const gl = this.gl, u = this.use('scr');
+    gl.activeTexture(gl.TEXTURE14);
+    if (!this.filmT) {
+      this.filmT = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this.filmT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      f.up = 1;
+    } else gl.bindTexture(gl.TEXTURE_2D, this.filmT);
+    if (f.up) {
+      f.up = 0;
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      try {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, f.src);
+        gl.generateMipmap(gl.TEXTURE_2D);
+      } catch { }
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    }
+    gl.uniform1i(u.uF, 14);
+    gl.uniform3fv(u.uA, f.a);
+    gl.uniform3fv(u.uB, f.b);
+    gl.uniform3fv(u.uE, f.eye);
+    gl.uniform1f(u.uM, m);
+    gl.uniform4f(u.uP, f.fit[0], f.fit[1], f.gain, .012 * f.beam);
+    gl.bindVertexArray(this.empty);
+    gl.drawArrays(gl.TRIANGLES, 0, m ? 288 : 6);
+    this.stat.calls++;
+  }
   use(key) {
     const gl = this.gl, P = this.progs[key];
     if (!P.u) {
@@ -381,6 +412,7 @@ export class Renderer {
     P('spl', S.VS_SPOT, S.FS_SPOT);
     P('col', S.VS_COL, S.FS_COL);
     P('gls', S.VS_WORLD, S.FS_GLASS, m);
+    P('scr', S.VS_SCR, S.FS_SCR);
     P('sky', S.VS_FULL, S.FS_SKY);
     P('wat', S.VS_WATER, S.FS_WATER, m);
     P('far', S.VS_FAR, S.FS_FAR);
@@ -1318,11 +1350,19 @@ export class Renderer {
     }
     gl.disable(gl.CULL_FACE);
     let u;
+    const film = ind?.film?.();
+    if (film) this.film(film, 0);
     if (ind) {
       u = this.use('gls');
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
+      if (film?.beam > .01) {
+        gl.blendFunc(gl.ONE, gl.ONE);
+        this.film(film, 1);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        u = this.use('gls');
+      }
       this.tiles(w.marks, cam, u, t => t.glass, 0, 0);
       gl.depthMask(true);
       gl.disable(gl.BLEND);

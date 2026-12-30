@@ -6,8 +6,9 @@ import { NUM0, ROWS } from './malldata.js';
 import { lit, sh, GOODS, CLOTHC, bottle } from './shopkit.js';
 
 const W = [255, 255, 255];
-export const MK = { CASE: 136, SHOEW: 137, BAGW: 138, DINE: 139, TOYW: 140, TABLE: 141, STEP: 142, MUPI: 143, POT: 144, SEAT: 145, PERF: 146, GLASSES: 147, DESK: 148, SCREEN: 149, LANE: 150, TREAD: 151, CAFE: 152, GARL: 153, TRACK: 154, TREE: 155, BIN: 156, WATCH: 157, CAB: 158, LDOOR: 159, NUM: 160 };
+export const MK = { CASE: 136, SHOEW: 137, BAGW: 138, DINE: 139, TOYW: 140, TABLE: 141, STEP: 142, MUPI: 143, POT: 144, SEAT: 145, PERF: 146, GLASSES: 147, DESK: 148, SCREEN: 149, LANE: 150, TREAD: 151, CAFE: 152, GARL: 153, TRACK: 154, TREE: 155, BIN: 156, WATCH: 157, CAB: 158, LDOOR: 159, NUM: 160, CSEAT: 169, POP: 170 };
 const P = {};
+const { sin, cos } = Math;
 const fr = m => new Frame(m, 0, 0, 0, 1);
 const pole = (m, x, y, z, y1, r = .012, n = 5) => m.tube([[x, y, z], [x, y1, z]], r, n);
 
@@ -634,6 +635,57 @@ P[MK.NUM + 8] = m => { // glow round a pressed button
   m.g = G.SOLID;
   const H = fr(m), a = .062, b = .074;
   for (const [p, q, r, s] of [[-b, b, a, b], [-b, b, -b, -a], [-b, -a, -a, a], [a, b, -a, a]]) H.box(p, q, r, s, .0, .012, 'flrtu');
+};
+// cinema armchair, red velvet, looking along +z
+P[MK.CSEAT] = (m, R, lod) => {
+  const H = fr(m), red = [150, 24, 32], dark = [112, 16, 24];
+  m.g = G.SOLID;
+  m.mat(L.WHITE, dark);
+  H.box(-.26, .26, .16, .34, -.24, .26, 'fblru');
+  m.mat(L.WHITE, red);
+  H.box(-.25, .25, .34, .46, -.22, .28, 'fblrt');
+  // back, leaning, in three cushions
+  const B = [[-.20, .40, .10], [-.25, .74, .11], [-.30, 1.02, .10], [-.33, 1.16, .07]];
+  for (let i = 0; i < 3; i++) {
+    const [z0, y0, t0] = B[i], [z1, y1, t1] = B[i + 1], g = .012;
+    m.mat(L.WHITE, i === 1 ? red : [164, 30, 38]);
+    H.q([-.26, y0 + g, z0 + t0], [.26, y0 + g, z0 + t0], [.26, y1 - g, z1 + t1], [-.26, y1 - g, z1 + t1], 0, 0, 1, 1);
+    if (!lod) {
+      m.mat(L.WHITE, dark);
+      H.q([-.26, y1 - g, z1 + t1], [.26, y1 - g, z1 + t1], [.26, y1 + g, z1 + t1 - .02], [-.26, y1 + g, z1 + t1 - .02], 0, 0, 1, 1);
+    }
+  }
+  m.mat(L.WHITE, [44, 34, 38]);
+  H.q([.27, .2, -.24], [-.27, .2, -.24], [-.27, 1.17, -.36], [.27, 1.17, -.36], 0, 0, 1, 1);
+  for (const s of [1, -1]) {
+    const p = [s * .268, .2, -.24], q = [s * .268, 1.17, -.36], r = [s * .268, 1.17, -.26], t = [s * .268, .2, -.10];
+    s > 0 ? H.q(t, p, q, r, 0, 0, 1, 1) : H.q(p, t, r, q, 0, 0, 1, 1);
+  }
+  H.q([-.27, 1.17, -.26], [.27, 1.17, -.26], [.27, 1.17, -.36], [-.27, 1.17, -.36], 0, 0, 1, 1);
+  // shared armrest on one side, with a cup ring
+  m.mat(L.WHITE, [30, 28, 32], F.SHINY);
+  H.box(.275, .345, 0, .60, -.20, .16, lod ? 'fbl' : 'fblr');
+  H.box(.265, .355, .60, .65, -.24, .30, 'fblrtu');
+  if (!lod) {
+    m.mat(L.WHITE, [90, 88, 96], F.SHINY);
+    m.cyl(.31, .651, .22, .042, .656, .042, 10, true);
+    m.mat(L.WHITE, [12, 12, 14]);
+    m.cyl(.31, .652, .22, .034, .658, .034, 10, true);
+  }
+};
+// popcorn on the lap and a drink in the armrest
+P[MK.POP] = (m, R, lod) => {
+  m.g = G.SOLID;
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * 6.2832, b = (i + 1) / 12 * 6.2832, r = .072, q = .10;
+    m.mat(L.WHITE, i % 2 ? [214, 30, 36] : [250, 246, 238]);
+    fr(m).q([sin(a) * r, 0, cos(a) * r], [sin(b) * r, 0, cos(b) * r], [sin(b) * q, .21, cos(b) * q], [sin(a) * q, .21, cos(a) * q], 0, 0, 1, 1);
+  }
+  for (let i = 0; i < 46; i++) {
+    const a = i * 2.4, r = .092 * Math.sqrt(i / 46);
+    m.mat(L.WHITE, i % 3 ? [255, 238, 178] : [250, 214, 120]);
+    m.ball(sin(a) * r, .21 + (.10 - r) * .5, cos(a) * r, .019, 6, 4);
+  }
 };
 export const KITS2 = P;
 // half width, near and far edge in z, height: what you bump into

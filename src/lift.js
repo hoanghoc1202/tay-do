@@ -19,7 +19,7 @@ export class Lifts {
     this.fz = F[1];
     this.w = 0;
     const e = this.box = document.createElement('div');
-    e.id = 'lift-panel';
+    e.className = 'choose';
     e.hidden = true;
     e.innerHTML = '<b>Chọn tầng</b><div></div><button class="out">Bước ra ngoài</button><small>Bấm số trên bàn phím cũng được, số 0 là hầm B1</small>';
     for (let k = N - 1; k >= 0; k--) {

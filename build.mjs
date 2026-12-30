@@ -11,6 +11,7 @@ const b64 = f => fs.readFileSync(f).toString('base64');
 const data = {
   city: b64('data/city.gz'),
   people: zlib.gzipSync(fs.readFileSync('data/people.bin'), { level: 9 }).toString('base64'),
+  film: b64('data/phim.mp4'),
   sound: fs.readFileSync('data/sound.json', 'utf8'),
   fonts: fs.readFileSync('data/fonts.css', 'utf8')
 };
@@ -24,7 +25,7 @@ async function build() {
       b.onResolve({ filter: /^virtual:/ }, a => ({ path: a.path, namespace: 'v' }));
       b.onLoad({ filter: /.*/, namespace: 'v' }, a => {
         const k = a.path.slice(8);
-        const text = k === 'city' || k === 'people' ? '"' + data[k] + '"' : k === 'sound' ? data.sound : JSON.stringify(worker);
+        const text = k === 'city' || k === 'people' || k === 'film' ? '"' + data[k] + '"' : k === 'sound' ? data.sound : JSON.stringify(worker);
         return { contents: 'export default ' + text, loader: 'js' };
       });
     }

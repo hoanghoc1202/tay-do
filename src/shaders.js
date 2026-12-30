@@ -317,6 +317,15 @@ void main(){vec3 V=-normalize(vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;vec3 W=vP+
 #endif
  float st=smoothstep(.0,.02,abs(fract((W.x*.7331-W.z*.68)*.23+W.y*.16)-.5)-.44)*.035;
  o=vec4(rf*f+vC.rgb*(.012+st*.8),f*.55+.03+st*.3);}`;
+// ---- the cinema screen, and the fan of light from the projector
+const VS_SCR = HEAD + `
+uniform vec3 uA;uniform vec3 uB;uniform vec3 uE;uniform float uM;out vec2 t;out float e;
+void main(){int i=gl_VertexID%6,s=gl_VertexID/6;if(uM<.5){vec2 q=vec2(i==1||i==2||i==4?1.:0.,i==2||i==4||i==5?1.:0.);vec3 p=vec3(mix(uA.x,uB.x,q.x),mix(uA.y,uB.y,q.y),mix(uA.z,uB.z,q.x));t=q;e=0.;gl_Position=uVP*vec4(p-uCam.xyz,1.);}
+else{int j=i%3;float x=(float(s)+.5)/48.;if(i>2){gl_Position=vec4(0.,0.,-9.,1.);return;}float y=j==2?1.:0.;vec3 p=j==0?uE:vec3(mix(uA.x,uB.x,x),mix(uA.y,uB.y,y),mix(uA.z,uB.z,x));t=vec2(x,j==0?.5:y);e=j==0?0.:1.;gl_Position=uVP*vec4(p-uCam.xyz,1.);}}`;
+const FS_SCR = HEAD + `
+uniform sampler2D uF;uniform float uM;uniform vec4 uP;in vec2 t;in float e;out vec4 o;
+void main(){if(uM<.5){vec2 q=(t-.5)/uP.xy+.5;vec3 c=pow(texture(uF,q).rgb,vec3(2.2));vec2 b=step(vec2(0.),q)*step(q,vec2(1.));o=vec4(c*b.x*b.y*uP.z,1.);}
+else{float v=e>.001?(t.y-.5*(1.-e))/e:.5;vec3 c=pow(textureLod(uF,vec2(t.x,clamp(v,0.,1.)),5.).rgb,vec3(2.2));float d=.75+.25*sin(gl_FragCoord.x*.013+TIME*.7+e*9.)*sin(gl_FragCoord.y*.017-TIME*.5);o=vec4(c*uP.w*d*smoothstep(1.,.80,e)*(.35+.65*(1.-e)),0.);}}`;
 // ---- people: up to four bones per point, one row of the bone picture per person
 const VS_MAN = HEAD + `
 layout(location=0) in vec4 aP;layout(location=1) in vec4 aN;layout(location=2) in vec2 aU;layout(location=3) in vec4 aC;layout(location=4) in uvec4 aD;layout(location=7) in uvec4 aB;layout(location=8) in vec4 aW;layout(location=5) in vec4 iA;
@@ -625,6 +634,8 @@ export const SRC = {
   FS_EYE,
   FS_AO,
   FS_AOB,
+  VS_SCR,
+  FS_SCR,
   FS_FX,
   FS_TAA,
   FS_POST

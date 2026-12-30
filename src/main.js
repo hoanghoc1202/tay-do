@@ -250,7 +250,7 @@ async function start() {
       }
       return;
     }
-    if (G.mall.on && !e.repeat && !ui.open && G.mall.lift.key(c)) return;
+    if (G.mall.on && !e.repeat && !ui.open && (G.mall.lift.key(c) || G.mall.cine.key(c))) return;
     if (G.phone.cam) {
       if (e.repeat) return;
       if (c === 'KeyE') G.phone.flip();
@@ -474,7 +474,10 @@ async function start() {
         if (G.mall.on) G.mall.lift.steer(I);
         hero.step(dt, I);
         hero.camera(dt, V, I);
-        if (G.mall.on) G.mall.lift.view(V);
+        if (G.mall.on) {
+          G.mall.lift.view(V);
+          G.mall.cine.camera(V);
+        }
         if (G.phone.cam) G.phone.view(dt, V);
       } else P.step(dt, I);
     }

@@ -13,6 +13,7 @@ const HOME = {
   tv: ['Ti vi', 'Đổi đài nghe nhạc'],
   sotay: ['Bàn viết', 'Coi sổ nhiệm vụ, cất bàn chơi'],
   catalog: ['Cuốn danh sách xe', 'Coi hết xe đang bán'],
+  ghe: ['Ghế phòng chiếu', 'Có vé rồi thì ngồi xuống coi phim'],
   thang: ['Thang máy', 'Bấm gọi, đợi cửa mở rồi bước vô'],
   phim: ['Vé coi phim', 'Hai tiếng trong rạp, coi xong khỏe re']
 },
@@ -23,6 +24,7 @@ const HOME = {
     tv: 'Đổi đài',
     sotay: 'Coi sổ',
     catalog: 'Coi danh sách xe',
+    ghe: 'Ngồi coi phim',
     thang: 'Gọi thang máy',
     phim: 'Mua vé  ·  80 xu'
   };
@@ -103,7 +105,8 @@ export class Rooms {
       return true;
     }
     if (o.id === 'giuong') this.sleep(o);
-    else if (o.id === 'phim') this.film();
+    else if (o.id === 'phim') G.mall.cine.menu();
+    else if (o.id === 'ghe') G.mall.cine.sit();
     else if (o.id === 'thang') G.mall.lift.call(o);
     else if (o.id === 'tudo') {
       Q.view = 'tu';
@@ -128,21 +131,6 @@ export class Rooms {
       }
     }
     return true;
-  }
-  film() {
-    const G = this.G, Q = G.quest, s = Q.s, h = G.hero;
-    if (s.money < 80) return G.ui.toast(`Còn thiếu ${vn(80 - s.money)} xu nữa`, 2400);
-    s.money -= 80;
-    G.snd?.('money');
-    h.b.play('give', .8, { in: .12 });
-    Q.bars(1);
-    Q.fade('Hai tiếng sau…', () => {
-      G.V.hour = (G.V.hour + 2) % 24;
-      h.hp = h.max;
-      h.st1 = 100;
-      Q.save();
-      G.after(1, () => G.ui.toast(pick(['Phim hay dữ! Khúc cuối ai cũng rớt nước mắt', 'Phim cười muốn xỉu. Bắp rang hết hồi nào không hay', 'Phim ma mà cả rạp la còn sợ hơn phim']), 3600));
-    });
   }
   sleep(o) {
     const G = this.G, h = G.hero, Q = G.quest, V = G.V;
