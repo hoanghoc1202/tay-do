@@ -20,74 +20,87 @@ const U0 = -8.8, U1 = U0 + PDP_UNITS.reduce((s, u) => s + u.width, 0), FLOOR = 3
 const STAIR_A = U0 + PDP_UNITS.slice(0, 3).reduce((s, u) => s + u.width, 0) + .15;
 const LANE = 1.2, GAP = .16, STAIR_M = STAIR_A + LANE, STAIR_C = STAIR_M + GAP, STAIR_B = STAIR_C + LANE;
 const RUN = 3.2, LANDING = 4.5, RISE = 3.6, MID = RISE / 2;
-export const PDP_LAYOUT = { X, Z, FX, FZ, U0, U1, FLOOR, RISE, STAIR_A, STAIR_M, STAIR_C, STAIR_B, RUN, LANDING };
+const PARTITION = -6, BACK = -11.4, GALLERY = -13.1, SIDE = 1.5, REAR_STAIR = GALLERY;
+export const PDP_LAYOUT = { X, Z, FX, FZ, U0, U1, FLOOR, RISE, STAIR_A, STAIR_M, STAIR_C, STAIR_B, RUN, LANDING, PARTITION, BACK, GALLERY, SIDE, REAR_STAIR };
 let end = U0;
 export const PDP_ROOMS = PDP_UNITS.map((unit, i) => {
   const start = end; end += unit.width;
   const a = i === 3 ? STAIR_B + .14 : start + .14, b = end - .14;
   return { a, b, door: (a + b) / 2, number: i + 1 };
 });
-// The same boxes describe furniture for drawing and walking collision.
+// Furniture in both rooms shares exact draw/collision bounds. Keep the centre
+// door route clear; the smaller Bich Hang studio uses wall-mounted furniture.
 const roomFurniture = r => {
-  const { a, b } = r, wide = b - a > 3, bed = Math.min(1.45, (b - a) * .52);
+  const { a, b } = r, wide = b - a > 3, bed = wide ? 1.6 : .8;
   const boxes = [
-    [b - bed - .12, b - .12, -5.72, -3.65, 0, .38, L.WOOD, [119, 85, 57]],
-    [b - bed - .10, b - .14, -5.69, -3.68, .38, .56, L.WHITE, [204, 217, 190]],
-    [b - bed + .04, b - .28, -5.56, -5.15, .56, .68, L.WHITE, [239, 229, 201]],
-    [a + .10, a + (wide ? 1.4 : .65), -5.78, -5.15, 0, .9, L.WOOD, [159, 132, 89]],
-    [a + .08, a + (wide ? 1.42 : .67), -5.8, -5.13, .9, .96, L.STONE, [205, 205, 186]]
+    [b - bed - .12, b - .12, -10.6, -8.55, 0, .32, L.WHITE, [74, 91, 101]],
+    [b - bed - .10, b - .14, -10.57, -8.58, .32, .56, L.WHITE, [221, 229, 227]],
+    [b - bed + .02, b - .27, -10.44, -10.05, .56, .69, L.WHITE, [245, 242, 231]],
+    [a + .10, Math.min(a + (wide ? 1.65 : .57), r.door - .4), -5.8, -5.15, 0, .88, L.WHITE, [211, 218, 213]],
+    [a + .08, Math.min(a + (wide ? 1.67 : .59), r.door - .38), -5.82, -5.12, .88, .95, L.WHITE, [238, 238, 230]],
+    [a + .1, Math.min(a + (wide ? 1.5 : .58), r.door - .4), -5.88, -5.58, 1.55, 2.25, L.WHITE, [204, 214, 209]]
   ];
   if (wide) boxes.push(
-    [a + .12, a + .88, -3.65, -2.0, 0, .45, L.WHITE, [91, 125, 111]],
-    [a + .12, a + .32, -3.65, -2.0, .45, .95, L.WHITE, [91, 125, 111]],
-    [b - .72, b - .12, -2.35, -1.48, 0, 1.75, L.METAL, [199, 205, 192]],
-    [a + .1, a + 1.0, -4.9, -4.2, 1.4, 2.1, L.WOOD, [160, 132, 91]]
+    [a + .12, a + .92, -4.4, -2.25, 0, .43, L.WHITE, [109, 136, 137]],
+    [a + .12, a + .32, -4.4, -2.25, .43, .96, L.WHITE, [109, 136, 137]],
+    [a + 1.02, Math.min(a + 1.7, r.door - .4), -3.95, -2.85, 0, .40, L.WOOD, [178, 151, 119]],
+    [b - .72, b - .12, -2.35, -1.48, 0, 1.8, L.METAL, [198, 208, 205]],
+    [b - .48, b - .12, -4.45, -3.05, 0, .48, L.WHITE, [206, 211, 204]],
+    [a + .12, a + .72, -9.7, -8.3, 0, 2.45, L.WHITE, [193, 206, 201]],
+    [a + .12, a + 1.2, -7.35, -6.7, .78, .86, L.WOOD, [180, 157, 126]]
   );
   return boxes;
 };
 const PDP_FURNITURE = PDP_ROOMS.map(roomFurniture);
 const local = (x, z) => [(x - X) * FZ - (z - Z) * FX, (x - X) * FX + (z - Z) * FZ];
-
+const inRow = (x, z) => x > -175 && x < -125 && z > 335 && z < 395;
 export function pdpEntranceClear(x, z) {
-  if (x < -170 || x > -135 || z < 340 || z > 389) return false;
+  if (!inRow(x, z)) return false;
   const [u, v] = local(x, z);
-  return u > STAIR_A - .8 && u < STAIR_B + .8 && v > -LANDING - .2 && v < 4;
+  // No generated trees, stalls or parked vehicles through the added rooms or
+  // the rear stair. Ground-floor shop stock is modelled separately below.
+  return u > U0 - .3 && u < U1 + SIDE + .3 && v < -.1 && v > GALLERY - LANDING - .4 ||
+    u > STAIR_A - .8 && u < STAIR_B + .8 && v > -LANDING - .2 && v < 4;
 }
-
-// Two opposing flights per storey, linked by a full-width half-height landing.
-// Headroom between stacked flights is 3.6 m; floors have real stair openings.
+function stairAccess(u, v, y, pad, base, offset) {
+  const q = v - offset;
+  if (u <= STAIR_A - .12 || u >= STAIR_B + .12 || q <= -LANDING - .12 || q >= .3) return null;
+  const onLanding = q < -RUN;
+  const h = onLanding ? MID : u < STAIR_M ? Math.min(1, Math.max(0, -q / RUN)) * MID : MID + Math.min(1, Math.max(0, (q + RUN) / RUN)) * MID;
+  const floor = base + h;
+  const side = u < STAIR_A + pad || u > STAIR_B - pad || q < -LANDING + pad;
+  const divider = q > -RUN - pad && u > STAIR_M - pad && u < STAIR_C + pad;
+  const upperGuard = y > base + RISE - .5 && u < STAIR_M + pad && q > -.1 - pad;
+  return { floor, blocked: side || divider || upperGuard || y < floor - .5 };
+}
 export function pdpAccess(x, z, y = 0, pad = 0) {
-  if (x < -170 || x > -135 || z < 340 || z > 389) return null;
+  if (!inRow(x, z)) return null;
   const [u, v] = local(x, z);
-  if (u > STAIR_A - .1 && u < STAIR_B + .1 && (v < 0 || y < FLOOR - .65 && v < .3) && v > -LANDING - .1) {
-    let h;
-    if (v < -RUN) h = MID;
-    else if (u < STAIR_M) h = Math.min(1, Math.max(0, -v / RUN)) * MID;
-    else h = MID + Math.min(1, Math.max(0, (v + RUN) / RUN)) * MID;
-    const low = .15 + h, high = FLOOR + h;
-    const floor = Math.abs(y - low) <= Math.abs(y - high) ? low : high;
-    const side = u < STAIR_A + pad || u > STAIR_B - pad || v < -LANDING + pad;
-    const divider = v > -RUN && u > STAIR_M - pad && u < STAIR_C + pad;
-    return { floor, blocked: side || divider || y < floor - .5 };
+  // Ground -> first floor remains at the original Bich Hang entrance.
+  if (y < FLOOR + RISE - .65 && (v < 0 || y < FLOOR - .65)) {
+    const stair = stairAccess(u, v, y, pad, .15, 0); if (stair) return stair;
   }
-  if (y < FLOOR - .65) return null;
-  if (u < U0 - .2 || u > U1 + .2 || v < -7.5 || v > 1.5) return null;
+  // First -> second floor is now completely behind the new rear gallery.
+  const rear = stairAccess(u, v, y, pad, FLOOR, REAR_STAIR);
+  if (rear && y <= FLOOR - .65) return { floor: .15, blocked: true };
+  if (rear && y > FLOOR - .65) return rear;
+  if (y < FLOOR - .65 || u < U0 - .2 || u > U1 + SIDE + .2 || v < GALLERY - .2 || v > 1.5) return null;
   const floor = y > FLOOR + RISE - .65 ? FLOOR + RISE : FLOOR;
-  let blocked = u < U0 + pad || u > U1 - pad || v < -7.3 + pad || v > 1.2 - pad;
-  if (u > STAIR_A - pad && u < STAIR_B + pad && Math.abs(v + LANDING + .1) < .1 + pad) blocked = true;
-  if (floor > FLOOR && u > STAIR_A - pad && u < STAIR_M + pad && v < .06 + pad && v > -.1 - pad) blocked = true;
+  let blocked = u < U0 + pad || u > U1 + SIDE - pad || v < GALLERY + pad || v > 1.2 - pad;
+  // Front shaft ends at the first floor. Its back wall and the guard are solid;
+  // second-floor front slab is filled, with no continuation of this stair.
+  if (floor === FLOOR && u > STAIR_A - pad && u < STAIR_B + pad && Math.abs(v + LANDING + .1) < .1 + pad) blocked = true;
+  if (floor === FLOOR && u > STAIR_A - pad && u < STAIR_M + pad && Math.abs(v) < .1 + pad) blocked = true;
   for (const r of PDP_ROOMS) {
     if (u < r.a - pad - .15 || u > r.b + pad + .15) continue;
-    if (v > -6.1 - pad && v < -1.05 + pad) {
+    if (v > BACK - .1 - pad && v < -1.05 + pad) {
       if (u < r.a + pad || u > r.b - pad) blocked = true;
-      // Front and rear doors are open apertures, not painted door textures.
-      if ((Math.abs(v + 1.15) < .10 + pad || Math.abs(v + 6) < .10 + pad) && Math.abs(u - r.door) > .53 - pad) blocked = true;
+      if ([-1.15, PARTITION, BACK].some(w => Math.abs(v - w) < .10 + pad) && Math.abs(u - r.door) > .55 - pad) blocked = true;
       for (const [a, b, c, d, y0, y1] of PDP_FURNITURE[r.number - 1])
         if (u > a - pad && u < b + pad && v > c - pad && v < d + pad && y < floor + y1 && y + 1.65 > floor + y0) blocked = true;
     }
   }
   return { floor, blocked };
-  return null;
 }
 
 export const PDP_SIGNS = [
@@ -104,7 +117,7 @@ export function pdpFront(H, w, d) {
   const [u, v] = local(H.X(0, -d / 2), H.Z(0, -d / 2));
   const ru = Math.abs(H.rx * FZ - H.rz * FX) * w / 2 + Math.abs(H.fx * FZ - H.fz * FX) * d / 2;
   const rv = Math.abs(H.rx * FX + H.rz * FZ) * w / 2 + Math.abs(H.fx * FX + H.fz * FZ) * d / 2;
-  return u + ru > U0 + .1 && u - ru < U1 - .1 && v + rv > -9.9 && v - rv < -.1;
+  return u + ru > U0 + .1 && u - ru < U1 + SIDE - .1 && v + rv > GALLERY - LANDING - .3 && v - rv < -.1;
 }
 
 function board(H, a, b, y, height, k, v = .08) {
@@ -115,10 +128,10 @@ function board(H, a, b, y, height, k, v = .08) {
   H.front(a, b, y, y + height, v + .012, .002, (3 - r) / 4 + .002, .998, (4 - r) / 4 - .002);
 }
 
-export function pdpBuilding(H, w, d, lod) {
+export function pdpBuilding(H, w, d, lod, lights = []) {
   // One existing mapped building owns the whole block mesh. The other old
   // simulated houses in this footprint are replaced, without duplicate fronts.
-  if (H.fx < -.9 && H.z >= 351 && H.z < 356) {
+  if (H.fx < -.9 && H.x < -150 && H.z >= 351 && H.z < 356) {
     const row = new Frame(H.m, X, Z, FX, FZ);
     let u = U0;
     for (const unit of PDP_UNITS) {
@@ -128,7 +141,7 @@ export function pdpBuilding(H, w, d, lod) {
     }
     const corner = new Frame(H.m, row.X(U0 - .02, -4), row.Z(U0 - .02, -4), -row.rx, -row.rz);
     board(corner, -3.6, 3.6, 3.8, 1.65, 3);
-    apartmentBlock(row, lod);
+    apartmentBlock(row, lod, lights);
   }
   return FLOOR + RISE + 3.6;
 }
@@ -201,40 +214,77 @@ function shop(H, w, d, k, lod, shared, kind) {
   return h + .65;
 }
 
-function apartmentBlock(H, lod) {
-  const m = H.m, top = FLOOR + RISE + 3.05;
+function apartmentBlock(H, lod, lights) {
+  const m = H.m, top = FLOOR + RISE + 3.05, edge = U1 + SIDE;
   m.g = G.SOLID;
   for (const base of [FLOOR, FLOOR + RISE]) {
-    m.mat(L.CONCRETE, [188, 187, 165], F.WET);
-    H.box(U0, STAIR_A, base - .18, base, -7.3, 1.25, 'fblrtu');
-    H.box(STAIR_B, U1, base - .18, base, -7.3, 1.25, 'fblrtu');
-    H.box(STAIR_A, STAIR_B, base - .18, base, -7.3, -LANDING - .1, 'fblrtu');
-    H.box(STAIR_A, STAIR_B, base - .18, base, 0, 1.25, 'fblrtu');
-    for (const r of PDP_ROOMS) apartment(H, r, base, lod);
-    // Front balcony and rear shared gallery, both protected by steel rails.
-    for (const v of [1.25, -7.3]) {
-      m.mat(L.CEMENT, [211, 209, 184]); H.box(U0, U1, base, base + .12, v - .05, v + .05);
-      m.mat(L.METAL, [104, 116, 103]);
-      for (const y of [.42, .73, 1.04]) H.box(U0, U1, base + y, base + y + .035, v - .025, v + .025);
-      for (let u = U0; u <= U1; u += 1.15) H.box(u, u + .035, base, base + 1.08, v - .025, v + .025);
+    m.mat(L.WHITE, [222, 228, 224]);
+    if (base === FLOOR) {
+      H.box(U0, STAIR_A, base - .18, base, GALLERY, 1.25, 'fblrtu');
+      H.box(STAIR_B, edge, base - .18, base, GALLERY, 1.25, 'fblrtu');
+      H.box(STAIR_A, STAIR_B, base - .18, base, GALLERY, -LANDING - .1, 'fblrtu');
+      H.box(STAIR_A, STAIR_B, base - .18, base, 0, 1.25, 'fblrtu');
+    } else H.box(U0, edge, base - .18, base, GALLERY, 1.25, 'fblrtu');
+    for (const r of PDP_ROOMS) {
+      apartment(H, r, base, lod);
+      if (!lod) for (const v of [-3.7, -8.2]) lights.push(H.X(r.door, v), base + 2.68, H.Z(r.door, v), 1, .87, .7, 3.7, 1);
     }
-    for (const u of [U0, U1]) {
-      m.mat(L.METAL, [104, 116, 103]);
-      for (const y of [.42, .73, 1.04]) H.box(u - .025, u + .025, base + y, base + y + .035, -7.3, 1.25);
+    // A continuous side gallery links the street balcony to the new rear hall,
+    // so reaching the upstairs stair never requires entering a private flat.
+    balconyRail(H, U0, edge, base, 1.25);
+    balconyRail(H, U0, STAIR_A, base, GALLERY);
+    balconyRail(H, STAIR_B, edge, base, GALLERY);
+    for (const u of [U0, edge]) {
+      m.mat(L.METAL, [78, 96, 99]);
+      for (const y of [.45, 1.02]) H.box(u - .025, u + .025, base + y, base + y + .04, GALLERY, 1.25);
+      for (let v = GALLERY; v < 1.25; v += 1.15) H.box(u - .025, u + .025, base, base + 1.06, v, v + .03);
     }
   }
-  m.mat(L.PLASTER, [177, 183, 156]);
-  for (const u of [STAIR_A - .12, STAIR_B]) H.box(u, u + .12, .15, top, -LANDING - .1, -.06, 'fblrtu');
-  H.box(STAIR_A, STAIR_B, .15, top, -LANDING - .2, -LANDING - .1, 'fblrtu');
-  for (const base of [.15, FLOOR]) stairPair(H, base);
-  // No third flight: a guard closes the lower flight opening at the top floor.
-  m.mat(L.METAL, [87, 99, 85]);
-  for (const y of [.45, .78, 1.06]) H.box(STAIR_A, STAIR_M, FLOOR + RISE + y, FLOOR + RISE + y + .035, -.04, 0);
-  m.mat(L.TIN, [127, 132, 112], F.WET);
-  H.q([U0 - .2, top + .05, 1.6], [U1 + .2, top + .05, 1.6], [U1 + .2, top + .48, -7.6], [U0 - .2, top + .48, -7.6], 0, 0, 14, 5);
-  H.q([U0 - .2, top, -7.6], [U1 + .2, top, -7.6], [U1 + .2, top, 1.6], [U0 - .2, top, 1.6], 0, 0, 14, 5);
+  // The original front stair now stops at the first floor.
+  stairEnclosure(H, 0, .15, FLOOR + 3.0);
+  stairPair(H, .15);
+  topGuard(H, FLOOR, 0);
+  // The only first-to-second-floor flight is behind the enlarged apartments.
+  const rear = H.sub(0, REAR_STAIR);
+  stairEnclosure(H, REAR_STAIR, .15, top);
+  stairPair(rear, FLOOR);
+  topGuard(H, FLOOR + RISE, REAR_STAIR);
+  m.mat(L.WHITE, [217, 225, 221]); H.box(STAIR_A, STAIR_B, .15, FLOOR - .18, GALLERY - .12, GALLERY, 'fblrtu');
+  // Flat roof, pale facade and charcoal trims replace the old corrugated cap.
+  m.mat(L.WHITE, [224, 230, 225]);
+  H.box(U0 - .15, edge + .15, top, top + .2, GALLERY - .2, 1.55, 'fblrtu');
+  H.box(STAIR_A - .15, STAIR_B + .15, top, top + .2, GALLERY - LANDING - .2, GALLERY, 'fblrtu');
+  H.box(U0 - .15, edge + .15, top + .2, top + .58, 1.35, 1.5, 'fblrtu');
+  m.mat(L.METAL, [85, 105, 105]); H.box(U0, edge, top + .2, top + .25, 1.5, 1.58);
+  if (!lod) {
+    lights.push(H.X((STAIR_A + STAIR_B) / 2, -3.8), 4.5, H.Z((STAIR_A + STAIR_B) / 2, -3.8), 1, .86, .67, 3.4, 1);
+    lights.push(H.X((STAIR_A + STAIR_B) / 2, GALLERY - 3.8), 8.2, H.Z((STAIR_A + STAIR_B) / 2, GALLERY - 3.8), 1, .86, .67, 3.4, 1);
+  }
 }
-
+function balconyRail(H, a, b, base, v) {
+  const m = H.m;
+  m.mat(L.METAL, [78, 96, 99]);
+  for (const y of [.12, 1.02]) H.box(a, b, base + y, base + y + .04, v - .025, v + .025);
+  for (let u = a; u < b; u += 1.15) {
+    H.box(u, Math.min(u + .035, b), base, base + 1.06, v - .025, v + .025);
+    const end = Math.min(u + 1.1, b);
+    if (end > u + .08) {
+      m.mat(L.BANKGLASS, [188, 211, 210], F.SHINY);
+      H.front(u + .05, end, base + .18, base + .98, v);
+      H.back(u + .05, end, base + .18, base + .98, v);
+      m.mat(L.METAL, [78, 96, 99]);
+    }
+  }
+}
+function stairEnclosure(H, offset, lo, hi) {
+  H.m.mat(L.WHITE, [218, 225, 221]);
+  for (const u of [STAIR_A - .12, STAIR_B]) H.box(u, u + .12, lo, hi, offset - LANDING - .1, offset - .06, 'fblrtu');
+  H.box(STAIR_A, STAIR_B, lo, hi, offset - LANDING - .2, offset - LANDING - .1, 'fblrtu');
+}
+function topGuard(H, base, offset) {
+  H.m.mat(L.METAL, [78, 96, 99]);
+  for (const y of [.45, .78, 1.06]) H.box(STAIR_A, STAIR_M, base + y, base + y + .035, offset - .04, offset);
+}
 function stairPair(H, base) {
   const m = H.m, steps = 12;
   for (const back of [false, true]) {
@@ -242,41 +292,51 @@ function stairPair(H, base) {
     for (let i = 0; i < steps; i++) {
       const v0 = back ? -RUN + i * RUN / steps : -(i + 1) * RUN / steps;
       const v1 = v0 + RUN / steps, y = base + (back ? MID : 0) + (i + 1) * MID / steps;
-      m.mat(L.CONCRETE, [162, 163, 143]); H.box(a, b, base + (back ? MID : 0) - .13, y, v0, v1, 'fblrtu');
-      m.mat(L.STONE, [210, 205, 182]); H.top(a, b, y + .006, v0, v1);
+      m.mat(L.WHITE, [188, 202, 201]); H.box(a, b, base + (back ? MID : 0) - .13, y, v0, v1, 'fblrtu');
+      m.mat(L.WHITE, [227, 231, 222]); H.top(a, b, y + .006, v0, v1);
       if (i % 3 === 0) {
-        m.mat(L.METAL, [83, 96, 82]); H.box(back ? a : b - .04, back ? a + .04 : b, y, y + .88, (v0 + v1) / 2 - .025, (v0 + v1) / 2 + .025);
+        m.mat(L.METAL, [78, 96, 99]); H.box(back ? a : b - .04, back ? a + .04 : b, y, y + .88, (v0 + v1) / 2 - .025, (v0 + v1) / 2 + .025);
       }
     }
     const u = back ? a : b - .04, y0 = base + (back ? RISE : 0) + .95, y1 = base + MID + .95;
-    m.mat(L.METAL, [83, 96, 82]);
+    m.mat(L.METAL, [78, 96, 99]);
     H.q([u, y0, 0], [u, y1, -RUN], [u, y1 + .05, -RUN], [u, y0 + .05, 0]);
     H.q([u + .04, y0 + .05, 0], [u + .04, y1 + .05, -RUN], [u + .04, y1, -RUN], [u + .04, y0, 0]);
   }
-  m.mat(L.CONCRETE, [175, 174, 151]); H.box(STAIR_A, STAIR_B, base + MID - .16, base + MID, -LANDING, -RUN, 'fblrtu');
+  m.mat(L.WHITE, [212, 221, 216]); H.box(STAIR_A, STAIR_B, base + MID - .16, base + MID, -LANDING, -RUN, 'fblrtu');
 }
-
 function apartment(H, r, base, lod) {
   const m = H.m, { a, b, door } = r, hi = base + 3.0;
-  m.mat(L.PLASTER, r.number % 2 ? [215, 213, 180] : [201, 211, 190]);
-  for (const u of [a - .12, b]) H.box(u, u + .12, base, hi, -6.1, -1.05, 'fblrtu');
-  for (const v of [-1.15, -6]) {
-    H.box(a, door - .53, base, hi, v - .06, v + .06, 'fblrtu');
-    H.box(door + .53, b, base, hi, v - .06, v + .06, 'fblrtu');
-    H.box(door - .53, door + .53, base + 2.3, hi, v - .06, v + .06, 'fblrtu');
-    m.mat(L.WOOD, [109, 95, 67]);
-    // Door leaves are opened inward against the wall, with a clear threshold.
-    H.box(door - .53, door - .49, base + .02, base + 2.25, v - .95, v - .03, 'fblrtu');
-    m.mat(L.PLASTER, r.number % 2 ? [215, 213, 180] : [201, 211, 190]);
+  const wall = r.number % 2 ? [224, 231, 225] : [217, 229, 227];
+  m.mat(L.WHITE, wall);
+  for (const u of [a - .12, b]) H.box(u, u + .12, base, hi, BACK - .1, -1.05, 'fblrtu');
+  for (const v of [-1.15, PARTITION, BACK]) {
+    m.mat(L.WHITE, wall);
+    H.box(a, door - .55, base, hi, v - .06, v + .06, 'fblrtu');
+    H.box(door + .55, b, base, hi, v - .06, v + .06, 'fblrtu');
+    H.box(door - .55, door + .55, base + 2.35, hi, v - .06, v + .06, 'fblrtu');
+    m.mat(L.WOOD, [180, 156, 121]);
+    H.box(door - .55, door - .51, base + .02, base + 2.3, v - .95, v - .03, 'fblrtu');
+    m.mat(L.METAL, [71, 91, 95]);
+    for (const u of [door - .59, door + .55]) H.box(u, u + .04, base, base + 2.4, v - .09, v + .09, 'fblrtu');
   }
-  m.mat(L.PAVE, [215, 207, 178]); H.top(a, b, base + .008, -5.92, -1.23, 0, 0, (b - a) / .5, 9.4);
-  m.mat(L.CEMENT, [220, 217, 190]); H.under(a, b, hi, -6, -1.15);
+  m.mat(L.MARBLE, [228, 233, 227], F.SHINY);
+  H.top(a, b, base + .008, BACK + .08, -1.23, 0, 0, (b - a) / 1.1, (11.4 - 1.23) / 1.1);
+  m.mat(L.WHITE, [235, 236, 229]); H.under(a, b, hi, BACK, -1.15);
+  // Simple aluminium-framed facade windows keep the renovated row light.
+  if (door - .68 > a + .2) {
+    m.mat(L.BANKGLASS, [180, 205, 206], F.SHINY); H.front(a + .2, door - .68, base + .95, base + 2.2, -1.077);
+    m.mat(L.METAL, [89, 109, 112]); H.box(a + .15, door - .63, base + .88, base + .94, -1.12, -.98);
+  }
   if (lod) return;
   for (const [u0, u1, v0, v1, y0, y1, layer, col] of PDP_FURNITURE[r.number - 1]) {
     m.mat(layer, col); H.box(u0, u1, base + y0, base + y1, v0, v1, 'fblrtu');
   }
-  // Framed wall picture and warm ceiling light; furniture stays inside walls.
-  m.mat(L.WOOD, [108, 85, 60]); H.box(b - .08, b - .035, base + 1.45, base + 2.15, -3.5, -2.5, 'fblrtu');
-  m.mat(L.WHITE, [216, 202, 142]); H.box(b - .09, b - .08, base + 1.5, base + 2.1, -3.45, -2.55, 'fblrtu');
-  m.mat(L.WHITE, [245, 231, 190], F.SIGN, 105); H.box(door - .28, door + .28, hi - .06, hi, -3.5, -3.25, 'fblrtu');
+  // Wall-mounted TV, a modern bedroom headboard and two ceiling fittings.
+  m.mat(L.METAL, [39, 48, 54]); H.box(b - .10, b - .03, base + 1.05, base + 1.95, -4.5, -3.05, 'fblrtu');
+  m.mat(L.WHITE, [39, 73, 87], F.SIGN, 30); H.left(b - .11, base + 1.1, base + 1.9, -4.45, -3.10);
+  m.mat(L.WHITE, [132, 154, 158]); H.box(b - (b - a > 3 ? 1.6 : .8) - .15, b - .10, base + .30, base + 1.12, -10.68, -10.58, 'fblrtu');
+  for (const v of [-3.7, -8.2]) {
+    m.mat(L.WHITE, [252, 242, 215], F.SIGN, 130); H.box(door - .35, door + .35, hi - .07, hi, v - .2, v + .2, 'fblrtu');
+  }
 }

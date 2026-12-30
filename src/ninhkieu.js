@@ -3,9 +3,11 @@
 import { MB, Frame, F, G } from './mesh.js';
 import { L } from './layers.js';
 
-// User correction: turn the complete memorial 180 degrees from the previous
-// south-facing version. Its forecourt now runs north to Thu Khoa Huan.
-export const MEMORIAL = { x: 77, z: -57, fx: 4 / Math.hypot(33, 4), fz: -33 / Math.hypot(33, 4), deck: 1.35 };
+// Keep the north-facing direction, but align the entire monument, stairs and
+// forecourt with Hai Ba Trung rather than clipping a skewed block to the road.
+const AXIS_LEN = Math.hypot(36.5, 70.1);
+export const MEMORIAL = { x: 77 + 70.1 / AXIS_LEN * 6.2, z: -57 + 36.5 / AXIS_LEN * 6.2,
+  fx: 36.5 / AXIS_LEN, fz: -70.1 / AXIS_LEN, deck: 1.35 };
 const COURT_W = 14.7;
 // Last mapped Thu Khoa Huan segment, with 3.3 m carriageway half-width and
 // 1.9 m sidewalk. End the court at the park-side outer edge of that sidewalk.

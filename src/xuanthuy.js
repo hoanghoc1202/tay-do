@@ -2,7 +2,9 @@
 // No photographs or identifying residential name plates are used as textures.
 import { MB, Frame, F, G } from './mesh.js';
 import { L } from './layers.js';
-const len = Math.hypot(175.45, 167.6), fx = 167.6 / len, fz = 175.45 / len;
+// User correction: rotate the row 180 degrees about the road junction so it
+// occupies the diagonally opposite corner. Every yard/tree/spot shares P().
+const len = Math.hypot(175.45, 167.6), fx = -167.6 / len, fz = -175.45 / len;
 export const XUAN_THUY = { x: -4445.15 - fx * 5.6, z: 998.1 - fz * 5.6, fx, fz };
 export const xuanThuyPoint = (u, v) => [XUAN_THUY.x + fz * u + fx * v, XUAN_THUY.z - fx * u + fz * v];
 const polygon = a => a.flatMap(([u, v]) => xuanThuyPoint(u, v));

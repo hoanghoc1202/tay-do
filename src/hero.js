@@ -76,7 +76,7 @@ export class Hero {
     headM(this.yaw, 0, 0, [0, 0, 0], this.M);
   }
   free(x, z, y = this.y, r = RAD) {
-    return !this.W.hit(x, z, r, y) && !this.W.prop(x, z, r) && !this.G.town?.block(x, z, r, y, this);
+    return !this.W.hit(x, z, r, y) && !this.W.prop(x, z, r, y) && !this.G.town?.block(x, z, r, y, this);
   }
   // change posture smoothly even when the reference frame changes
   shift(M, dx, dy, dz, d = .3) {

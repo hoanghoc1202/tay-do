@@ -7,6 +7,7 @@ import { NAMES, lines } from './blockdata.js';
 import { Rng, clamp } from './util.js';
 import { PDP_SIGNS } from './phandinhphung.js';
 import { VISIT_TEXT } from './visitdata.js';
+import { HANG_DUA_SIGNS } from './hangdua.js';
 const S = 512, TAU = Math.PI * 2;
 const ctx2 = (w = S, h = S) => {
   const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -1525,6 +1526,15 @@ export async function paintAll(plates, put, progress, K = 1) {
     }
     rc(0, 0, 1, S, '#a29d92'); rc(256, 0, 1, S, '#a29d92');
     rc(0, 0, S, 1, '#a29d92'); rc(0, 256, S, 1, '#a29d92');
+  });
+  await layer('HANGDUA', 282, () => {
+    fill('#862a25', G5);
+    for (let i = 0; i < 8; i++) {
+      const y = i * 64;
+      rc(0, y, S, 64, ['#a53529', '#28746a', '#87652c', '#315a83'][i % 4]);
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff4d4';
+      fit(HANG_DUA_SIGNS[i], 485, 34, FONTS[0], 800); c.fillText(HANG_DUA_SIGNS[i], 256, y + 32);
+    }
   });
   for (let q = 0; q < 6; q++) await layer('VISIT' + q, 270 + q, () => {
     fill('#f4f0df', G5);

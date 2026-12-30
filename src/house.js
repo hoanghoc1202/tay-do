@@ -1543,7 +1543,7 @@ export function building(city, i, m, lod, wet, f) {
     }
   }
   if (sp) return 0;
-  if (ty < 4 && pdpFront(H, w, d)) return pdpBuilding(H, w, d, lod);
+  if (ty < 4 && pdpFront(H, w, d)) return pdpBuilding(H, w, d, lod, LIGHTS);
   R.n();
   const old = city.bx[i] > -420 && city.bx[i] < 80 && city.bz[i] > -160 && city.bz[i] < 460;
   if (wet) {

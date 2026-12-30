@@ -12,6 +12,7 @@ import { pip2, plateList, promenade } from './places.js';
 import { caiRangTile } from './cairang.js';
 import { pdpEntranceClear } from './phandinhphung.js';
 import { memorialClear } from './ninhkieu.js';
+import { hangDuaClear } from './hangdua.js';
 
 // houses near a 16 m cell, worked out once; the test itself stays exact
 function nearHouses(city, i, j, key) {
@@ -101,7 +102,7 @@ const busAt = (e, s, q) => e.cls <= 3 && !e.h && e.L > 90 && Math.abs(q - e.L * 
 const KEEP = new Set([M.LAMPA, M.LAMPB, M.POLE, M.POLET, M.LAMP2, M.LAMPS]);
 export function dress(city, t, f, m, lod, inst, lights) {
   const here = (x, z) => city.tileOf(x, z) === t,
-    put = (id, x, y, z, rot, sc = 1, col = 0xffffff) => pdpEntranceClear(x, z) || memorialClear(x, z) || (id < 20 || !KEEP.has(id)) && city.clear?.some(c => (x - c[0]) ** 2 + (z - c[1]) ** 2 < c[2] * c[2]) || inst.push(id, x, y, z, rot, sc, col, hash(Math.round(x * 10), Math.round(z * 10)) * 255 | 0),
+    put = (id, x, y, z, rot, sc = 1, col = 0xffffff) => pdpEntranceClear(x, z) || memorialClear(x, z) || hangDuaClear(x, z) || (id < 20 || !KEEP.has(id)) && city.clear?.some(c => (x - c[0]) ** 2 + (z - c[1]) ** 2 < c[2] * c[2]) || inst.push(id, x, y, z, rot, sc, col, hash(Math.round(x * 10), Math.round(z * 10)) * 255 | 0),
     Ps = city.special || [];
   const special = (x, z) => {
     for (const s of Ps)

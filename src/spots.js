@@ -2,6 +2,7 @@
 import { ROOMS } from './rooms.js';
 import { MEMORIAL } from './ninhkieu.js';
 import { xuanThuyPoint } from './xuanthuy.js';
+import { hangDuaPoint } from './hangdua.js';
 import CAI_RANG_SPOTS from '../data/cai-rang-places.json' with { type: 'json' };
 export const SPOTS = [
   ...[3, 0, 1, 2].map(i => ROOMS[i]).map(r => ({ id: r.id, name: r.name, sub: r.sub, at: [...r.P(0, 2.4), ...r.P(0, -4), 1], m: r.P(0, -1), room: 1 })),
@@ -13,6 +14,7 @@ export const SPOTS = [
     m: [56.5, -13.5]
   },
   { id: 'tau', name: 'Bến tàu du lịch', sub: 'Xuống cầu phao xem ghe', at: [46, 9, 64, 12, 4], m: [68, 12] },
+  { id: 'hang-dua', name: 'Chợ đêm Hàng Dừa', sub: 'Hai dãy phố ăn vặt Phan Bội Châu – Phan Chu Trinh', at: [...hangDuaPoint(4, 10), ...hangDuaPoint(65, 5), 3], m: hangDuaPoint(55, 0) },
   { id: 'tuong-bac', name: 'Tượng đài Bác Hồ', sub: 'Quảng trường bên bến Ninh Kiều', at: [MEMORIAL.x + MEMORIAL.fx * 14, MEMORIAL.z + MEMORIAL.fz * 14, MEMORIAL.x, MEMORIAL.z, 12], m: [MEMORIAL.x, MEMORIAL.z] },
   { id: 'cau', name: 'Cầu đi bộ Ninh Kiều', sub: 'Đẹp nhất sau 18 giờ', at: [262, -332, 300, -347, 4], m: [355, -392] },
   { id: 'cho', name: 'Chợ cổ Cần Thơ', sub: 'Nhà lồng mái ngói bên sông', at: [17, 176, 11, 223, 5], m: [7.4, 222.9] },

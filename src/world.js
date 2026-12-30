@@ -400,8 +400,12 @@ export class World {
     }
     return false;
   }
-  prop(x, z, r) {
+  prop(x, z, r, y = 0) {
     if (this.indoor) return false;
+    // Apartment furniture/walls are handled by pdpAccess in hit(). Ground
+    // street furniture below the raised galleries must not block upstairs.
+    const apartment = pdpAccess(x, z, y);
+    if (apartment && !apartment.blocked && apartment.floor > 3) return false;
     if (bump(x, z, r)) return true;
     const c = this.city, T = c.T;
     for (const [ox, oz] of [[0, 0], [2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]]) {

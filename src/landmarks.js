@@ -14,6 +14,7 @@ import { Rng, clamp, lerp } from './util.js';
 import { bankFenceBoxes } from './cairang.js';
 import { memorialMesh } from './ninhkieu.js';
 import { xuanThuyMesh } from './xuanthuy.js';
+import { hangDuaMesh } from './hangdua.js';
 const W = [255, 255, 255], TILE = [196, 92, 62];
 let SOL, LT;
 const fin = (m, name, max = 0) => {
@@ -543,6 +544,7 @@ export function landmarks(city) {
     letters(city),
     fin(memorialMesh({ solid, lamp }), 'tuong-dai-ho-chi-minh', 1000),
     fin(xuanThuyMesh({ solid, lamp }), 'goc-xuan-thuy-duong-so-3', 800),
+    fin(hangDuaMesh({ solid, lamp }), 'cho-dem-hang-dua', 900),
     gate(city),
     mall(city),
     canTho(city),
