@@ -52,7 +52,7 @@ export const MISSIONS = [
     pay: 50,
     xp: 60,
     ask: [
-      ['L', 'Anh Học! Lâu quá mới thấy anh dìa bến Ninh Kiều.'],
+      ['L', 'Anh {player}! Lâu quá mới thấy anh dìa bến Ninh Kiều.'],
       ['H', 'Ừa, đi xa miết cũng nhớ. Em đang kiếm gì mà lo dữ vậy?'],
       ['L', 'Cuốn sổ của ngoại em. Trong đó ngoại ghi chỗ giấu bảy bông sen đèn, coi như báu vật của xứ mình.'],
       ['L', 'Em làm rớt đâu đó từ công viên ra tới bến tàu. Anh kiếm phụ em nghen?']
@@ -74,7 +74,7 @@ export const MISSIONS = [
     pay: 150,
     xp: 90,
     ask: [
-      ['T', 'Học đó hả con? Lại đây dì nhờ chút. Bánh mới vớt mà thằng giao hàng bỏ dì đi nhậu mất tiêu.'],
+      ['T', '{player} đó hả con? Lại đây dì nhờ chút. Bánh mới vớt mà thằng giao hàng bỏ dì đi nhậu mất tiêu.'],
       ['H', 'Dì để con chạy cho. Mấy chỗ dì?'],
       ['T', 'Ba chỗ thôi. Lấy chiếc xe tay ga của dì kìa. Lẹ lẹ nghen, bánh nguội là hết ngon!']
     ],
@@ -93,7 +93,7 @@ export const MISSIONS = [
     pay: 200,
     xp: 110,
     ask: [
-      ['B', 'Ê Học, còn nhớ cầm lái vỏ lãi hông đó?'],
+      ['B', 'Ê {player}, còn nhớ cầm lái vỏ lãi hông đó?'],
       ['H', 'Nhớ chớ chú Bảy. Tay này quên sao được.'],
       ['B', 'Vậy chạy thử một vòng cho chú coi. Mấy cái phao đèn chú thả sẵn ngoài sông, qua hết trước khi con nước rút là được.']
     ],
@@ -132,7 +132,7 @@ export const MISSIONS = [
     pay: 250,
     xp: 130,
     ask: [
-      ['L', 'Anh Học, em có ông khách Tây đi lạc rồi. Ổng nói đang đứng gần chùa Khmer.'],
+      ['L', 'Anh {player}, em có ông khách Tây đi lạc rồi. Ổng nói đang đứng gần chùa Khmer.'],
       ['H', 'Ổng tính đi đâu?'],
       ['L', 'Ổng muốn coi nhà thờ Chánh tòa. Anh chở ổng tới đó giùm em nghen, chạy xe máy cho ổng mát.']
     ],
@@ -229,7 +229,7 @@ export const MISSIONS = [
       }
     ],
     end: [
-      ['L', 'Đẹp quá anh Học ơi. Ngoại mà thấy chắc cười hoài.'],
+      ['L', 'Đẹp quá anh {player} ơi. Ngoại mà thấy chắc cười hoài.'],
       ['H', 'Đi đâu cho xa, rồi cũng muốn quay dìa chỗ này.'],
       ['L', 'Vậy ở lại luôn đi. Cần Thơ còn nhiều chuyện lắm, anh chưa biết hết đâu.']
     ],

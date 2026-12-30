@@ -13,6 +13,8 @@ Game chạy trên trình duyệt (Chrome hoặc Edge) và chơi được khi kh�
 
 Máy Mac hoặc Linux: chạy `npm install`, rồi `npm run dung`, rồi mở `build/game.html`.
 
+Lần đầu vào game, nhập tên nhân vật (tối đa 24 ký tự). Tên được lưu cùng tiến trình và dùng trong hội thoại, điện thoại. Bàn chơi cũ chưa có tên sẽ hỏi một lần khi chơi tiếp, giữ nguyên tiến trình.
+
 ## Các lệnh hay dùng
 
 | Lệnh | Để làm gì |

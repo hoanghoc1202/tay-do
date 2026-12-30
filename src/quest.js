@@ -8,6 +8,7 @@ import { waterAt } from './drive.js';
 import { route, smooth, nearRoad } from './route.js';
 import { clamp, lerp } from './util.js';
 import { GARA } from './heist.js';
+import { cleanName, validName, playerText } from './profile.js';
 const { sin, cos, abs, min, max, hypot, atan2, PI, exp, random, round, floor } = Math,
   $ = s => document.querySelector(s),
   pick = a => a[random() * a.length | 0],
@@ -20,6 +21,7 @@ const { sin, cos, abs, min, max, hypot, atan2, PI, exp, random, round, floor } =
 const within = (h, [a, b]) => a < b ? h >= a && h < b : h >= a || h < b,
   FRESH = () => ({
     v: 1,
+    playerName: '',
     money: 60,
     xp: 0,
     lv: 1,
@@ -46,6 +48,8 @@ export class Quest {
     const s = G.store.get('save', null);
     this.had = !!s;
     this.s = { ...FRESH(), ...(s || {}) };
+    const name = cleanName(this.s.playerName);
+    this.s.playerName = validName(name) ? name : '';
     this.s.up = { run: 1, swim: 1, hit: 1, pick: 1, ...this.s.up };
     if (!this.s.own.includes('xecu')) this.s.own = ['xecu', ...this.s.own];
     if (!this.s.closet.includes('jeanxanh')) this.s.closet = [...this.s.closet, 'jeanxanh'];
@@ -78,12 +82,14 @@ export class Quest {
     this.G.store.set('save', this.s);
   }
   reset() {
-    this.s = FRESH();
+    this.s = { ...FRESH(), playerName: this.s.playerName };
     this.shown = 60;
     this.cur = null;
     this.apply();
     this.G.store.set('save', this.s);
   }
+  get name() { return this.s.playerName || 'Học'; }
+  text(t) { return playerText(t, this.name); }
   apply() {
     const h = this.G.hero, w = SHOP.find(o => o.id === this.s.wear);
     if (w) h.pal[1] = w.wear;
@@ -229,9 +235,9 @@ export class Quest {
       D.then?.();
       return;
     }
-    const [w, t] = D.L[D.i], c = CAST[w], h = G.hero, m = w === 'H' ? null : w === 'K1' ? this.foes?.[0] : this.who[w];
+    const [w, line] = D.L[D.i], t = this.text(line), c = CAST[w], h = G.hero, m = w === 'H' ? null : w === 'K1' ? this.foes?.[0] : this.who[w];
     const near = w === 'H' || w === 'K1' || !!(m && hypot(m.x - h.x, m.z - h.z) < 14) || this.cur?.pal?.cast === w;
-    $('#say b').textContent = w === 'H' ? 'Học' : w === 'K1' ? 'Tên cầm đầu' : c.name + (near ? '' : ' (gọi điện)');
+    $('#say b').textContent = w === 'H' ? this.name : w === 'K1' ? 'Tên cầm đầu' : c.name + (near ? '' : ' (gọi điện)');
     $('#say b').className = w === 'H' ? 'me' : '';
     $('#say p').textContent = t;
     $('#say i').textContent = D.i < D.L.length - 1 ? 'Bấm E để nghe tiếp' : 'Bấm E để đóng';
@@ -307,7 +313,7 @@ export class Quest {
     h.yaw += wrap(atan2(m.x - h.x, m.z - h.z) - h.yaw);
     h.b.play('talk', 1.4, { in: .2 });
     const L = m.name === 'tay' ? SAY.tay : random() < .22 && !m.kid ? SAY.rumor : m.job === 'vendor' ? SAY.vendor : m.st === 'sit' ? SAY.sit : SAY.hi;
-    G.town.say(m, pick(L), L === SAY.rumor ? 5 : 3.2);
+    G.town.say(m, this.text(pick(L)), L === SAY.rumor ? 5 : 3.2);
     if (L === SAY.rumor) this.s.book |= 2;
     if (m.job === 'vendor')
       G.after(1.1, () => {

@@ -61,7 +61,7 @@ export const ROOMS = [
   },
   {
     id: 'nha',
-    name: 'Nhà của Học',
+    name: 'Nhà của bạn',
     sub: 'Ngủ, thay đồ, cất xe',
     at: [41.5, -105.37],
     yaw: 5.9453,

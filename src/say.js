@@ -54,7 +54,7 @@ export const RADIO = [
   },
 ];
 export const CALL = {
-  L: ['Alo, anh Học hả? Có gì mới thì ra bến Ninh Kiều gặp em nghen.', 'Em nghe nè anh. Anh nhớ coi cuốn sổ của ngoại, câu đố trong đó hay lắm.'],
+  L: ['Alo, anh {player} hả? Có gì mới thì ra bến Ninh Kiều gặp em nghen.', 'Em nghe nè anh. Anh nhớ coi cuốn sổ của ngoại, câu đố trong đó hay lắm.'],
   T: ['Alo, dì nghe nè con. Bánh dì gói sẵn rồi, để dì kêu người chạy ra liền.'],
   B: ['Chú Bảy đây. Đứng gần mép nước đi, chú thả vỏ lãi ra cho.'],
   K: ['Rồi, để tui chạy một vòng dụ mấy ảnh đi hướng khác. Lo chuồn đi ông!', 'Ông có bị ai rượt đâu mà kêu tui? Ngủ đi cha.'],
@@ -76,7 +76,7 @@ export const SAY = {
     'Ăn cơm chưa?',
     'Coi kìa, sông bữa nay đẹp ghê.',
     'Tối ghé chợ đêm ăn hủ tiếu đi.',
-    'Anh là Học phải hông? Nghe danh lâu rồi.',
+    'Anh là {player} phải hông? Nghe danh lâu rồi.',
     'Lên cầu đi bộ chụp hình đẹp lắm đó.'
   ],
   tay: ['Xin chào! Can Tho very beautiful!', 'Where is floating market?', 'Bánh mì number one!', 'Hello! Nice to meet you!', 'Cà phê sữa đá, so good!'],
