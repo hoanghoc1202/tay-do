@@ -144,6 +144,14 @@ export class Puffs {
         this.add(p[0], r.y + .1, p[2], { vx: r.vx * .4, vz: r.vz * .4, vy: rr(.4, 1.2), d: .6, s0: .12, s1: .7, c: [.8, .85, .9], a: .14, k: 1 });
       }
     }
+    else if (wet < .3 && sp > 11 && r.px > .05 && K.type === 'car') {
+      // grit off the road behind the back wheels
+      r.px = 0;
+      for (const x of wx) {
+        const p = r.at(x, 0, wr - .3);
+        this.add(p[0], r.y + .08, p[2], { vx: r.vx * .45 + rr(-.5, .5), vz: r.vz * .45 + rr(-.5, .5), vy: rr(.15, .6), d: rr(.5, 1.0), s0: .12, s1: rr(.6, 1.1), c: [.66, .61, .54], a: min(.17, .04 + (sp - 11) * .008), k: 1.3 });
+      }
+    }
     if (r.nosOn)
       this.flame(r, K.B ? [[-.215, .55, -.9]] : K.C.sport ? [[.38, .47, -K.C.L - .04], [-.38, .47, -K.C.L - .04]] : [[.55, .27, -K.C.L - .04], [-.55, .27, -K.C.L - .04]]);
     if (r.hp < 35 && r.px > .05 - .02 * (r.hp < 15)) {

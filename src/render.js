@@ -686,6 +686,16 @@ export class Renderer {
       this.hist = null;
     }
   }
+  // where the car we drive stands (x, y, z of its middle, yaw, half sizes) and how far it went since the last frame
+  carBox(u, cam) {
+    const gl = this.gl, c = this.car, p = this.carP;
+    if (!c) return gl.uniform4f(u.uBv, 0, 0, 0, 0);
+    gl.uniform4f(u.uBx, c[0] - cam[0], c[1] - cam[1], c[2] - cam[2], Math.cos(c[3]));
+    gl.uniform4f(u.uBh, c[4], c[5], c[6], Math.sin(c[3]));
+    const q = p || c, o = p && this.pv ? this.pv.c : cam;
+    gl.uniform4f(u.uBv, q[0] - o[0], q[1] - o[1], q[2] - o[2], 1);
+    gl.uniform4f(u.uBr, Math.cos(q[3]), Math.sin(q[3]), 0, 0);
+  }
   // ---- frame
   frame(i, vp, cam, env, clip = -99, skyz = 1) {
     const U = this.U, gl = this.gl;
@@ -1423,6 +1433,7 @@ export class Renderer {
       gl.uniformMatrix3fv(u.uVw, false, VW);
       gl.uniformMatrix4fv(u.uPV, false, ok ? o.vp : vp);
       gl.uniform4f(u.uMv, ok ? cam[0] - o.c[0] : 0, ok ? cam[1] - o.c[1] : 0, ok ? cam[2] - o.c[2] : 0, ok ? 1 : 0);
+      this.carBox(u, cam);
       this.tri();
       this.hist = R;
       src = R.hi[n];
@@ -1471,6 +1482,8 @@ export class Renderer {
       gl.uniformMatrix3fv(u.uVw, false, VW);
       gl.uniformMatrix4fv(u.uPV, false, ok ? o.vp : vp);
       gl.uniform4f(u.uMv, ok ? cam[0] - o.c[0] : 0, ok ? cam[1] - o.c[1] : 0, ok ? cam[2] - o.c[2] : 0, ok && !this.still ? Math.min(1.4, 9 / Math.max(dt, 1)) * (this.blur ?? 1) : 0);
+      this.carBox(u, cam);
+      this.carP = this.car ? this.car.slice(0, 4) : null;
       this.pv = { t: now, c: cam.slice(), vp: vp.slice() };
     }
     gl.uniform4f(u.uGr, env.bloom, env.sat, .42, 1);

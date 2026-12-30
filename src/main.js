@@ -497,6 +497,10 @@ async function start() {
     G.sig.draw(A, env);
     G.sound.step(dt);
     R.foot = P.mode === 'walk' && !G.free && hero.st === 'foot' ? [hero.x, hero.z] : null;
+    {
+      const r = P.mode === 'walk' && !G.free && !G.intro && hero.st === 'ride' && !hero.hood ? hero.ride : null, K = r?.K;
+      R.car = K && K.type !== 'boat' ? K.type === 'car' ? [r.x, r.y + K.C.top * .5 + .15, r.z, r.yaw, K.half[0] + .14, K.C.top * .5 + .11, K.half[1] + .16] : [r.x, r.y + .92, r.z, r.yaw, .5, .90, K.half[1] + .15] : null;
+    }
     R.render(W, V, env);
     G.phone.take(cv);
     town.bubbles();

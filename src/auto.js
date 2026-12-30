@@ -795,7 +795,7 @@ export function auto(m, k, lod, taxi, { pod, tyre }) {
   }
   [[C.wf, 1], [C.wf, -1], [C.wr, 1], [C.wr, -1]].forEach(([z, s], i) => {
     m.part = i + 1;
-    tyre(m, C.R, C.sport ? .135 : .11, lod, { car: 1, rim: C.R * .76, spokes: C.spokes || 10, dish: .82, col: C.sport ? [70, 72, 78] : C.lux ? [206, 208, 212] : null, cal: C.sport ? [226, 176, 20] : null, wide: (C.spokes || 10) < 7 ? 2 : 1.1 });
+    tyre(m, C.R, C.sport ? .135 : .11, lod, { car: 1, rim: C.R * .76, spokes: C.spokes || 10, dish: .82, col: C.sport ? [70, 72, 78] : C.lux ? [206, 208, 212] : null, cal: C.sport ? [226, 176, 20] : null, wide: C.sport ? .78 : (C.spokes || 10) < 7 ? 2 : 1.1, tp: C.sport ? 1.05 : (C.spokes || 10) < 7 ? 1.35 : 1.12 });
   });
   m.part = 0;
   return { end, sd };

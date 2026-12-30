@@ -92,7 +92,7 @@ function tyre(m, r, w, lod, o = {}) { // around the x axis at the origin
       const Q = s > 0 ? P : P.slice().reverse();
       if (o.car && !lod) {
         // a spoke with a raised spine and sides, so light runs along it
-        const w1 = wd * (o.wide || 1.25), w2 = w1 * 1.5, A = [x * 1.04, c * R0, d * R0], B = [x * .90, c * ri * .97, d * ri * .97],
+        const w1 = wd * (o.wide || 1.25), w2 = w1 * (o.tp || 1.5), A = [x * 1.04, c * R0, d * R0], B = [x * .90, c * ri * .97, d * ri * .97],
           of = (p, k, dx) => [p[0] - dx * x, p[1] - d * k, p[2] + c * k],
           fc = (p, q, u, v) => s > 0 ? m.quad(...p, ...q, ...u, ...v) : m.quad(...v, ...u, ...q, ...p);
         const l0 = of(A, -w1, .06), l1 = of(B, -w2, .06), r0 = of(A, w1, .06), r1 = of(B, w2, .06), L0 = of(A, -w1, .3), L1 = of(B, -w2, .3), K0 = of(A, w1, .3), K1 = of(B, w2, .3);
@@ -381,7 +381,18 @@ function wings(m, C, H, lod, { end }) {
     m.quad(a, .130, p - .3, b, .130, q - .3, b, .130, q, a, .130, p);
   }
   if (!lod) {
-    for (let i = -3; i <= 3; i++) H.box(i * .17 - .006, i * .17 + .006, .165, .30, -E + .07, -E + .34, 'blru');
+    // diffuser: a sloping floor that rises to the tail, with low vanes running along it
+    const zf = -E + .78, zr = -E + .07, yf = .150, yr = .285, x0 = C.w * .74;
+    m.quad(-x0, yf, zf, x0, yf, zf, x0, yr, zr, -x0, yr, zr);
+    m.quad(-x0, yr, zr, x0, yr, zr, x0, yf, zf, -x0, yf, zf);
+    for (const u of [-.86, -.52, -.18, .18, .52, .86]) {
+      const x = u * x0;
+      for (const q of [1, -1]) {
+        const e = x + q * .007, A = [e, yf, zf], B = [e, yr, zr], D = [e, yr - .052, zr + .015], Z = [e, yf - .012, zf - .1];
+        q > 0 ? m.quad(...A, ...Z, ...D, ...B) : m.quad(...B, ...D, ...Z, ...A);
+      }
+      m.quad(x - .007, yr - .052, zr + .015, x + .007, yr - .052, zr + .015, x + .007, yr, zr, x - .007, yr, zr);
+    }
     for (let i = 0; i < 5; i++) {
       const z = -1.02 - i * .15, y = 1.035 - i * .028;
       H.box(-.40 + i * .02, .40 - i * .02, y, y + .012, z - .085, z, 'fbtu');

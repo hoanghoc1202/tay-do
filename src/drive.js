@@ -123,7 +123,7 @@ for (const k in KINDS) {
     o.wb = C.wf - C.wr;
     o.half = [C.w, C.L];
     o.R = [[0, C.L - C.w * .92, C.w * .92], [0, 0, C.w * .92], [0, -C.L + C.w * .92, C.w * .92]];
-    o.cam = 6 + (C.top - 1.4) * 1.6;
+    o.cam = 5.05 + (C.top - 1.4) * 1.7 + (C.L - 2.2) * .8;
   }
 }
 let ID = 1;

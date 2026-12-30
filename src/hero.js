@@ -788,7 +788,7 @@ export class Hero {
       sw = this.st === 'swim',
       cam = r ? r.K.cam : sw ? 3.6 : 3.15;
     let tx = this.x,
-      ty = this.y + (r ? (r.K.type === 'car' ? r.K.C.top + .12 : r.K.type === 'boat' ? 1.35 : 1.42) : sw ? .55 : 1.56),
+      ty = this.y + (r ? (r.K.type === 'car' ? r.K.C.top * .92 + .02 : r.K.type === 'boat' ? 1.35 : 1.42) : sw ? .55 : 1.56),
       tz = this.z;
     if (this.st === 'climb') ty = this.y + 1.5;
     if (this.st === 'fall' || this.st === 'lie') ty = this.y + .9;
@@ -887,7 +887,7 @@ export class Hero {
       z += sin(t * 1.3 + 2) * s;
     }
     const sp = r ? abs(r.v) : this.v,
-      fv = (r ? 59 + min(22, sp * .62) + (r.nosOn ? 10 : 0) : 58 + (sp > 7.5 ? 13 : sp > 4 ? 5 : 0)) * PI / 180;
+      fv = (r ? 54 + min(17, sp * .42) + (r.nosOn ? 9 : 0) : 58 + (sp > 7.5 ? 13 : sp > 4 ? 5 : 0)) * PI / 180;
     this.fv = lerp(this.fv || fv, fv * (I.zoom || 1), 1 - exp(-dt * 3));
     V.pos = [x, y, z];
     V.yaw = yaw;

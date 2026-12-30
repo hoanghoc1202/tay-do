@@ -77,6 +77,32 @@ export class Quest {
     this.s.hour = +(this.G.V.hour % 24).toFixed(2);
     this.G.store.set('save', this.s);
   }
+  // rev counter with a needle, gear and speed, drawn once and then only turned
+  dial(v, gear) {
+    const E = $('#dial'), b = document.body.classList;
+    if (E.hidden === !!v) {
+      E.hidden = !v;
+      b.toggle('dial', !!v && !b.contains('touch'));
+    }
+    if (!v) return;
+    const A = t => (130 + t * 215) * PI / 180, P = (r, t) => `${(100 + cos(A(t)) * r).toFixed(1)} ${(100 + sin(A(t)) * r).toFixed(1)}`;
+    if (!E.firstChild) {
+      const arc = (r, a, z) => `M${P(r, a)}A${r} ${r} 0 ${(z - a) * 215 > 180 ? 1 : 0} 1 ${P(r, z)}`;
+      let s = `<path class="a" d="${arc(90, 0, 1)}"/><path class="r" d="${arc(87, .86, 1)}"/>`;
+      for (let i = 0; i <= 16; i++) {
+        const t = i / 16, [x, y] = P(74, t).split(' ');
+        s += `<path class="t" d="M${P(90, t)}L${P(i % 2 ? 85 : 80, t)}"/>` + (i % 2 ? '' : `<text class="n" x="${x}" y="${+y + 4}">${i / 2}</text>`);
+      }
+      E.innerHTML = `<svg viewBox="0 0 200 200">${s}<g class="p"><path d="M122 100L178 100"/></g><circle class="g" cx="100" cy="100" r="21"/><text class="gt" x="100" y="107.5"></text><text class="k" x="188" y="164"></text><text class="u" x="188" y="180">KM/H</text></svg>`;
+      this.dq = { p: E.querySelector('.p'), g: E.querySelector('.gt'), k: E.querySelector('.k'), r: 0 };
+    }
+    const q = this.dq, k = String(round(abs(v.v) * 3.6)).padStart(3, '0');
+    q.r += (clamp(v.rpm || .12, .08, 1.02) - q.r) * .28;
+    q.p.style.transform = `rotate(${(130 + q.r * 215).toFixed(1)}deg)`;
+    if (q.g.textContent !== gear) q.g.textContent = gear;
+    if (q.k.textContent !== k) q.k.textContent = k;
+    E.classList.toggle('hot', q.r > .9);
+  }
   reset() {
     this.s = FRESH();
     this.shown = 60;
@@ -1481,11 +1507,13 @@ export class Quest {
     {
       const v = h.st === 'ride' && h.ride.kind !== 'sampan' ? h.ride : null, e = $('#nos'), f = $('#cond');
       if (e.hidden !== !v) e.hidden = f.hidden = !v;
+      if (!v) this.dial(null);
       if (v) {
         e.firstChild.style.transform = `scaleX(${clamp(v.nos, 0, 1)})`;
         e.classList.toggle('on', !!v.nosOn);
         f.firstChild.style.transform = `scaleX(${clamp(v.hp / 100, 0, 1)})`;
         const g = $('#speed'), w = v.K.type !== 'boat', t = !w ? '' : v.v < -.5 ? 'R' : String((v.gear || 0) + 1);
+        this.dial(w ? v : null, t);
         if (g.children[1].textContent !== t) g.children[1].textContent = t;
         g.children[2].hidden = !w;
         if (w) {
