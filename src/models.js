@@ -126,7 +126,7 @@ function card(m, p, n, s, C, R, ro, ao) {
 function crown(m, R, o, lod) { // o: blobs [[x,y,z,r],...], C centre, E radii, layer, col, card size
   m.g = G.CUT;
   const { blobs, C, E, ly, col, n = 13, s = 1 } = o, ylo = C[1] - E[1], yh = E[1] * 2;
-  const k = lod ? Math.max(3, Math.round(n * .3)) : n, ss = lod ? s * 1.75 : s;
+  const big = s > .5, k = lod ? Math.max(3, Math.round(n * .3)) : big ? Math.round(n * 1.55) : n, ss = lod ? s * 1.75 : big ? s * .84 : s;
   for (const [bx, by, bz, br] of blobs) {
     const t = R.r(.86, 1.12), q = R.r(-10, 10);
     m.mat(ly, [clamp(col[0] * t + q, 0, 255), clamp(col[1] * t, 0, 255), clamp(col[2] * t - q, 0, 255)], F.LEAF | F.SWAY);
@@ -138,7 +138,7 @@ function crown(m, R, o, lod) { // o: blobs [[x,y,z,r],...], C centre, E radii, l
       if (y < -.55 && !lod) continue;
       const p = [bx + d[0] * br * .8, by + d[1] * br * .62, bz + d[2] * br * .8],
         rad = Math.hypot((p[0] - C[0]) / E[0], (p[1] - C[1]) / E[1], (p[2] - C[2]) / E[0]),
-        ao = clamp(88 + 120 * clamp(rad, 0, 1) + 70 * (p[1] - ylo) / yh, 70, 255);
+        ao = clamp(70 + 132 * clamp(rad, 0, 1) + 76 * (p[1] - ylo) / yh, 56, 255);
       m.sw = Math.round(6 + 10 * rad);
       card(m, p, [d[0] + R.r(-.5, .5), d[1] * .8 + .35 + R.r(-.3, .3), d[2] + R.r(-.5, .5)], ss * R.r(.85, 1.2), C, E, R.r(0, 6.28), ao);
     }

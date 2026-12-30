@@ -391,6 +391,7 @@ export class Renderer {
     P('glow', S.VS_GLOW, S.FS_GLOW);
     P('puf', S.VS_PUFF, S.FS_PUFF);
     P('dn', S.VS_FULL, S.FS_DOWN);
+    if (q.hq) P('eye', S.VS_FULL, S.FS_EYE);
     P('up', S.VS_FULL, S.FS_UP);
     P('ao', S.VS_FULL, S.FS_AO, q.hq ? 'HQ' : '');
     if (q.hq) {
@@ -679,6 +680,9 @@ export class Renderer {
       R.hif = R.hi.map(t => FB(t));
       R.gq = T(W >> 2, H >> 2);
       R.gqf = FB(R.gq);
+      R.ex = T(1, 1, fm);
+      R.exf = FB(R.ex);
+      this.eyeT = 0;
       this.hist = null;
     }
   }
@@ -1441,10 +1445,23 @@ export class Renderer {
       this.tri();
     }
     gl.disable(gl.BLEND);
+    if (q.hq) {
+      const now = performance.now(), c = this.eyeC, far = !this.eyeT || !c || Math.hypot(cam[0] - c[0], cam[1] - c[1], cam[2] - c[2]) > 14;
+      tx(10, R.gq);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      u = this.full('eye', R.exf, 1, 1);
+      gl.uniform4f(u.uP, far ? 1 : 1 - Math.exp(-Math.min(.2, (now - this.eyeT) / 1000) * 1.7), 0, Math.max(0, 1 - env.night * 1.6), 0);
+      this.tri();
+      gl.disable(gl.BLEND);
+      this.eyeT = now;
+      this.eyeC = cam.slice();
+      tx(25, R.ex);
+    }
     tx(10, src);
     tx(11, B[0].t);
     u = this.full('post', null, this.cv.width, this.cv.height);
-    gl.uniform4f(u.uP, 1 / this.W, 1 / this.H, q.ao && !q.hq ? 1 : 0, 0);
+    gl.uniform4f(u.uP, 1 / this.W, 1 / this.H, q.ao && !q.hq ? 1 : 0, q.hq ? this.H / 1080 : 0);
     if (q.hq) {
       const o = this.pv,
         now = performance.now(),
