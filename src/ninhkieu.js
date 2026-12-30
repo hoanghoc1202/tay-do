@@ -12,6 +12,12 @@ const COURT_W = 14.7;
 const ROAD = { a: [-6, -116.5], b: [74.75, -88.1], setback: 5.2 };
 const ROAD_LEN = Math.hypot(ROAD.b[0] - ROAD.a[0], ROAD.b[1] - ROAD.a[1]);
 const ROAD_NX = -(ROAD.b[1] - ROAD.a[1]) / ROAD_LEN, ROAD_NZ = (ROAD.b[0] - ROAD.a[0]) / ROAD_LEN;
+// Hai Ba Trung runs beside the memorial. Clip the park to its outer sidewalk
+// edge too; extending only to Thu Khoa Huan created a wedge across this street.
+const HBT_A = [74.75, -88.1], HBT_B = [38.25, -18], HBT_L = Math.hypot(HBT_B[0] - HBT_A[0], HBT_B[1] - HBT_A[1]);
+const HBT_NX = (HBT_B[1] - HBT_A[1]) / HBT_L, HBT_NZ = -(HBT_B[0] - HBT_A[0]) / HBT_L;
+export const memorialStreetDistance = (x, z) => (x - HBT_A[0]) * HBT_NX + (z - HBT_A[1]) * HBT_NZ - 7.5;
+const streetLocal = (u, v) => memorialStreetDistance(MEMORIAL.x + MEMORIAL.fz * u + MEMORIAL.fx * v, MEMORIAL.z - MEMORIAL.fx * u + MEMORIAL.fz * v);
 export function memorialCourtEnd(u) {
   const { x, z, fx, fz } = MEMORIAL;
   return (ROAD.setback - ROAD_NX * (x - ROAD.b[0] + fz * u) - ROAD_NZ * (z - ROAD.b[1] - fx * u)) / (ROAD_NX * fx + ROAD_NZ * fz);
@@ -28,14 +34,15 @@ const local = (x, z) => {
 export function memorialClear(x, z) {
   if (!nearMemorial(x, z)) return false;
   const [u, v] = local(x, z);
-  return Math.abs(u) < COURT_W + .5 && v > -9.8 && v < memorialCourtEnd(u) + .35;
+  return Math.abs(u) < COURT_W + .5 && v > -9.8 && v < memorialCourtEnd(u) + .35 && memorialStreetDistance(x, z) > -.1;
 }
 export function memorialPaving(x, z) {
   const [u, v] = local(x, z);
-  return Math.max(Math.abs(u) - COURT_W, -9.3 - v, v - memorialCourtEnd(u));
+  return Math.max(Math.abs(u) - COURT_W, -9.3 - v, v - memorialCourtEnd(u), -memorialStreetDistance(x, z));
 }
 export function memorialAccess(x, z, y = 0, pad = 0) {
   if (!nearMemorial(x, z)) return null;
+  if (memorialStreetDistance(x, z) < pad) return null;
   const [u, v] = local(x, z);
   if (Math.abs(u) < 9 - pad && v >= 7 && v < 11.1) {
     const h = .15 + Math.max(0, Math.min(1, (11 - v) / 4)) * 1.2;
@@ -46,6 +53,27 @@ export function memorialAccess(x, z, y = 0, pad = 0) {
   if (Math.abs(u) < COURT_W - pad && v >= 11 && v <= memorialCourtEnd(u))
     return { floor: .18, blocked: false };
   return null;
+}
+
+// Clip architectural faces, including the raised platform, to the street line.
+// Interpolate UVs and ambient occlusion so the cut does not distort materials.
+class ParkFrame extends Frame {
+  q(p, q, r, s, a = 0, b = 0, c = 1, d = 1, ao0 = this.m.ao, ao1 = ao0) {
+    const input = [p, q, r, s].map((v, i) => [...v, i === 0 || i === 3 ? a : c, i < 2 ? b : d, i < 2 ? ao0 : ao1]);
+    if (input.every(p => streetLocal(p[0], p[2]) >= 0)) return super.q(p, q, r, s, a, b, c, d, ao0, ao1);
+    const out = [];
+    for (let i = 0; i < input.length; i++) {
+      const p = input[i], q = input[(i + 1) % input.length], dp = streetLocal(p[0], p[2]), dq = streetLocal(q[0], q[2]);
+      if (dp >= 0) out.push(p);
+      if ((dp >= 0) !== (dq >= 0)) { const t = dp / (dp - dq); out.push(p.map((v, i) => v + (q[i] - v) * t)); }
+    }
+    if (out.length < 3) return;
+    const A = [this.X(p[0], p[2]), p[1], this.Z(p[0], p[2])], B = [this.X(q[0], q[2]), q[1], this.Z(q[0], q[2])], C = [this.X(r[0], r[2]), r[1], this.Z(r[0], r[2])];
+    const u = B.map((v, i) => v - A[i]), v = C.map((v, i) => v - A[i]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], len = Math.hypot(...n);
+    if (len < 1e-8) return;
+    const I = out.map(p => this.m.v(this.X(p[0], p[2]), p[1] + this.y, this.Z(p[0], p[2]), ...n.map(v => v / len), p[3], p[4], p[5]));
+    for (let i = 1; i < I.length - 1; i++) this.m.tri(I[0], I[i], I[i + 1]);
+  }
 }
 
 // Smooth ellipsoid with correct transformed normals, used for sculpted bronze
@@ -127,7 +155,7 @@ function bronzeFigure(H, base) {
 }
 
 export function memorialMesh({ solid, lamp }) {
-  const { x, z, fx, fz, deck } = MEMORIAL, m = new MB(x, z, 500, 22000), H = new Frame(m, x, z, fx, fz);
+  const { x, z, fx, fz, deck } = MEMORIAL, m = new MB(x, z, 500, 22000), H = new ParkFrame(m, x, z, fx, fz);
   m.g = G.SOLID; m.mat(L.MEMSTONE, [244, 239, 229], F.WET);
   H.box(-COURT_W, COURT_W, -.04, .18, -9.3, 11);
   const endL = memorialCourtEnd(-COURT_W), endR = memorialCourtEnd(COURT_W);
@@ -151,6 +179,7 @@ export function memorialMesh({ solid, lamp }) {
   H.q([-.65, .187, memorialCourtEnd(-.65)], [.65, .187, memorialCourtEnd(.65)], [.65, .187, 11], [-.65, .187, 11], 0, 0, 1, (memorialCourtEnd(0) - 11) / 2);
   for (const s of [-1, 1]) {
     const a = s < 0 ? -12.3 : 9.25, b = s < 0 ? -9.25 : 12.3;
+    if (streetLocal((a + b) / 2, 9) < 2) continue;
     m.mat(L.BRICK, [159, 107, 88], F.WET); H.box(a, b, .15, .65, 7, 10.9);
     m.mat(L.STONE, [180, 143, 126], F.WET); H.box(a - .08, b + .08, .65, .73, 7, 10.9);
     solid(H, a, b, 7, 10.9);
@@ -186,6 +215,7 @@ export function memorialMesh({ solid, lamp }) {
   }
   // Symmetrical tall conifers behind the statue.
   for (const u of [-10, -7.5, -5, -2.5, 0, 2.5, 5, 7.5, 10]) {
+    if (streetLocal(u, -6.2) < 1.2) continue;
     m.mat(L.BARK, [107, 100, 74]);
     m.cyl(H.X(u, -6.2), deck, H.Z(u, -6.2), .16, deck + 8.2, .05, 8, true);
     m.mat(L.HEDGE, [145, 166, 126]);
@@ -202,6 +232,7 @@ export function memorialMesh({ solid, lamp }) {
   }
   for (const s of [-1, 1]) for (const v of [-4.5, 0, 4.5, 9.5]) {
     const u = s * 11.1, y0 = v > 7 ? .15 : deck;
+    if (streetLocal(u, v) < .6) continue;
     m.mat(L.METAL, [46, 67, 59]);
     m.cyl(H.X(u, v), y0, H.Z(u, v), .16, y0 + .45, .10, 10, true);
     m.cyl(H.X(u, v), y0 + .45, H.Z(u, v), .065, y0 + 4.3, .045, 10, true);
@@ -225,6 +256,7 @@ export function memorialMesh({ solid, lamp }) {
   // Large terracotta pots, round clipped shrubs and side flower beds.
   for (const s of [-1, 1]) for (const v of [-4, 3.8, 11.8]) {
     const u = s * (v > 10 ? 10.6 : 9.4), y = v > 10 ? .15 : deck;
+    if (streetLocal(u, v) < 1.2) continue;
     m.mat(L.CERAMIC, [144, 65, 46]);
     m.cyl(H.X(u, v), y, H.Z(u, v), .53, y + .68, .85, 16, true);
     m.mat(L.HEDGE, [180, 198, 137]); ellipsoid(H, u, y + 1.3, v, 1.1, .85, 1.1);

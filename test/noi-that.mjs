@@ -1,0 +1,79 @@
+// Real renderer, character physics, entry/exit, save and keyboard interactions.
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import { memorialMesh, memorialStreetDistance, memorialAccess, memorialPaving } from '../src/ninhkieu.js';
+
+const m = memorialMesh({ solid() {}, lamp() {} });
+for (let i = 0; i < m.n; i++) {
+  const x = m.cx + m.i16[i * 12] / m.sc, z = m.cz + m.i16[i * 12 + 2] / m.sc;
+  assert(memorialStreetDistance(x, z) >= -.005, 'Tượng đài lấn qua mép vỉa hè');
+}
+for (let t = .1; t < .9; t += .025) {
+  const x = 74.75 - 36.5 * t, z = -88.1 + 70.1 * t;
+  assert.equal(memorialAccess(x, z), null);
+  assert(memorialPaving(x, z) > 0, 'Sân phủ lòng đường Hai Bà Trưng');
+}
+console.log('Mép công viên và đường: ổn');
+const pp = createRequire(import.meta.url)('puppeteer-core'), errors = [];
+const b = await pp.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--no-sandbox', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--allow-file-access-from-files', '--force_high_performance_gpu'] });
+try {
+  const p = await b.newPage(); p.on('pageerror', e => errors.push(e.message));
+  await p.setViewport({ width: 1600, height: 900 });
+  await p.goto(pathToFileURL(path.resolve('build/game.html')).href);
+  await p.waitForFunction('window.GAME&&GAME.ready', { timeout: 90000 });
+  await p.evaluate(() => { GAME.start(true); GAME.flow = 0; GAME.ui.toast = () => {}; });
+  for (const id of ['go', 'bank']) {
+    // Walk into the exterior entrance, exercising detection and the real fade.
+    await p.evaluate(id => {
+      const G = GAME, V = G.mall.visits, s = V.sites.find(s => s.id === id);
+      G.free = false; G.busy = false; G.ui.close?.(); V.wait = 0;
+      G.hero.place(...s.P(0, 1.7), Math.atan2(-s.fx, -s.fz), .2); V.detect(.01);
+    }, id);
+    await p.waitForFunction(id => GAME.mall.visits.on && GAME.mall.visits.site.id === id, { timeout: 10000 }, id);
+    console.log(await p.evaluate(() => {
+      const G = GAME, V = G.mall.visits, s = V.site, h = G.hero, check = (ok, why) => { if (!ok) throw Error(s.id + ': ' + why); };
+      G.free = true;
+      check(G.W.indoor === V && G.R.indoor && G.mall.on, 'không bật trong nhà');
+      check(!V.hit(h.x, h.z, .3, h.y), 'điểm vào bị chặn');
+      check(V.hit(...s.P(s.w, -4), .3, s.y(0)), 'thiếu va chạm tường');
+      const [a, b, va, vb] = s.stair, u = (a + b) / 2;
+      // Drive the actual onFoot physics at fixed dt, not floor-only assertions.
+      for (const up of [true, false]) {
+        const yaw = Math.atan2(s.fx, s.fz) + (up ? Math.PI : 0);
+        h.place(...s.P(u, up ? va + 1 : vb - 1), yaw, s.y(up ? 0 : 1)); h.cy = yaw;
+        for (let i = 0; i < 750; i++) {
+          h.onFoot(1 / 60, { f: 1, r: 0 }); V.step(1 / 60);
+          const v = s.uv(h.x, h.z)[1]; if (up ? v < vb - .6 : v > va + .6) break;
+        }
+        check(Math.abs(h.y - s.y(up ? 1 : 0)) < .25 && V.k === (up ? 1 : 0), 'kẹt cầu thang ' + (up ? 'lên' : 'xuống') + ': ' + JSON.stringify([s.uv(h.x, h.z), h.y, V.k]));
+      }
+      for (let k = 0; k < s.levels; k++) { V.setLevel(k, true); check(!V.hit(h.x, h.z, .3, h.y), 'thang máy tới vị trí bị chặn tầng ' + k); }
+      V.setLevel(s.id === 'go' ? 1 : 0, true);
+      const use = action => { const q = V.current.poi.find(p => p.id === action); check(q, 'thiếu ' + action); h.place(...s.P(q.u, q.v), 0, s.y(V.k)); check(V.key('KeyE'), 'E không nhận'); };
+      if (s.id === 'go') { const money = G.quest.s.money; use('basket'); check(V.basket === 1, 'không thêm hàng'); use('checkout'); check(V.basket === 0 && G.quest.s.money === money - 15, 'sai thanh toán'); }
+      else { use('ticket'); check(V.ticket === 1, 'không lấy số'); use('atm'); }
+      V.openMenu(); V.key('ArrowDown'); check(V.choice === (V.k + 1) % s.levels, 'chọn tầng bàn phím'); V.closeMenu();
+      h.air = false; G.quest.save(); const out = V.out(); check(Math.hypot(G.quest.s.pos[0] - out[0], G.quest.s.pos[1] - out[1]) < .1, 'lưu sai vị trí ngoài cửa');
+      V.setLevel(0, true); G.free = false; h.place(...s.P(0, -1.9), 0, s.y(0)); V.step(.01);
+      return s.title + ': cửa, vật cản, cầu thang hai chiều, ' + s.levels + ' tầng, tương tác và lưu: ổn';
+    }));
+    await p.waitForFunction('!GAME.mall.visits.on&&!GAME.busy', { timeout: 10000 });
+    await p.evaluate(() => { if (GAME.W.indoor || GAME.R.indoor || GAME.mall.on) throw Error('Không khôi phục ngoài trời'); });
+  }
+  await p.evaluate(() => { const G = GAME; G.free = true; G.mall.visits.enter('go'); G.mall.enter(1); if (!G.mall.on || G.mall.visits.on || G.W.indoor !== G.mall) throw Error('Hỏng Vincom'); G.mall.quit(); });
+  fs.mkdirSync('build/shots', { recursive: true });
+  for (const [id, k, u, v] of [['go', 0, -22, -30], ['go', 1, -20, -34], ['bank', 0, 0, -7], ['bank', 1, 0, -5], ['bank', 11, 7, -5]]) {
+    await p.evaluate(([id, k, u, v]) => {
+      const G = GAME, V = G.mall.visits; V.enter(id, k); G.free = true;
+      G.hero.place(...V.site.P(0, -3), 0, V.site.y(k));
+      const s = V.site, q = s.P(u, v); Object.assign(G.V, { hour: 10, pos: [q[0], s.y(k) + 1.8, q[1]], yaw: Math.atan2(-s.fx, -s.fz), pitch: 0, fov: 1.2 });
+      document.body.classList.add('bare'); document.querySelector('#hint')?.remove();
+    }, [id, k, u, v]);
+    await new Promise(r => setTimeout(r, 1400));
+    await p.screenshot({ path: `build/shots/noi-that-${id}-${k}.jpg`, type: 'jpeg', quality: 88 });
+  }
+  assert.deepEqual(errors, []); console.log('Vincom và lỗi trình duyệt: ổn');
+} finally { await b.close(); }

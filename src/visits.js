@@ -1,0 +1,178 @@
+// GO! and Royal / Nam A Bank share the existing indoor renderer and save rules.
+import { visitSites } from './visitdata.js';
+import { VisitBuilder } from './visitbuild.js';
+const { abs, hypot, atan2, max, min } = Math;
+const clamp = (x, a, b) => max(a, min(b, x));
+export class Visits {
+  constructor(G, mall) {
+    this.G = G; this.mall = mall; this.sites = visitSites(G.W.city); this.on = false;
+    this.cache = new Map(); this.wait = 0; this.basket = 0; this.ticket = 0;
+    this.hint = document.createElement('div'); this.hint.id = 'visit-hint';
+    Object.assign(this.hint.style, { position: 'fixed', bottom: '95px', left: '50%', transform: 'translateX(-50%)', padding: '10px 18px', borderRadius: '10px', color: '#fff5d6', background: '#182027e8', fontWeight: '700', pointerEvents: 'none', zIndex: 15, display: 'none' });
+    document.body.append(this.hint);
+  }
+  get title() { return this.site?.title; }
+  get name() { return this.site?.names[this.k] || ''; }
+  make(k) {
+    const key = this.site.id + ':' + k;
+    if (!this.cache.has(key)) {
+      const b = new VisitBuilder(this.site, k), o = b.m.out();
+      this.cache.set(key, { ...b, m: null, H: null, mark: { m: this.G.R.mesh(o), x: o.cx, y: (o.y0 + o.y1) / 2, z: o.cz, r: 100, max: 0, name: 'visit-' + key } });
+    }
+    return this.cache.get(key);
+  }
+  level(y) {
+    let k = 0;
+    for (let i = 1; i < this.site.levels; i++) if (y > (this.site.y(i - 1) + this.site.y(i)) / 2) k = i;
+    return k;
+  }
+  floor(x, z, y = .2) {
+    const [u, v] = this.site.uv(x, z), [a, b, va, vb] = this.site.stair;
+    if (this.k < 2 && u > a - .15 && u < b + .15 && v < va && v > vb)
+      return this.site.y(0) + clamp((va - v) / (va - vb), 0, 1) * (this.site.y(1) - this.site.y(0));
+    return this.site.y(this.level(y));
+  }
+  hit(x, z, r = .3, y = .2) {
+    const [u, v] = this.site.uv(x, z), s = this.site, k = this.level(y), ly = y - s.y(k);
+    if (abs(u) > s.w - r || v < -s.d + r || v > -1.25 - r) return true;
+    const [a, b, va, vb] = s.stair;
+    if (k < 2 && u > a - r && u < b + r && v > vb && v < va) {
+      if (u < a + r || u > b - r) return true;
+      return false;
+    }
+    const floor = this.make(k);
+    for (const q of floor.box) if (u > q[0] - r && u < q[1] + r && v > q[2] - r && v < q[3] + r && ly < q[5] && ly + 1.65 > q[4]) return true;
+    return false;
+  }
+  plane(y) { return this.site.y(this.level(y - .7)); }
+  shut(x, y, z) {
+    const [u, v] = this.site.uv(x, z), [a, b, va, vb] = this.site.stair;
+    if (this.k < 2 && u > a && u < b && v > vb && v < va) return y < this.floor(x, z, y) + .1;
+    const k = this.level(y - .6), ly = y - this.site.y(k);
+    return ly < .1 || ly > this.make(k).height - .08 || this.hit(x, z, .12, y - 1.5);
+  }
+  detect(dt) {
+    this.wait -= dt;
+    const G = this.G, h = G.hero;
+    if (this.wait > 0 || G.free || G.intro || G.ui.open || G.busy || G.P.mode !== 'walk' || h.st !== 'foot' || h.air) return;
+    for (const s of this.sites) {
+      if (hypot(h.x - s.at[0], h.z - s.at[1]) > 12) continue;
+      const [u, v] = s.uv(h.x, h.z);
+      if (abs(u) < 3.2 && v > -.1 && v < 2.6) {
+        this.wait = 3;
+        if (G.cops.stars) { G.ui.toast('Đang bị truy đuổi, bảo vệ chưa cho vào', 2300); return; }
+        if (G.quest.cur?.s?.time) { G.ui.toast('Làm xong nhiệm vụ gấp rồi hãy vào nhé', 2300); return; }
+        G.quest.save(); G.quest.fade(s.title, () => this.enter(s.id)); return;
+      }
+    }
+  }
+  enter(id, k = 0) {
+    if (this.on) this.leave(true);
+    if (this.mall.on) this.mall.quit();
+    this.site = this.sites.find(s => s.id === id); if (!this.site) throw Error('Unknown interior ' + id);
+    const G = this.G, W = G.W, T = G.town;
+    this.back = { men: T.men, rides: T.rides, talks: T.talks, marks: W.marks, shade: W.shade, still: W.still,
+      lift: this.mall.lift, cine: this.mall.cine, room: this.mall.room };
+    this.on = this.mall.on = true;
+    this.mall.room = { id: this.site.id, items: [], hi: ['Mời bạn tham quan.'] };
+    this.mall.lift = { in: null, key: c => this.key(c), steer: I => { if (this.menu) I.lock = true; }, view() {} };
+    this.mall.cine = { key: () => false, camera() {}, film: () => null };
+    W.indoor = this; G.R.indoor = true; T.men = []; T.rides = []; T.talks = [];
+    if (G.R.pb) G.R.pb.n = 0;
+    document.body.classList.add('mall'); this.setLevel(k, true);
+    G.ui.toast(this.site.title + ' · ' + this.name + '. Đi tới cửa để ra ngoài.', 4500);
+  }
+  setLevel(k, spawn = false) {
+    this.k = clamp(k, 0, this.site.levels - 1);
+    const G = this.G, b = this.current = this.make(this.k);
+    G.W.marks = [b.mark]; G.W.shade = [b.mark]; G.W.still = this.ext = new Float32Array(b.inst);
+    G.W.extra = this.ext; G.W.nw = 0;
+    G.town.men = [];
+    for (const p of b.people) {
+      const [x, z] = this.site.P(p.u, p.v), m = G.town.make(p.kind, x, z, atan2(this.site.fx, this.site.fz) + p.yaw);
+      m.y = this.site.y(this.k); m.keep = 1; m.st = 'stay'; m.yaw0 = m.yaw;
+      if (p.clerk) { m.clerk = 1; m.P[1] = this.site.id === 'bank' ? [.12, .12, .10] : [.52, .05, .04]; }
+    }
+    if (spawn) {
+      const p = this.site.P(this.k ? 4.2 : 0, this.k ? -this.site.d + 3.8 : -4.2);
+      G.hero.place(...p, atan2(-this.site.fx, -this.site.fz) + (this.k ? Math.PI : 0), this.site.y(this.k)); G.hero.cp = -.06;
+    }
+    G.W.bump();
+  }
+  extra() { return this.ext || new Float32Array(); }
+  out() { const p = this.site.P(0, 4.5); return [...p, atan2(this.site.fx, this.site.fz), .18]; }
+  leave(jump = false) {
+    if (!this.on) return;
+    this.closeMenu(); this.hint.style.display = 'none';
+    const G = this.G, W = G.W, T = G.town, b = this.back;
+    this.on = this.mall.on = false;
+    W.indoor = null; W.marks = b.marks; W.shade = b.shade; W.still = b.still; W.extra = null;
+    T.men = b.men; T.rides = b.rides; T.talks = b.talks;
+    G.R.indoor = false; if (G.R.pb) G.R.pb.n = 0;
+    this.mall.lift = b.lift; this.mall.cine = b.cine; this.mall.room = b.room;
+    if (!jump) { const [x, z, yaw] = this.out(); G.hero.place(x, z, yaw, W.floor(x, z, .3) ?? .18); }
+    this.wait = this.mall.wait = 2.5; W.bump(); W.t0 = 0; document.body.classList.remove('mall');
+  }
+  nearPoint() {
+    const [u, v] = this.site.uv(this.G.hero.x, this.G.hero.z);
+    return this.current.poi.filter(p => hypot(p.u - u, p.v - v) < 2.0).sort((a, b) => hypot(a.u - u, a.v - v) - hypot(b.u - u, b.v - v))[0];
+  }
+  key(c) {
+    if (!this.on) return false;
+    if (this.menu) {
+      if (c === 'Escape' || c === 'KeyE') { this.closeMenu(); return true; }
+      if (c === 'Enter') { this.travel(this.choice); return true; }
+      if (c === 'ArrowUp' || c === 'ArrowDown') {
+        this.choice = (this.choice + (c === 'ArrowUp' ? -1 : 1) + this.site.levels) % this.site.levels;
+        this.buttons[this.choice].focus(); return true;
+      }
+      return c === 'Enter' || c.startsWith('Arrow');
+    }
+    if (c !== 'KeyE') return false;
+    const p = this.nearPoint(); if (!p) return false;
+    const G = this.G;
+    if (p.id === 'lift') this.openMenu();
+    else if (p.id === 'ticket') G.ui.toast('Số thứ tự của bạn: A' + String(++this.ticket).padStart(3, '0') + ' · Mời ngồi chờ gọi số', 4500);
+    else if (p.id === 'atm') G.ui.toast('Giao dịch số · Khu trải nghiệm trong game. Không kết nối tài khoản thật.', 3500);
+    else if (p.id === 'basket') { this.basket++; G.ui.toast('Đã thêm 1 phần thực phẩm · Giỏ hàng: ' + this.basket, 2200); }
+    else if (p.id === 'checkout') {
+      const cost = this.basket * 15;
+      if (!cost) G.ui.toast('Giỏ hàng đang trống. Chọn hàng ở khu thực phẩm trước nhé.', 2500);
+      else if (G.quest.s.money < cost) G.ui.toast('Chưa đủ xu cho giỏ hàng: ' + cost + ' xu', 2400);
+      else { G.quest.s.money -= cost; this.basket = 0; G.hero.hp = min(G.hero.max, G.hero.hp + 15); G.quest.save(); G.ui.toast('Đã thanh toán ' + cost + ' xu và nhận thực phẩm', 2800); }
+    } else G.ui.toast(p.id === 'bank' ? 'Mời bạn tham quan khu giao dịch, khu tư vấn tầng 2 và các tầng văn phòng bằng thang máy.' : 'Ẩm thực và gian hàng ở tầng trệt; đại siêu thị ở tầng trên. Có thang cuốn và thang máy.', 4000);
+    return true;
+  }
+  openMenu() {
+    this.closeMenu(); const menu = this.menu = document.createElement('div'); this.choice = this.k; this.buttons = [];
+    document.exitPointerLock?.();
+    menu.addEventListener('keydown', e => { if (e.code === 'Enter' || e.code.startsWith('Arrow')) e.preventDefault(); });
+    Object.assign(menu.style, { position: 'fixed', right: '24px', top: '110px', width: '290px', maxHeight: '70vh', overflow: 'auto', background: '#f6f0de', color: '#242e35', padding: '20px', borderRadius: '14px', zIndex: 45, boxShadow: '0 10px 45px #0009' });
+    const title = document.createElement('h3'); title.textContent = 'Chọn tầng · ' + this.site.title; menu.append(title);
+    this.site.names.forEach((n, k) => {
+      const b = document.createElement('button'); b.textContent = (k === this.k ? '● ' : '') + n;
+      Object.assign(b.style, { display: 'block', width: '100%', textAlign: 'left', padding: '10px', margin: '5px 0', border: '1px solid #cbbd98', borderRadius: '6px', background: k === this.k ? '#e5ca75' : '#fffdf6', cursor: 'pointer', color: '#293944' });
+      b.onclick = () => this.travel(k); b.onfocus = () => { this.choice = k; }; menu.append(b); this.buttons.push(b);
+    });
+    const close = document.createElement('button'); close.textContent = 'Đóng · E / Esc'; close.onclick = () => this.closeMenu(); menu.append(close);
+    document.body.append(menu); this.buttons[this.k].focus();
+  }
+  travel(k) {
+    this.closeMenu(); this.G.quest.fade(this.site.names[k], () => { this.setLevel(k, true); this.G.ui.toast(this.name, 2200); });
+  }
+  closeMenu() { this.menu?.remove(); this.menu = null; }
+  step(dt) {
+    const G = this.G, h = G.hero, [u, v] = this.site.uv(h.x, h.z);
+    if (abs(u) > this.site.w + 8 || v > 8 || v < -this.site.d - 8) return this.leave(true);
+    if (!G.free && !G.busy && !G.ui.open && h.st === 'foot' && v > -2.1 && abs(u) < 3 && this.k === 0)
+      return G.quest.fade('Ra ngoài ' + this.site.title, () => this.leave());
+    const k = this.level(h.y); if (k !== this.k) this.setLevel(k);
+    const p = !G.ui.open && !G.busy && this.nearPoint();
+    this.hint.textContent = p?.label || ''; this.hint.style.display = p && !this.menu ? 'block' : 'none';
+  }
+  light(env) {
+    Object.assign(env, { dir: [.12, .985, .08], sunC: [.75, .73, .67], top: [.75, .75, .72], bot: [.90, .88, .82], zen: [.5, .5, .5], hor: [.5, .48, .45], glow: [0, 0, 0],
+      night: 0, win: .5, fog: .00015, mist: 0, lamp: 0, sign: 1.0, exp: 1.02, sat: 1.1, bloom: .06, bloomT: 2.3, wet: 0, rain: 0, cloud: 0 });
+    if (this.site.id === 'bank') { env.top = [.78, .75, .66]; env.bot = [.92, .88, .79]; }
+  }
+}

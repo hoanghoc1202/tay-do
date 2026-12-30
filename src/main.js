@@ -414,6 +414,7 @@ async function start() {
       press(3, () => G.use());
       press(2, () => {
         if (ride) return;
+        if (G.mall.visits.key('KeyE')) return;
         if (G.quest.dl) G.quest.talk(); else if (!G.rooms.use() && (G.mall.on || !G.heist.enter())) G.talk?.();
       });
       press(8, () => ui.act('map'));

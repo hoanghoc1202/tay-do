@@ -19,6 +19,7 @@ Mọi tệp nằm trong `src`.
 | Câu nói của người đi đường | `say.js` |
 | Tiệm, nhà, đồ mua được | `rooms.js`, `shops.js` |
 | Bên trong Vincom Xuân Khánh: dựng tầng, tiệm, đi lại | `mall.js` |
+| Bên trong GO! và tòa Nam Á Bank: vào/ra, thang máy, tầng, quầy kệ và tương tác | `visits.js`, `visitbuild.js`, `visitdata.js`; nguồn: `../docs/NOI-THAT.md` |
 | Tên tiệm từng tầng Vincom | `malldata.js` |
 | Đồ đạc trong Vincom | `mallkit.js` |
 | Thang máy Vincom | `lift.js` |

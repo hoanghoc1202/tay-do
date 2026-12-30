@@ -6,6 +6,7 @@ import { L, LN } from './layers.js';
 import { NAMES, lines } from './blockdata.js';
 import { Rng, clamp } from './util.js';
 import { PDP_SIGNS } from './phandinhphung.js';
+import { VISIT_TEXT } from './visitdata.js';
 const S = 512, TAU = Math.PI * 2;
 const ctx2 = (w = S, h = S) => {
   const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -1524,6 +1525,15 @@ export async function paintAll(plates, put, progress, K = 1) {
     }
     rc(0, 0, 1, S, '#a29d92'); rc(256, 0, 1, S, '#a29d92');
     rc(0, 0, S, 1, '#a29d92'); rc(0, 256, S, 1, '#a29d92');
+  });
+  for (let q = 0; q < 6; q++) await layer('VISIT' + q, 270 + q, () => {
+    fill('#f4f0df', G5);
+    for (let i = 0; i < 8; i++) {
+      const n = q * 8 + i, bank = n >= 16 && n < 33, y = i * 64;
+      rc(0, y, S, 64, bank ? '#e3c466' : '#b52b32');
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = bank ? '#244775' : '#fff6d5';
+      fit(VISIT_TEXT[n], 490, 38, FONTS[0], 800); c.fillText(VISIT_TEXT[n], 256, y + 33);
+    }
   });
   for (let q = 0; q < 24; q++) {
     await layer('SIGN' + q, q < 16 ? 90 + q : 184 + q, () => {

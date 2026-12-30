@@ -6,5 +6,6 @@ Mô hình trong `src/ninhkieu.js` dựng bằng hình học, không đưa ảnh 
 - Bố cục cảnh quan đối chiếu ảnh Street View do người dùng cung cấp (ảnh ghi tháng 5/2026).
 - Hướng toàn bộ sân và tượng được xoay 180° theo lần sửa hướng của người dùng, mặt hướng về phía Thủ Khoa Huân. Sân dưới bậc thang kéo tới mép ngoài vỉa hè Thủ Khoa Huân theo đoạn đường trong dữ liệu bản đồ, cắt chéo theo mép đường; chừa nguyên lòng đường. Điểm nhảy nhanh trong menu P tự lấy hướng từ cấu hình mô hình.
 - Vị trí tâm trong game, kích thước sân, chi tiết khuôn mặt, cây và hoa trang trí là mô phỏng ước lượng; chưa phải bản khảo sát hoặc quét 3D.
+- Mép bên sân được cắt theo mép ngoài vỉa hè Hai Bà Trưng, kể cả mặt sàn, bậc, nền lát và vùng va chạm. Cây/chậu/đèn quá sát mép cũng được bỏ khỏi lòng đường. Đường phố giữ nguyên tuyến trong dữ liệu bản đồ.
 
 Kiểm tra riêng: `node test/play.mjs tuong-dai test/tuong-dai.json`. Bài kiểm tra chụp nắng, mây, mưa, chiều và đêm; kiểm tra xoay đúng 180°, sân chạm mép vỉa hè Thủ Khoa Huân, đường đi lên sân và va chạm bệ tượng.

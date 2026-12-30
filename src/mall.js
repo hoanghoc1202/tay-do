@@ -9,6 +9,7 @@ import { MK, SOLIDK } from './mallkit.js';
 import { FLOORS, NAMES, ROWS } from './malldata.js';
 import { Lifts, DOOR } from './lift.js';
 import { Cinema, buildHall, HALL } from './cinema.js';
+import { Visits } from './visits.js';
 const { sin, cos, abs, min, max, hypot, atan2, PI, random, floor } = Math,
   W = [255, 255, 255],
   pick = a => a[random() * a.length | 0],
@@ -777,6 +778,7 @@ export class Mall {
     this.room = { id: 'mall', items: [], hi: ['Mát lạnh! Vô Vincom rồi.'] };
     this.lift = new Lifts(this, PT, UV, Y, N, [FX, FZ]);
     this.cine = new Cinema(this, PT, UV, Y(N - 1));
+    this.visits = new Visits(G0, this);
   }
   // ---- the world while inside
   hole(u, v, k, r = 0) {
@@ -863,6 +865,7 @@ export class Mall {
     this.G.W.bump();
   }
   extra(dt) {
+    if (this.visits.on) return this.visits.extra(dt);
     const E = this.ext, L0 = this.nst * .41;
     this.run = ((this.run || 0) + dt * .5) % .41;
     let i = this.nS;
@@ -884,6 +887,7 @@ export class Mall {
     return abs(u) < 13.5 && v < 2.1 && v > -1;
   }
   enter(k = 1) {
+    if (this.visits.on) this.visits.leave(true);
     const G = this.G, h = G.hero, T = G.town, W0 = G.W, R = G.R;
     if (this.on) return;
     this.make();
@@ -905,9 +909,10 @@ export class Mall {
     document.body.classList.add('mall');
     G.ui.toast('Vincom Xuân Khánh · Tầng 1. Bước lên thang cuốn là nó tự chở đi', 4600);
   }
-  get name() { return FLOORS[this.k].n; }
+  get name() { return this.visits.on ? this.visits.name : FLOORS[this.k].n; }
+  get title() { return this.visits.on ? this.visits.title : 'Vincom Xuân Khánh'; }
   // out at once, wherever he is going next
-  quit() { if (this.on) this.leave(1); }
+  quit() { if (this.visits.on) this.visits.leave(true); else if (this.on) this.leave(1); }
   leave(jump) {
     const G = this.G, h = G.hero, T = G.town, W0 = G.W, R = G.R, B = this.back;
     this.on = false;
@@ -939,6 +944,7 @@ export class Mall {
   }
   // where a saved game should wake up
   out() {
+    if (this.visits.on) return this.visits.out();
     const p = PT(0, 3.4);
     return [...p, atan2(FX, FZ), .15];
   }
@@ -1006,6 +1012,8 @@ export class Mall {
     }
   }
   step(dt) {
+    if (this.visits.on) return this.visits.step(dt);
+    if (!this.on) { this.visits.detect(dt); if (this.visits.on || this.G.busy) return; }
     const G = this.G, h = G.hero, walk = G.P.mode === 'walk' && !G.free && !G.intro;
     if (!this.on) {
       this.wait -= dt;
@@ -1058,6 +1066,7 @@ export class Mall {
     o.y = surf(v + d, o.y) ?? o.y;
   }
   light(env) {
+    if (this.visits.on) return this.visits.light(env);
     env.dir = [.10, .985, .14];
     env.sunC = [1.0, .96, .90];
     env.top = [.74, .74, .74];
