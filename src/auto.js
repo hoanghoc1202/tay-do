@@ -311,6 +311,8 @@ function skin(k, lod) {
   return { t, C, R, N, Zs, caps, hit, RA, n, bL };
 }
 const SK = {};
+// traced skin of one car, for whoever needs to fit something inside or onto it
+export const shell = k => SK[k + 0] ||= skin(k, 0);
 export function auto(m, k, lod, taxi, { pod, tyre }) {
   const K = SK[k + lod] ||= skin(k, lod),
     { t, C, R, N, Zs, caps, hit, RA, n } = K,
@@ -381,9 +383,10 @@ export function auto(m, k, lod, taxi, { pod, tyre }) {
   dk([24, 24, 27]);
   {
     let a = -1, b = -1;
-    for (const r of R) {
-      const c = m.v(r[0][0], r[0][1], r[0][2], 0, -1, 0, .5, .5, 90),
-        d = m.v(-r[0][0], r[0][1], r[0][2], 0, -1, 0, .5, .5, 90);
+    for (const r of R) { // stays low and narrow between the wheels
+      const in0 = [C.wf, C.wr].some(q => abs(r[0][2] - q) < RA + .02), x = in0 ? min(r[0][0], C.w - .42) : r[0][0], y = in0 ? min(r[0][1], t.sill + .02) : r[0][1];
+      const c = m.v(x, y, r[0][2], 0, -1, 0, .5, .5, 90),
+        d = m.v(-x, y, r[0][2], 0, -1, 0, .5, .5, 90);
       if (a >= 0) {
         m.tri(a, d, c);
         m.tri(a, b, d);
@@ -968,6 +971,7 @@ function face(m, C, lod, d, { t, end, pod, front }) {
 }
 // seats and dash, seen when the door is open
 function inside(m, C, t, H, dk) {
+  m.part = 12; // folded away while the player sits inside, see cabin.js
   const x = C.w * .84,
     y0 = .32,
     y1 = C.top - .10,

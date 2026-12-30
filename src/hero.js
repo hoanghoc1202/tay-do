@@ -4,6 +4,7 @@ import { Ride, seat, waterAt, mm } from './drive.js';
 import { B } from './rig.js';
 import { clamp, lerp } from './util.js';
 import { roomAt, bump } from './rooms.js';
+import { eyeAt } from './cabin.js';
 const { sin, cos, abs, min, max, hypot, atan2, PI, exp } = Math,
   ss = (a, b, v) => {
     const t = clamp((v - a) / (b - a), 0, 1);
@@ -575,6 +576,14 @@ export class Hero {
       c.hb = K.type !== 'boat';
       c.turn = 0;
     }
+    { // wipers: the harder it rains the faster they go, and they always finish the stroke
+      const rn = this.G.opt?.rain || 0;
+      if (rn > .05 || r.wp > 0) {
+        r.wp = (r.wp || 0) + dt * (rn > .55 ? 1.25 : .75);
+        if (r.wp >= 1) r.wp = rn > .05 ? r.wp % 1 : 0;
+        r.wipe = .5 - .5 * cos(r.wp * PI * 2);
+      } else r.wipe = 0;
+    }
     const pv = r.v;
     r.step(dt, c, this.W, this.G.town?.rides);
     this.x = r.x;
@@ -765,13 +774,21 @@ export class Hero {
       oy = M[5] * .22 + M[6] * -1.75;
       oz = M[9] * .22 + M[10] * -1.75;
     }
-    if (this.hidden) {
+    if (this.hidden || this.inCab && this.lookBack) {
       b.solve(null, 0, this.M, dt);
       return;
     }
     const at = A.put(0, this.x + ox, this.y + oy, this.z + oz);
     if (at < 0) return;
     b.solve(A.D, at, this.M, dt);
+    if (this.inCab) { // looking out of his own eyes: fold the head away into the neck
+      const D = A.D, n = at + B.NEK * 12, h = at + B.HED * 12, p = [0, 1.33, -.05];
+      for (const r of [0, 4, 8]) {
+        const t = D[n + r] * p[0] + D[n + r + 1] * p[1] + D[n + r + 2] * p[2] + D[n + r + 3];
+        D[h + r] = D[h + r + 1] = D[h + r + 2] = D[n + r] = D[n + r + 1] = D[n + r + 2] = 0;
+        D[h + r + 3] = D[n + r + 3] = t;
+      }
+    }
     pal(A.D, at, this.pal, this.mask | (this.ride?.K.type === 'bike' && s === 'ride' ? 2 : 0));
     if (s === 'foot' || s === 'fall')
       A.shade(this.x, max(this.y, this.W.floor(this.x, this.z, this.y) ?? -9) + .022, this.z, 0, .42, .42, this.air ? .3 : .62);
@@ -895,6 +912,25 @@ export class Hero {
     V.fov = this.fv;
     V.near = .18;
     this.close = this.arm < .75;
+    this.inCab = false;
+    if (r) r.cab = false;
+    if (r && this.hood === 2 && this.st === 'ride' && r.K.type !== 'boat') {
+      const C = r.K.C, M = r.M, e = C ? eyeAt(C) : [0, 1.52, -.12], L = this.lag || [0, 0], off = I.back ? PI : wrap(this.cy - this.ca);
+      this.inCab = true;
+      this.lookBack = abs(off) > 1.75;
+      r.cab = !!C;
+      const u = this.hd || (this.hd = [0, 0]), q = 1 - exp(-dt * 6);
+      u[0] = lerp(u[0], clamp((r.acc || 0) * -.0045, -.03, .045), q);
+      u[1] = lerp(u[1], clamp(-r.v * r.yr * .0045, -.05, .05), q);
+      const p = [e[0] + u[1] + (abs(off) > 2 ? -.10 : 0), e[1], e[2] + u[0]];
+      V.pos = [0, 1, 2].map(i => [r.x, r.y, r.z][i] + M[i * 4] * p[0] + M[i * 4 + 1] * p[1] + M[i * 4 + 2] * p[2]);
+      V.yaw = r.yaw + clamp(off, -2.5, 2.5) * (I.back ? PI / 2.5 : 1) + (this.tn || 0) * min(.10, abs(r.v) * .012);
+      V.pitch = clamp(this.cp + (C ? .055 : -.25) - r.pitch * .8, -1.1, .7);
+      V.fov = this.fv * (C ? 1.14 : 1.2);
+      V.near = .05;
+      this.close = true;
+      return;
+    }
     if (r && this.hood && this.st === 'ride' && r.K.type !== 'boat') {
       const C = r.K.C,
         q = C ? r.at(0, (C.hood ?? C.belt) + .27, C.zh + .02) : r.at(0, 1.47, .02),

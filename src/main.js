@@ -276,7 +276,11 @@ async function start() {
       else if (c === 'KeyB') ui.act('fly');
       else if (c === 'KeyF') G.use?.();
       else if (c === 'KeyE') { if (!G.rooms.use() && (G.mall.on || !G.heist.enter())) G.talk?.(); } else if (c === 'KeyV') {
-        if (hero.st === 'ride' && hero.ride.K.type !== 'boat' && hero.ck > 1.3 && !hero.hood) hero.hood = 1;
+        if (hero.st === 'ride' && hero.ride.K.type !== 'boat' && (hero.hood || hero.ck > 1.3)) { // far, driver's seat, bonnet, near
+          hero.hood = !hero.hood ? 2 : hero.hood === 2 ? 1 : 0;
+          if (!hero.hood) hero.ck = .62;
+          ui.toast(['Sát sau xe', 'Trên mui xe', hero.ride.K.type === 'car' ? 'Ngồi trong xe. Kéo chuột để nhìn quanh' : 'Nhìn từ mắt người lái'][hero.hood], 1800);
+        }
         else {
           hero.hood = 0;
           hero.ck = hero.ck > 1.3 ? .62 : hero.ck < .8 ? 1 : 1.6;
@@ -509,6 +513,10 @@ async function start() {
     G.sky.step(dt);
     const env = envAt(V.hour, G.opt || {});
     env.time = now / 1000;
+    if (hero.inCab && hero.ride?.K.C && !hero.ride.K.C.open && P.mode === 'walk' && !G.free) { // inside a car: no rain on the seats, eyes used to the shade
+      env.cab = 1;
+      env.exp *= 1.14;
+    }
     G.rooms.light(env);
     const pr = G.dpr || Math.min(devicePixelRatio || 1, touchy ? 1.6 : 1.5);
     R.size(innerWidth * pr | 0, innerHeight * pr | 0, R.q.scale * G.dyn);
@@ -531,7 +539,7 @@ async function start() {
     G.sound.step(dt);
     R.foot = P.mode === 'walk' && !G.free && hero.st === 'foot' ? [hero.x, hero.z] : null;
     {
-      const r = P.mode === 'walk' && !G.free && !G.intro && hero.st === 'ride' && !hero.hood ? hero.ride : null, K = r?.K;
+      const r = P.mode === 'walk' && !G.free && !G.intro && hero.st === 'ride' && hero.hood !== 1 ? hero.ride : null, K = r?.K;
       R.car = K && K.type !== 'boat' ? K.type === 'car' ? [r.x, r.y + K.C.top * .5 + .15, r.z, r.yaw, K.half[0] + .14, K.C.top * .5 + .11, K.half[1] + .16] : [r.x, r.y + .92, r.z, r.yaw, .5, .90, K.half[1] + .15] : null;
     }
     R.render(W, V, env);

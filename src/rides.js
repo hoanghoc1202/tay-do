@@ -7,6 +7,7 @@ import { pkl, cano } from './rides2.js';
 import { tiem } from './heist.js';
 import { AUTO, MOTO, PARKED, moto, puv } from './fleet.js';
 import { auto } from './auto.js';
+import { rim } from './cabin.js';
 const { sin, cos, abs, max, min, PI, sqrt, sign, pow, hypot } = Math,
   W = [255, 255, 255],
   PNT = F.ATLAS | F.SHINY,
@@ -430,10 +431,10 @@ function openTop(m, C, H, lod, paint, dk) {
   dk(STEEL, F.SHINY);
   m.tube([[0, .52, .16], [0, .62, .18]], .016, 5);
   dk([22, 23, 26]);
-  m.tube(Array.from({ length: 13 }, (_, i) => {
-    const t = i / 12 * 2 * PI;
-    return [.38 + cos(t) * .175, .80 + sin(t) * .16, z1 - .40 - sin(t) * .06];
-  }), .014, 5);
+  m.part = 6;
+  m.tube(Array.from({ length: 25 }, (_, i) => rim(C, i / 12 * PI)), .0155, 6);
+  for (const a of [0, PI, -PI / 2]) m.tube([rim(C, a, .02), rim(C, a)], .012, 5);
+  m.part = 0;
   m.tube([[.38, .80, z1 - .40], [.38, .76, z1 - .30]], .03, 5);
   const S = [[C.zh - .02, yb - .01, .80], [C.tf + .12, C.top, .64]].map(([z, y, w]) => [-1, -.6, 0, .6, 1].map(u => [u * w, y, z + .12 * (1 - u * u)]));
   m.mat(L.WHITE, [70, 96, 110], F.SHINY);

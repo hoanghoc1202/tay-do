@@ -5,6 +5,7 @@ import { carStep, bikeStep } from './tire.js';
 import { AUTO, MOTO } from './fleet.js';
 import { PKL } from './rides2.js';
 import { clamp, lerp } from './util.js';
+import { wheelAt, rim, shaft, gaugeAt, wiper, buildCabin } from './cabin.js';
 const { sin, cos, abs, min, max, hypot, atan2, atan, PI, exp, sign, tan } = Math,
   ss = (a, b, v) => {
     const t = clamp((v - a) / (b - a), 0, 1);
@@ -370,6 +371,9 @@ export class Ride {
       [[x, C.wf, 1], [-x, C.wf, 1], [x, C.wr, 0], [-x, C.wr, 0]].forEach(([a, z, s], i) => set(i + 1, mm(M, mm(s ? ry(st, a, C.R, z) : ry(0, a, C.R, z), rx(this.spin, 0, 0, 0)))));
       const h = [C.w * .97, 0, C.dz || .985], a = -this.door * 1.15;
       set(5, mm(M, mm(ry(a, ...h), [1, 0, 0, -h[0], 0, 1, 0, 0, 0, 0, 1, -h[2]])));
+      if (C.open || this.cab) set(6, mm(M, about(wheelAt(C).p, shaft(C), this.steer * 4.4)));
+      set(12, this.cab ? new Float32Array(12) : M); // the plain dash seen through the glass from outside
+      if (this.cab) this.inside(A, C, M);
     }
     else if (K.motor) set(1, mm(M, ry(-this.steer * .5, ...K.motor)));
     else if (this.kind === 'volai') set(1, mm(M, ry(-this.steer * .5, 0, .42, -3.35)));
@@ -388,6 +392,31 @@ export class Ride {
       D[p + 6] = b ? 2.6 : .15;
       D[p + 7] = b ? .15 : 2.6;
     }
+  }
+  // the cabin around the driver: its own mesh in its own row, with the wheel, needles and wipers turning
+  inside(A, C, M) {
+    const k = Object.keys(CARS).find(q => CARS[q] === C), id = 'cab-' + k;
+    if (!A.rides[id]) A.addRide(id, [buildCabin(k, C)], 2.9);
+    const at = A.put(A.rides[id], this.x, this.y, this.z, 2.9);
+    if (at < 0) return;
+    const D = A.D, set = (i, X) => D.set(X, at + i * 12);
+    set(0, M);
+    set(6, mm(M, about(wheelAt(C).p, shaft(C), this.steer * 4.4)));
+    const ang = f => (225 - 270 * clamp(f, 0, 1.02)) * PI / 180, on = this.on ? 1 : 0;
+    this.nd = this.nd || [0, 0];
+    this.nd[0] = lerp(this.nd[0], abs(this.v) * 3.6 / 240, .3);
+    this.nd[1] = lerp(this.nd[1], on * (.10 + .82 * (this.rpm || .1)), .3);
+    for (const i of [0, 1]) {
+      const g = gaugeAt(C, i);
+      set(7 + i, mm(M, about(g.p, g.a, ang(this.nd[i]))));
+    }
+    const w = this.wipe || 0;
+    for (const i of [0, 1]) {
+      const g = wiper(C, i);
+      set(9 + i, mm(M, about(g.p, g.a, -.05 - 1.5 * w)));
+    }
+    D.set([1, 1, 1], at + 78 * 4);
+    D.set([1, 1, 1, 1], at + 79 * 4);
   }
   oarM(s) {
     const q = this.oar, a = sin(q) * .42, b = cos(q) * .16;
@@ -461,7 +490,10 @@ export function seat(r, who = 0, o = {}) {
       seat: [s * .38, C.sy ?? C.sill + .52, C.open ? -.06 : .02],
       back: C.open ? -.20 : -.12,
       feet: [[s * .38 + .09, C.sill + .20, .56, -.2], [s * .38 - .09, C.sill + .20, .56, -.2]],
-      hands: who ? null : [[s * .38 + .15, C.open ? .82 : .90, C.zh - .46, 1.2], [s * .38 - .15, C.open ? .82 : .90, C.zh - .46, 1.2]],
+      hands: who ? null : [1, -1].map(q => { // on the rim, following it as far as arms go
+        const p = rim(C, PI / 2 - q * 1.18 - clamp((r.steer || 0) * 4.4, -1.05, 1.05), .188);
+        return [p[0], p[1] + .018, p[2] - .055, 1.25];
+      }),
       knee: .12
     };
   }

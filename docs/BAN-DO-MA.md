@@ -8,6 +8,7 @@ Mọi tệp nằm trong `src`.
 |---|---|
 | Cảm giác lái: ga, thắng, độ bám, drift, sang số | `tire.js` |
 | Danh sách loại xe, tốc độ, va chạm, đèn xe | `drive.js` |
+| Khoang lái nhìn từ trong xe (phím V) | `cabin.js` (táp lô, vô lăng, kim, cần gạt mưa), `hero.js` đoạn `camera` |
 | Hình dáng xe hơi, siêu xe, xe mui trần | `autodata.js` (số đo), `auto.js` (dựng), `fleet.js` (đời xe, màu, đèn, biển số), `rides.js` (mâm, cánh gió, khoang mui trần) |
 | Hình dáng xe máy | `motodata.js` (số đo), `moto.js` (dựng) |
 | Nhân vật Học và camera | `hero.js` |

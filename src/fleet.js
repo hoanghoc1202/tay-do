@@ -262,7 +262,7 @@ export const AUTO = {
   }
 };
 // the dream car is built like the others but is not part of the everyday lists
-Object.defineProperty(AUTO, 'sport', { value: A('sedan', 'Siêu xe', 'TÂY ĐÔ GT', 4.56, 1.96, 1.17, 2.65, .98, 'sport', 'sport', { spokes: 10, R: .335, tw: .60, sport: 1 }) });
+Object.defineProperty(AUTO, 'sport', { value: A('sedan', 'Siêu xe', 'TÂY ĐÔ GT', 4.56, 1.96, 1.17, 2.65, .98, 'sport', 'sport', { spokes: 10, R: .335, tw: .60, sport: 1, sy: .45 }) });
 Object.defineProperty(AUTO, 'roadster', { value: A('sedan', 'Xe mui trần', '', 4.24, 1.80, 1.24, 2.58, .78, 'roadster', 'roadster', { spokes: 9, R: .325, tw: .62, open: 1, sy: .46 }) });
 const PTS = [[0, .955], [.16, 1], [.45, 1], [.72, .985], [.90, .945], [.985, .86], [1.001, .80]];
 export const wide = (v, w) => {
