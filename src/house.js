@@ -46,12 +46,17 @@ const ALUC = [[238, 176, 34], [34, 34, 38], [196, 34, 36], [18, 120, 124], [240,
 const SIDEC = [[92, 122, 150], [106, 132, 112], [170, 172, 168], [196, 186, 164], [150, 96, 78], [150, 156, 156]];
 // the last few boards put up, so that two neighbours never hang the same one
 let LAST = [];
-export const freshSigns = () => { LAST = []; };
+export const freshSigns = () => {
+  LAST = [];
+  LASTB = -1;
+};
+let LASTB = -1;
+const bigOne = q => LASTB = q === LASTB ? (q + 3) % (NBIG * 2) : q;
 function anySign(R, cat) {
   let k = 0;
-  for (let t = 0; t < 9; t++) {
+  for (let t = 0; t < 90; t++) {
     k = R.i(NSIGN * 4);
-    if (!LAST.includes(k) && (!cat || t > 6 || SIGNCAT[signAt(k)] === cat)) break;
+    if ((t > 45 || !LAST.includes(k)) && (!cat || SIGNCAT[signAt(k)] === cat)) break;
   }
   return seen(k);
 }
@@ -228,10 +233,10 @@ function setOut(H, R, cat, a, b) {
     H.box(u - .62, u + .62, 1.4, 1.46, .14, .66, 'flrtu');
     m.mat(L.WHITE, [168, 174, 178], F.SHINY);
     m.cyl(H.X(u + side * -1.0, .4), H.y + .1, H.Z(u + side * -1.0, .4), .25, H.y + .72, .25, 10, true);
-  } else if (cat === 5 || cat === 4) {
+  } else if (cat === 5 || cat === 4 && R.chance(.4)) {
     const u = at(.62);
     m.g = G.DETAIL;
-    const q = R.i(NVS * 4), c = (q & 3) / 4;
+    const q = R.pick(cat === 5 ? [6, 9, 11] : [1, 7, 12]), c = (q & 3) / 4;
     m.mat(L.METAL, [90, 90, 94]);
     H.box(u - .24, u + .24, .1, 1.9, .3, .4, 'blrt');
     m.mat(L.VSIGN0 + (q >> 2), W, F.SIGN, 90);
@@ -257,7 +262,7 @@ export function sign(H, R, u0, u1, y0, v, lamp, big, k = anySign(R)) {
   return h;
 }
 // what the hanging boards and the big ones sell: same numbers as SIGNCAT, 0 goes with anything
-const VCAT = [0, 4, 7, 0, 0, 3, 5, 4, 3, 5, 0, 5, 4, 3, 0, 4], BCAT = [5, 2, 4, 3, 7, 4, 1, 4];
+const VCAT = [0, 4, 7, 0, 0, 3, 5, 4, 3, 5, 0, 5, 4, 3, 0, 4], BCAT = [2, 5, 3, 4, 4, 7, 4, 1]; // the two boards of a sheet lie upside down
 let LASTV = -1, SHOP = 1;
 function vsign(H, R, u, y0, h, v, out) {
   let k = 0;
@@ -696,7 +701,7 @@ function tube(H, w, d, fl, R, ty, fc, near, lod, old, sides = 0) {
   T.y = H.y;
   m.mat(L.FLOORA, mul(col, .93), F.LIT);
   H.back(-hw, hw, -.3, top, -d, 0, 0, Math.max(1, Math.round(w / 4.4)), fl, 180, 255);
-  const bq = Math.floor(cq * 7919) % (NBIG * 2), sg = shopFront(H, R, hw, g0, ty, col, trim, near, lod, cov === 1 ? BCAT[bq] : 0, cov === 2),
+  const bq = cov === 1 ? bigOne(Math.floor(cq * 7919) % (NBIG * 2)) : 0, sg = shopFront(H, R, hw, g0, ty, col, trim, near, lod, cov === 1 ? BCAT[bq] : 0, cov === 2),
     rk = st === 0 ? (R.chance(.5) ? 3 : 0) : st === 3 ? 2 : R.pick([0, 1, 1, 2, 4]),
     rc = rk === 2 || rk === 4 ? trim : R.pick(RAILC),
     bal = st === 4 ? 0 : R.r(.85, 1.35),
@@ -941,7 +946,7 @@ function lowHouse(H, w, d, R, lod, urban) {
   gable(H, -hw, hw, h, -d, shop ? -.5 : 0, rise, dir, ly, rc, shop ? .1 : .45, col);
   if (shop) { // a board as tall as the roof hides the tin behind it
     const kd = R.n(), y0 = h - .1, y1 = h + R.r(1.1, 2.3);
-    const q = R.i(NBIG * 2);
+    const q = bigOne(R.i(NBIG * 2));
     if (!lod) shopFront(H, R, hw, h, 0, col, TRIM[0], true, false, kd < .4 && w > 3.4 ? BCAT[q] : 0);
     m.g = lod ? G.SOLID : G.DETAIL;
     if (kd < .4 && w > 3.4) {
