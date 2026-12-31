@@ -1,0 +1,32 @@
+[
+  {
+    "js": "GAME.start(true);GAME.free=true;GAME.flow=0;GAME.ui.toast=()=>{};document.body.classList.add('bare');Object.assign(GAME.V,{hour:20,pos:[-11.12228711010665,5,218.44821260125852],yaw:-1.6966533742256529,pitch:0.12,fov:1.2});0",
+    "wait": 1500,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "Object.assign(GAME.V,{hour:20,pos:[-53.419580795562666,1.85,205.2183620017135],yaw:-1.6321687854305948,pitch:0.03,fov:1.2});0",
+    "wait": 1500,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "Object.assign(GAME.V,{hour:20,pos:[-63.158456273745195,23,186.42888876746724],yaw:-0.18326516206755564,pitch:-0.6,fov:1.2});0",
+    "wait": 1500,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "(()=>{const H={\"x\":-14,\"z\":223,\"fx\":0.18224102248220045,\"fz\":-0.9832538887411745,\"length\":117.97563307734357},p=(u,v)=>[H.x+H.fz*u+H.fx*v,H.z-H.fx*u+H.fz*v];for(let u=12;u<H.length-10;u+=.5)for(const v of[-10.3,10.3])if(GAME.W.hit(...p(u,v),.27,0))throw Error('Market blocks road '+u+','+v);for(const i of[132685,132691,132724,132728,132729,132730])if(!GAME.city.skip.has(i))throw Error('Island house remains '+i);return {housesRemoved:6,foodCarts:40,roadCentres:'clear'};})()"
+  },
+  {
+    "js": "Object.assign(GAME.V,{hour:10,pos:[127.49920207412983,38,-60.13664941931899],yaw:-1.7,pitch:-.65});0",
+    "wait": 1500,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "(()=>{const M={\"x\":82.49920207412983,\"z\":-54.13664941931899,\"fx\":0.46183073881951725,\"fz\":-0.8869680764725523,\"deck\":1.35},dx=36.5,dz=-70.1;if(Math.abs(M.fx*dz-M.fz*dx)>1e-8)throw Error('Memorial still skewed');const p=(u,v)=>[M.x+M.fz*u+M.fx*v,M.z-M.fx*u+M.fz*v];for(let v=-8;v<25;v+=.5)for(const u of[-14.7,14.7]){const q=p(u,v),d=((q[0]-74.75)*70.1+(q[1]+88.1)*36.5)/Math.hypot(36.5,70.1)-7.5;if(d<-.02)throw Error('Court intrudes road');}return{axis:'parallel Hai Ba Trung',fullWidth:'outside road'};})()"
+  }
+]

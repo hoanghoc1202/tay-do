@@ -1,0 +1,53 @@
+[
+  {
+    "js": "GAME.start(true);GAME.free=true;GAME.flow=0;GAME.ui.toast=()=>{};Object.assign(GAME.V,{pos:[280,5,-960],yaw:-2.6,pitch:0,fov:1.2});0",
+    "wait": 1500,
+    "tiles": true
+  },
+  {
+    "js": "(()=>{const G=GAME,v=G.mall.visits,s=v.sites.find(s=>s.id==='hotel'),h=G.hero;G.intro=false;G.busy=false;G.ui.open=false;h.place(...s.P(0,4.5),Math.atan2(-s.fx,-s.fz),.18);h.cy=h.yaw;h.turn=h.v=0;for(let i=0;i<70;i++)h.onFoot(1/60,{f:1,r:0});G.free=false;v.wait=0;v.detect(.1);return {entranceUV:s.uv(h.x,h.z),fade:G.busy};})()",
+    "wait": 1700
+  },
+  {
+    "js": "(()=>{const v=GAME.mall.visits;if(!v.on||v.site.id!=='hotel')throw Error('Hotel exterior entrance failed');GAME.free=true;const p=v.site.P(1,-4.4);Object.assign(GAME.V,{pos:[p[0],2,p[1]],yaw:Math.atan2(-v.site.fx,-v.site.fz),pitch:.06});return {entered:v.title,level:v.k,people:GAME.town.men.length};})()",
+    "wait": 1500,
+    "shot": true
+  },
+  {
+    "js": "(()=>{const v=GAME.mall.visits;GAME.hero.place(...v.site.P(2.55,-v.site.d+2.1),0,v.site.y(0));v.key('KeyE');if(!v.menu||v.buttons.length!==27)throw Error('Lift menu failed');return {liftFloors:v.buttons.length};})()",
+    "keys": [
+      [
+        "ArrowDown",
+        50
+      ],
+      [
+        "ArrowDown",
+        50
+      ],
+      [
+        "ArrowDown",
+        50
+      ],
+      [
+        "Enter",
+        50
+      ]
+    ],
+    "wait": 1700
+  },
+  {
+    "js": "(()=>{const G=GAME,v=G.mall.visits,h=G.hero;if(v.k!==3)throw Error('Lift did not reach room floor '+v.k);const s=v.site,move=(u,z)=>{const q=s.P(u,z),dx=q[0]-h.x,dz=q[1]-h.z,len=Math.hypot(dx,dz);if(len<.03)return;h.cy=h.yaw=Math.atan2(dx,dz);h.turn=h.v=0;let n=0;for(;n<900;n++){if(Math.hypot(h.x-q[0],h.z-q[1])<.08)break;h.onFoot(1/60,{f:1,r:0});}h.v=0;if(n===900)throw Error('Hotel room route blocked '+JSON.stringify({u,z,at:s.uv(h.x,h.z)}));};move(0,-21.2);move(5.5,-21.2);move(5.5,-21.05);move(7.3,-21.05);move(5.5,-21.05);move(0,-21.05);const p=s.P(4.6,-21.1),t=s.P(7,-24);Object.assign(G.V,{pos:[p[0],s.y(3)+1.65,p[1]],yaw:Math.atan2(t[0]-p[0],t[1]-p[1]),pitch:-.05});return {liftLevel:v.k,walkIntoRoomAndBathroom:'PASS'};})()",
+    "wait": 1500,
+    "shot": true
+  },
+  {
+    "js": "(()=>{const v=GAME.mall.visits;for(let k=0;k<27;k++){const b=v.make(k);if(b.mark.m.nv===0||!b.poi.some(p=>p.id==='lift'))throw Error('Missing hotel floor '+k);}return {floorsBuilt:27,roomsPerAccommodationFloor:6};})()"
+  },
+  {
+    "js": "(()=>{const v=GAME.mall.visits;v.setLevel(0,true);GAME.free=false;GAME.hero.place(...v.site.P(0,-1.9),0,.2);v.step(.1);return {exitStarted:true};})()",
+    "wait": 1700
+  },
+  {
+    "js": "if(GAME.mall.visits.on)throw Error('Hotel exit failed');({outsideAgain:true})"
+  }
+]

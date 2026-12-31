@@ -437,7 +437,13 @@ function block(city, b) {
       m.quad(q[0], 7.4, q[1], p[0], 7.4, p[1], cx, 8.6, cz, cx, 8.6, cz, 0, 0, 1, 1);
     }
   }
-  if (best && b.name && !(b.k === 'school')) entry(best.H, b.name, Math.min(6, best.w.L * .22), fh, S, b.k);
+  if (b.id === 'toa-an-cu') {
+    // Put the porch on the short western end, inside the island courtyard.
+    // A normal long-side porch would project into Phan Chu Trinh.
+    const w = b.W[0], H = new Frame(m, ...at0(b.f, 850, 352), w.ux, w.uz);
+    entry(H, b.name, 3.3, fh, S, b.k);
+  }
+  else if (best && b.name && !(b.k === 'school')) entry(best.H, b.name, Math.min(6, best.w.L * .22), fh, S, b.k);
   else if (best && b.name) {
     const o = best.H;
     board(o, b.name, 0, best.w.fl * fh - .1, Math.min(10, best.w.L * .4), .55, [24, 92, 158], [255, 255, 255]);

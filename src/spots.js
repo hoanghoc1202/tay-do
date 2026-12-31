@@ -1,5 +1,8 @@
 // Places you can jump to. at = [x, z, look-at x, look-at z, pitch°] on foot, or fly = [x, y, z, yaw°, pitch°].
 import { ROOMS } from './rooms.js';
+import { MEMORIAL } from './ninhkieu.js';
+import { xuanThuyPoint } from './xuanthuy.js';
+import { hangDuaPoint } from './hangdua.js';
 import CAI_RANG_SPOTS from '../data/cai-rang-places.json' with { type: 'json' };
 export const SPOTS = [
   ...[3, 0, 1, 2].map(i => ROOMS[i]).map(r => ({ id: r.id, name: r.name, sub: r.sub, at: [...r.P(0, 2.4), ...r.P(0, -4), 1], m: r.P(0, -1), room: 1 })),
@@ -11,6 +14,10 @@ export const SPOTS = [
     m: [56.5, -13.5]
   },
   { id: 'tau', name: 'Bến tàu du lịch', sub: 'Xuống cầu phao xem ghe', at: [46, 9, 64, 12, 4], m: [68, 12] },
+  { id: 'hang-dua', name: 'Chợ đêm Hàng Dừa', sub: 'Hai dãy phố ăn vặt Phan Bội Châu – Phan Chu Trinh', at: [...hangDuaPoint(4, 10), ...hangDuaPoint(65, 5), 3], m: hangDuaPoint(55, 0) },
+  { id: 'toa-an-cu', name: 'Tòa án cũ Ninh Kiều', sub: '61 Phan Đình Phùng · Đầu Hàng Dừa', at: [...hangDuaPoint(115, 0), ...hangDuaPoint(95, 0), 5], m: hangDuaPoint(96, 0) },
+  { id: 'nguyen-kim', name: 'Siêu thị điện máy Nguyễn Kim', sub: 'Đường 30 Tháng 4 · Cạnh công viên Lưu Hữu Phước', at: [-696, 245, -704, 232, 5], m: [-704, 233] },
+  { id: 'tuong-bac', name: 'Tượng đài Bác Hồ', sub: 'Quảng trường bên bến Ninh Kiều', at: [MEMORIAL.x + MEMORIAL.fx * 14, MEMORIAL.z + MEMORIAL.fz * 14, MEMORIAL.x, MEMORIAL.z, 12], m: [MEMORIAL.x, MEMORIAL.z] },
   { id: 'cau', name: 'Cầu đi bộ Ninh Kiều', sub: 'Đẹp nhất sau 18 giờ', at: [262, -332, 300, -347, 4], m: [355, -392] },
   { id: 'cho', name: 'Chợ cổ Cần Thơ', sub: 'Nhà lồng mái ngói bên sông', at: [17, 176, 11, 223, 5], m: [7.4, 222.9] },
   {
@@ -42,6 +49,7 @@ export const SPOTS = [
     m: [-450, -22]
   },
   { id: 'nhaco', name: 'Nhà cổ Bình Thủy', sub: 'Vườn lan, cầu thang cong, đường Bùi Hữu Nghĩa', at: [-4196.6, -3697.6, -4213, -3715, 4], m: [-4213, -3715] },
+  { id: 'xuan-thuy-3', name: 'Góc Xuân Thủy – Đường số 3', sub: 'Dãy nhà trắng, ban công cong và sân cây', at: [...xuanThuyPoint(2, 10), ...xuanThuyPoint(-20, -4), 8], m: xuanThuyPoint(-9, -4) },
   { id: 'phat', name: 'Chùa Phật Học', sub: 'Đại lộ Hòa Bình', at: [-429, 14, -416.5, 28.4, 13], m: [-416, 30] },
   {
     id: 'nhatho',
@@ -108,7 +116,7 @@ export const SPOTS = [
     at: [140, -1736, 60, -1700, 1],
     m: [106, -1720]
   },
-  { id: 'mt', name: 'Mường Thanh', sub: 'Khách sạn mái kính vút cong', at: [282, -947, 262, -985, 26], m: [274, -962] },
+  { id: 'mt', name: 'Mường Thanh', sub: 'Vào sảnh · Thang máy 27 tầng · Phòng nghỉ', at: [270, -973.1, 266.96, -978.23, 3], m: [274, -962] },
   {
     id: 'xang',
     name: 'Hồ Xáng Thổi',
@@ -119,4 +127,4 @@ export const SPOTS = [
   { id: 'di', name: 'Ngồi tàu dạo sông', sub: 'Một vòng sông Cần Thơ', ride: true, m: [118, 30] },
   { id: 'tren', name: 'Ngắm từ trên cao', sub: 'Bay phía trên bến sông', fly: [205, 78, 62, -118, -19], m: [205, 62] },
   ...CAI_RANG_SPOTS
-];
+].map(s => ({ ...s, group: s.id.startsWith('cr-') || s.id === 'go' ? 'Cái Răng' : s.id === 'nhaco' ? 'Bình Thủy' : s.ride || s.fly ? 'Trải nghiệm' : 'Ninh Kiều' }));

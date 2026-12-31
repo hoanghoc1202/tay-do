@@ -6,6 +6,7 @@ import { Traffic, paint } from './traffic.js';
 import { pointAt, clear } from './ground.js';
 import { M } from './models.js';
 import { SAY } from './say.js';
+import { HANG_DUA, HANG_DUA_CARTS, hangDuaPoint } from './hangdua.js';
 import { clamp, lerp } from './util.js';
 const { sin, cos, abs, min, max, hypot, atan2, PI, exp, random } = Math,
   wrap = a => {
@@ -220,6 +221,11 @@ export class Town {
           }
         }
       }
+    if (h > 16.8 || h < 1) for (let i = 0; i < HANG_DUA_CARTS.length; i++) {
+      const q = HANG_DUA_CARTS[i], [x, z] = hangDuaPoint(q.u, q.v - q.face * .6), key = 'hang-dua-' + i;
+      if (hypot(x - H[0], z - H[2]) < 72 && !this.seats.has(key))
+        add(() => this.settle({ id: M.CART, x, z, a: atan2(HANG_DUA.fx * q.face, HANG_DUA.fz * q.face), key }), 4.0);
+    }
     for (const e of ed)
       for (const s of [1, -1]) {
         const sw = s > 0 ? e.swR : e.swL;

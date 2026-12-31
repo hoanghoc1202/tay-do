@@ -1,0 +1,41 @@
+[
+  {
+    "js": "GAME.start(true);GAME.free=true;GAME.flow=0;GAME.ui.toast=()=>{};document.body.classList.add('bare');Object.assign(GAME.V,{hour:10,pos:[97.27778571635437,5,-82.51962786644066],yaw:-0.4800581334312401,pitch:.12,fov:1.12});0",
+    "wait": 1600,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "(()=>{const M={\"x\":82.49920207412983,\"z\":-54.13664941931899,\"fx\":0.46183073881951725,\"fz\":-0.8869680764725523,\"deck\":1.35},p=(u,v)=>[M.x+M.fz*u+M.fx*v,M.z-M.fx*u+M.fz*v];if(Math.abs(M.fx*(-70.1)-M.fz*36.5)>1e-8)throw Error('Truc san bi xeo');let y=.18;for(let v=24.454788266535346;v>=4.9;v-=.06){const q=p(0,v),h=GAME.W.floor(...q,y);if(h==null||Math.abs(h-y)>.15||GAME.W.hit(...q,.27,y))throw Error('Loi len tuong dai bi chan '+v);y=h;}return {axis:'parallel Hai Ba Trung',stairs:y};})()"
+  },
+  {
+    "js": "GAME.V.hour=11;Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0},{\"cl\": 0.95, \"gray\": 0.36});0",
+    "wait": 1800,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "GAME.V.hour=15;Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0},{\"rain\": 1, \"gray\": 1, \"wet\": 1});0",
+    "wait": 1800,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "GAME.V.hour=17.4;Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0},{\"cl\": 0.3});0",
+    "wait": 1800,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "GAME.V.hour=20;Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0},{\"cl\": 0.3});0",
+    "wait": 1800,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "Object.assign(GAME.V,{hour:10,pos:[105,17,-88],yaw:-.65,pitch:-.32});Object.assign(GAME.opt,{cl:.2,gray:0,wet:0,rain:0});0",
+    "wait": 1500,
+    "tiles": true,
+    "shot": true
+  }
+]

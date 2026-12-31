@@ -19,6 +19,8 @@ Mọi tệp nằm trong `src`.
 | Câu nói của người đi đường | `say.js` |
 | Tiệm, nhà, đồ mua được | `rooms.js`, `shops.js` |
 | Bên trong Vincom Xuân Khánh: dựng tầng, tiệm, đi lại | `mall.js` |
+| Bên trong GO! và tòa Nam Á Bank: vào/ra, thang máy, tầng, quầy kệ và tương tác | `visits.js`, `visitbuild.js`, `visitdata.js`; nguồn: `../docs/NOI-THAT.md` |
+| Góc Xuân Thủy – Đường số 3: dãy nhà theo ảnh, ban công cong, cổng và sân cây | `xuanthuy.js`; đặt nền/cây trong `sites.js`, mô hình trong `landmarks.js` |
 | Tên tiệm từng tầng Vincom | `malldata.js` |
 | Đồ đạc trong Vincom | `mallkit.js` |
 | Thang máy Vincom | `lift.js` |
@@ -27,9 +29,11 @@ Mọi tệp nằm trong `src`.
 | Từng con đường nhìn ra sao | `streets.js`, `kerbside.js`, `ground.js` |
 | Nhà phố, tòa nhà lớn (hàm `dress`, `rooftop`), bảng hiệu | `house.js`, `textures.js` |
 | Lồng đèn | `lantern.js` |
+| Dãy tiệm trệt + hai tầng căn hộ vào được, cầu thang chữ U Phan Đình Phùng giữa Hải Thượng Lãn Ông và Ngô Đức Kế | `phandinhphung.js`; mặt sàn/va chạm lối đi ở `world.js`; mô tả: `../docs/NHA-PHO.md` |
 | Đồ đạc bên trong tiệm (kệ, tủ mát, sào áo, quầy, bàn ghế) | `shopkit.js` |
 | Chùa Ông, chợ cổ, nhà thờ Chánh tòa, chùa Munir Ansay, chùa Phật Học, nhà cổ Bình Thủy (dựng theo hình thật; `PLOTS` là khoảnh đất không mọc cây, `floor()` là nền bước lên được) | `famous.js` |
 | Địa điểm lớn: bến, chợ, cầu, Vincom, trường, công viên | `places.js`, `landmarks.js`, `big.js`, `sites.js`, `compounds.js` |
+| Tượng đài Bác Hồ, bệ đá, sân bậc thang và cảnh quan ở bến Ninh Kiều | `ninhkieu.js`; tích hợp mặt sàn ở `world.js` |
 | Điểm nhảy nhanh trên bản đồ | `spots.js` |
 | Cái Răng, Hưng Phú, tòa Royal / Nam Á Bank, ghe hàng chợ nổi | `cairang.js`, `data/hung-phu-reference.json`; dữ liệu và cách dựng: [CAI-RANG.md](CAI-RANG.md) |
 | Người đi bộ và xe cộ trong phố | `town.js`, `traffic.js`, `signals.js` |
@@ -56,3 +60,8 @@ Mọi tệp nằm trong `src`.
 - Cái Răng đã có dữ liệu địa lý mở rộng và mô hình Hưng Phú / Nam Á Bank; cần đối chiếu thêm từng mặt tiền. Bình Thủy và sân bay còn sơ sài.
 - Nhà và tiệm nhỏ ở các đường phụ mới gần đúng, cần người rành từng khu.
 - Nhiệm vụ mới, thêm chỗ bí ẩn.
+
+- `src/hangdua.js`: đảo dừa và các quầy thức ăn Hàng Dừa.
+- `src/roadfit.js`: sửa mặt bằng nhà mô phỏng xâm phạm đường, đồng bộ hình và va chạm.
+- `src/hotelbuild.js`: sảnh Mường Thanh, nhà hàng, hội nghị và phòng nghỉ có phòng tắm riêng; dùng hệ thang máy `Visits`.
+- `src/nguyenkim.js`: siêu thị điện máy hai tầng gần công viên Lưu Hữu Phước, thay cụm nhà giả người dùng đánh dấu.

@@ -26,7 +26,14 @@ export class UI {
     this.open = null;
     this.mk = document.createElement('canvas');
     this.mx = this.mz = 1e9;
-    const ul = $('#spots');
+    const ul = $('#spots'), groups = this.spotGroups = [];
+    const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+    for (const name of ['Ninh Kiều', 'Cái Răng', 'Bình Thủy', 'Trải nghiệm']) {
+      const box = document.createElement('details'), head = document.createElement('summary'), count = document.createElement('span');
+      box.className = 'spot-group';
+      head.append(document.createTextNode(name), count); box.append(head); ul.append(box);
+      groups.push({ name, box, count, items: [], open: box.open });
+    }
     for (const s of SPOTS) {
       const b = document.createElement('button');
       b.className = 'spot';
@@ -37,8 +44,40 @@ export class UI {
         this.panel(null);
         G.go(s);
       };
-      ul.append(b);
+      const group = groups.find(g => g.name === s.group);
+      group.box.append(b); group.items.push({ b, text: fold(s.name + ' ' + s.sub + ' ' + s.group) });
     }
+    const input = $('#spot-search');
+    this.filterSpots = () => {
+      const query = fold(input.value).trim(), words = query.split(/\s+/).filter(Boolean);
+      let total = 0, shown = 0;
+      for (const g of groups) {
+        if (!this.spotQuery && query) g.open = g.box.open;
+        let n = 0;
+        for (const item of g.items) { item.b.hidden = !words.every(w => item.text.includes(w)); if (!item.b.hidden) n++; }
+        g.box.hidden = !n; g.count.textContent = n;
+        if (query || this.spotQuery) g.box.open = query ? true : g.open;
+        total += n; if (n) shown++;
+      }
+      this.spotQuery = query;
+      $('#spot-count').textContent = total + ' địa điểm · ' + shown + ' nhóm';
+      $('#spot-empty').hidden = total !== 0; $('#spot-clear').hidden = !input.value;
+    };
+    input.oninput = this.filterSpots;
+    $('#spot-clear').onclick = () => { input.value = ''; this.filterSpots(); input.focus(); };
+    input.onkeydown = e => {
+      if (e.isComposing) return;
+      if (e.code === 'Escape') {
+        e.preventDefault(); e.stopPropagation();
+        if (input.value) { input.value = ''; this.filterSpots(); } else this.panel(null);
+      } else if (e.code === 'Enter' || e.code === 'ArrowDown') {
+        e.preventDefault();
+        if (e.code === 'Enter' && !input.value.trim()) return;
+        const first = groups.flatMap(g => g.items).find(item => !item.b.hidden);
+        if (first) { if (e.code === 'Enter') first.b.click(); else { first.b.closest('details').open = true; first.b.focus(); } }
+      }
+    };
+    this.filterSpots();
     $$('[data-act]').forEach(b => b.onclick = () => this.act(b.dataset.act));
     $('#start-form').onsubmit = e => {
       e.preventDefault();
@@ -198,6 +237,11 @@ export class UI {
     if (p === 'shop') this.G.quest.shop();
     for (const k of ['spots', 'map', 'set', 'job', 'shop', 'phone', 'gara'])
       $('#p-' + k).hidden = p !== k;
+    if (p === 'spots') {
+      const input = $('#spot-search'); input.value = ''; this.filterSpots();
+      $('#p-spots').scrollTop = 0;
+      if (!touchy) input.focus({ preventScroll: true });
+    } else if ($('#p-spots').contains(document.activeElement)) document.activeElement.blur();
     if (p === 'map') {
       const V = this.G.V;
       this.bx = V.pos[0];
@@ -280,8 +324,8 @@ export class UI {
       }
       if (!n && district) n = district;
       const region = G.city.h.caiRang;
-      if (G.mall.on) n = 'Vincom Xuân Khánh · ' + G.mall.name;
-      if (!G.rooms.in && region) {
+      if (G.mall.on) n = G.mall.title + ' · ' + G.mall.name;
+      if (!G.rooms.in && !G.mall.on && region) {
         if (region.bank && Math.hypot(x - region.bank.point[0], z - region.bank.point[1]) < 70) n = region.bank.name;
         else if (Math.hypot(x - region.market[0], z - region.market[1]) < 420 && G.W.wet(x, z)) n = 'Chợ nổi Cái Răng';
       }

@@ -1,0 +1,39 @@
+[
+  {
+    "js": "GAME.start(true);GAME.free=true;GAME.flow=0;GAME.ui.toast=()=>{};document.body.classList.add('bare');Object.assign(GAME.V,{hour:11.5,pos:[-632,2.2,166],yaw:-2.39,pitch:0,fov:1.2});0",
+    "wait": 1400,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "GAME.V.hour=11;Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0},{\"cl\":0.95,\"gray\":0.36});0",
+    "wait": 1000,
+    "shot": true
+  },
+  {
+    "js": "GAME.V.hour=15;Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0},{\"rain\":1,\"wet\":1,\"gray\":1});0",
+    "wait": 1000,
+    "shot": true
+  },
+  {
+    "js": "GAME.V.hour=17.4;Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0},{});0",
+    "wait": 1000,
+    "shot": true
+  },
+  {
+    "js": "GAME.V.hour=20;Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0},{});0",
+    "wait": 1000,
+    "shot": true
+  },
+  {
+    "js": "Object.assign(GAME.V,{hour:11,pos:[-683,2.2,209],yaw:-2.40,pitch:0});Object.assign(GAME.opt,{cl:.3,gray:0,wet:0,rain:0,mist:0});0",
+    "wait": 1400,
+    "tiles": true,
+    "shot": true
+  },
+  {
+    "js": "GAME.V.hour=20;0",
+    "wait": 1000,
+    "shot": true
+  }
+]

@@ -2,6 +2,9 @@
 import { parkCar, parkBike } from './fleet.js';
 import { segDist, hash } from './util.js';
 import { M } from './models.js';
+import { XUAN_THUY_FOOTPRINT, XUAN_THUY_PAVING, xuanThuyPoint } from './xuanthuy.js';
+import { HANG_DUA, HANG_DUA_POLYGON, hangDuaPoint } from './hangdua.js';
+import { NGUYEN_KIM_PLOT } from './nguyenkim.js';
 const pip = (x, z, p) => {
   let c = false;
   for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2)
@@ -54,6 +57,9 @@ const parkP = [-674, 214.9, -630, 174.8, -712.6, 83.3, -730, 64, -775, 104, -757
 const stad = oval(ST.x, ST.z, ST.ux, ST.uz, 42, 60);
 // p polygon, g grow: clear = houses go away, pave = tiled forecourt, bare = no wild trees, block = you cannot walk through
 const SITE = [
+  {clear:[NGUYEN_KIM_PLOT,.05],bare:[NGUYEN_KIM_PLOT,.1],replaceShapes:true},
+  { clear: [HANG_DUA_POLYGON, .05], pave: [HANG_DUA_POLYGON, 0], bare: [HANG_DUA_POLYGON, .1], replaceShapes: true },
+  { clear: [XUAN_THUY_FOOTPRINT, .2], pave: [XUAN_THUY_PAVING, 0], bare: [XUAN_THUY_PAVING, .2], replaceShapes: true },
   {
     G: XK,
     clear: [[-1445, 922, -1543, 1009, -1473, 1078, -1475.6, 1056.1, -1513.3, 1013.8, -1431.3, 937.8, -1426, 938], 1],
@@ -118,9 +124,11 @@ export function sites(city) {
   const skip = city.skip ||= new Set(), sg = city.skipG ||= new Set(), P = city.places;
   city.blocks = [];
   const pv = [];
+  skip.add(132303); // Imaginary narrow tower on the park corner, user photo #1.
   city.special ||= [];
   for (const s of SITE) {
     if (s.G) sg.add(near(city, s.G));
+    if (s.replaceShapes) for (const g of city.G) if (sd(g.x, g.z, s.clear[0]) < 0) sg.add(g.i);
     if (s.ST)
       for (const g of city.G) {
         const d = Math.hypot(g.x - ST.x, g.z - ST.z);
@@ -197,13 +205,21 @@ function plant(city) {
     const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / st));
     for (let i = 0; i <= n; i++) f(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, i);
   };
+  for (const [u, v, sc, id] of [[-34, 1.15, .67, M.SAO], [-23, 1.2, .67, M.SAO], [-8.4, -2.2, .46, M.BANG], [-4.5, -1.8, .6, M.SAO]]) {
+    put(id, ...xuanThuyPoint(u, v), .4, sc);
+  }
+  for (const u of [-37, -30, -26.5, -19]) put(M.POT, ...xuanThuyPoint(u, .5), 0, .8);
+  for (const y of [3.63, 7.08, 10.53]) for (const u of [-10.6, -8.6, -7]) put(M.POT, ...xuanThuyPoint(u, -3.9), 0, .55, 0xffffff, y);
+  for (let u = 12, i = 0; u < 77; u += 10.5, i++) for (const v of [-1.7, 1.7])
+    put(M.COCO, ...hangDuaPoint(u, v), i * .7 + v, .56 + (i % 3) * .025);
   // Lưu Hữu Phước park: two double rows of trees along both streets, benches, lamps, round planters
   {
     const fx = PARK.fx, fz = PARK.fz;
     for (const [a, b, c, d, s] of [[-676, 203, -754, 118.5, -1], [-640.5, 171, -716, 87, 1]]) {
       row(a, b, c, d, 9, (x, z, i) => put(i % 5 === 2 ? M.PHUONG : M.SAO, x, z, i, .92 + hash(i, s) * .16));
       const ox = fz * -s * 6, oz = fx * s * 6;
-      row(a + ox * -1 - fx * 4, b + oz * -1 - fz * 4, c + ox * -1 - fx * 4, d + oz * -1 - fz * 4, 11, (x, z, i) => {
+      // ox/oz point into the park. Reversing them put the furniture in traffic.
+      row(a + ox - fx * 4, b + oz - fz * 4, c + ox - fx * 4, d + oz - fz * 4, 11, (x, z, i) => {
         if (i % 2) put(M.BENCH, x, z, Math.atan2(-ox, -oz)); else put(M.PLANTER, x, z, i);
         if (i % 3 === 0) lamp(x - ox * .35, z - oz * .35);
       });
@@ -245,7 +261,12 @@ function plant(city) {
       put(parkCar(hash(i, r, 9)), x, z, .28 + (r & 1 ? 0 : 3.14) + 1.57 * 0, 1, COL[(i * 3 + r) % 7], .05);
     }
   for (let r = 0; r < 4; r++) lamp(-272 + r * 6, 2071 + r * 19);
-  for (let r = 0; r < 5; r++) put(M.ROYAL, -304 + r * 3.4, 2064 + r * 18, r, 1);
+  for (let r = 0; r < 5; r++) {
+    // The fourth palm stood on the GO entrance axis. Keep its trunk clear of
+    // the walking route into the newly accessible supermarket.
+    const side = r === 3 ? 8 : 0;
+    put(M.ROYAL, -304 + r * 3.4 - .296 * side, 2064 + r * 18 - .955 * side, r, 1);
+  }
   for (let i = 0; i < 6; i++)
     put(M.CAR, 262 + i * 5.6, -957.6 + Math.abs(i - 2) * -1.6, .55, 1, COL[i], .05);
   for (let i = 0; i < 5; i++) put(M.ROYAL, 251 + i * 9.5, -945 - (i > 2 ? (i - 2) * 6 : 0), i, .9);

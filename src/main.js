@@ -244,7 +244,7 @@ async function start() {
       if (!e.repeat) ui.act('full');
       return;
     }
-    if (e.target.tagName === 'INPUT' && c.startsWith('Arrow')) return;
+    if (e.target.matches?.('input,textarea') || e.target.isContentEditable) return;
     if (G.intro) {
       if (c === 'Enter' && !e.isComposing && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') {
         e.preventDefault();
@@ -288,7 +288,7 @@ async function start() {
           hero.ck = hero.ck > 1.3 ? .62 : hero.ck < .8 ? 1 : 1.6;
         }
       } else if (c === 'KeyM') ui.act('map');
-      else if (c === 'KeyP') ui.act('spots');
+      else if (c === 'KeyP') { e.preventDefault(); ui.act('spots'); }
       else if (c === 'KeyO' || c === 'Tab') {
         e.preventDefault();
         ui.act('job');
@@ -414,6 +414,7 @@ async function start() {
       press(3, () => G.use());
       press(2, () => {
         if (ride) return;
+        if (G.mall.visits.key('KeyE')) return;
         if (G.quest.dl) G.quest.talk(); else if (!G.rooms.use() && (G.mall.on || !G.heist.enter())) G.talk?.();
       });
       press(8, () => ui.act('map'));
