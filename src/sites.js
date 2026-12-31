@@ -2,6 +2,7 @@
 import { parkCar, parkBike } from './fleet.js';
 import { segDist, hash } from './util.js';
 import { M } from './models.js';
+import { GK } from './gokit.js';
 import { XUAN_THUY_FOOTPRINT, XUAN_THUY_PAVING, xuanThuyPoint } from './xuanthuy.js';
 import { HANG_DUA, HANG_DUA_POLYGON, hangDuaPoint } from './hangdua.js';
 import { NGUYEN_KIM_PLOT } from './nguyenkim.js';
@@ -127,7 +128,10 @@ export function sites(city) {
   skip.add(132303); // Imaginary narrow tower on the park corner, user photo #1.
   city.special ||= [];
   for (const s of SITE) {
-    if (s.G) sg.add(near(city, s.G));
+    if (s.G) { // the map holds some large roofs twice
+      const i = near(city, s.G), a = city.G.find(g => g.i === i);
+      for (const g of city.G) if (Math.hypot(g.x - a.x, g.z - a.z) < 2) sg.add(g.i);
+    }
     if (s.replaceShapes) for (const g of city.G) if (sd(g.x, g.z, s.clear[0]) < 0) sg.add(g.i);
     if (s.ST)
       for (const g of city.G) {
@@ -254,18 +258,16 @@ function plant(city) {
   bikes(-2362, -980, .667, .745, 26, .84 + 3.14);
   bikes(-1520, 1012, .667, .745, 24, 2.3);
   bikes(-160, -199.5, .96, .27, 14, .3);
-  for (let r = 0; r < 4; r++)
-    for (let i = 0; i < 9; i++) {
-      const x = -297 + r * 0 + i * 5.4 + r * 5.2, z = 2068 + r * 18.5 - i * 1.55;
-      if (hash(i, r, 6) < .3) continue;
-      put(parkCar(hash(i, r, 9)), x, z, .28 + (r & 1 ? 0 : 3.14) + 1.57 * 0, 1, COL[(i * 3 + r) % 7], .05);
+  { // GO!: cars in the painted bays, bikes under the sheds, palms along the walk, New Year trees at the door
+    const P = (u, v) => [-302.5 - .296 * u + .955 * v, 2121 - .955 * u - .296 * v];
+    for (let r = 1; r < 4; r++) for (let i = 0; i < (r === 1 ? 10 : 17); i++) {
+      if (hash(i, r, 6) < (i < 6 ? .22 : .5)) continue;
+      put(parkCar(hash(i, r, 9)), ...P(49 - r * 19.2, 21 + i * 2.8 - r * .5), .3 + (r & 1 ? 0 : Math.PI), 1, COL[(i * 3 + r) % 7], .1);
     }
-  for (let r = 0; r < 4; r++) lamp(-272 + r * 6, 2071 + r * 19);
-  for (let r = 0; r < 5; r++) {
-    // The fourth palm stood on the GO entrance axis. Keep its trunk clear of
-    // the walking route into the newly accessible supermarket.
-    const side = r === 3 ? 8 : 0;
-    put(M.ROYAL, -304 + r * 3.4 - .296 * side, 2064 + r * 18 - .955 * side, r, 1);
+    for (const v of [14, 22, 30]) for (const s of [-.95, .95]) for (let i = 0; i < 20; i++) if (hash(i, v, s) > .14) put(parkBike(hash(i, v, 3)), ...P(-31 + i * .78, v + s), 1.87 + (s > 0 ? 0 : Math.PI) + hash(i, v) * .1, 1, COL[i * 5 % 7], .1);
+    for (const v of [17, 52]) for (let r = 1; r < 4; r++) lamp(...P(39.4 - r * 19.2 + 4.4, v));
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) put(M.ROYAL, ...P(s * (10 + i * 5.2) + (s > 0 ? 2 : -1), 10.6), i, .92);
+    for (const s of [-1, 1]) { put(GK.MAI, ...P(s * 6.2, 7.6), s, 1.15, 0xffffff, .1); for (const i of [0, 1]) put(GK.CARTS, ...P(s * (16 + i), 8.2), 1.87, 1, 0xffffff, .1); }
   }
   for (let i = 0; i < 6; i++)
     put(M.CAR, 262 + i * 5.6, -957.6 + Math.abs(i - 2) * -1.6, .55, 1, COL[i], .05);

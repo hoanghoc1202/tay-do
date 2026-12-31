@@ -18,13 +18,13 @@ export function bottle(m, x, y, z, r, h, c, cap, n) {
   lit(m, [238, 234, 224]);
   m.cyl(x, y + h * .22, z, r * 1.03, y + h * .5, r * 1.03, n, false);
 }
-function can(m, x, y, z, r, h, c, n) {
+export function can(m, x, y, z, r, h, c, n) {
   lit(m, c, F.SHINY);
   m.cyl(x, y, z, r, y + h, r, n, false);
   lit(m, [206, 208, 210], F.SHINY);
   m.cyl(x, y + h * .97, z, r * .92, y + h, r * .92, n, true);
 }
-function pack(H, x, y, z, w, h, d, c, R) { // carton with a printed front
+export function pack(H, x, y, z, w, h, d, c, R) { // carton with a printed front
   const m = H.m;
   lit(m, c);
   H.box(x - w / 2, x + w / 2, y, y + h, z - d, z, 'flrt', .5);
@@ -36,7 +36,7 @@ function pack(H, x, y, z, w, h, d, c, R) { // carton with a printed front
     H.front(x - a * .8, x + a * .8, y + h * .14, y + h * .3, z + .002);
   }
 }
-function pouch(H, x, y, z, w, h, c) { // crisp bag: pinched ends, round belly
+export function pouch(H, x, y, z, w, h, c) { // crisp bag: pinched ends, round belly
   const m = H.m, b = .035;
   lit(m, c, F.SHINY);
   const P = [[0, 0], [.18, b], [.5, b * 1.35], [.82, b], [1, 0]];
@@ -49,7 +49,7 @@ function pouch(H, x, y, z, w, h, c) { // crisp bag: pinched ends, round belly
   H.q([x - w * .3, y + h * .36, z + b + .012], [x + w * .3, y + h * .36, z + b + .012], [x + w * .3, y + h * .64, z + b + .012], [x - w * .3, y + h * .64, z + b + .012]);
 }
 // one shelf of goods, the same thing several times over, as shopkeepers face them
-function row(H, R, x0, x1, y, z, top, kind, lod) {
+export function row(H, R, x0, x1, y, z, top, kind, lod) {
   const m = H.m;
   let x = x0;
   if (lod) {
@@ -133,7 +133,7 @@ P[KIT.FRIDGE] = (m, R, lod) => {
   if (!lod) m.tube([[w / 2 - .05, .8, d + .05], [w / 2 - .05, 1.2, d + .05]], .011, 6);
 };
 // a shirt or dress on a hanger, seen a little from the side
-function garment(m, x, y, z, a, c, len, wd, dress, lod) {
+export function garment(m, x, y, z, a, c, len, wd, dress, lod) {
   const C = Math.cos(a), S = Math.sin(a), pt = (u, v, t) => [x + u * C + t * S, y + v, z - u * S + t * C],
     O = dress ? [[.06, 0], [wd * .52, -.05], [wd * .40, -.30], [wd * .34, -.42], [wd * .60, -len]] : [[.06, 0], [wd * .50, -.05], [wd * .48, -.3], [wd * .48, -len * .7], [wd * .50, -len]];
   for (let i = 1; i < O.length; i++) {

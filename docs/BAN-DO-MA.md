@@ -19,6 +19,7 @@ Mọi tệp nằm trong `src`.
 | Câu nói của người đi đường | `say.js` |
 | Tiệm, nhà, đồ mua được | `rooms.js`, `shops.js` |
 | Bên trong Vincom Xuân Khánh: dựng tầng, tiệm, đi lại | `mall.js` |
+| GO! Cần Thơ: dựng hai tầng, tiệm và giá, đồ đạc, hình in, thang cuốn và mua hàng | `gobuild.js`, `godata.js`, `gokit.js`, `gotex.js`, `golive.js`; mặt ngoài: `go()` trong `big.js` |
 | Bên trong GO! và tòa Nam Á Bank: vào/ra, thang máy, tầng, quầy kệ và tương tác | `visits.js`, `visitbuild.js`, `visitdata.js`; nguồn: `../docs/NOI-THAT.md` |
 | Góc Xuân Thủy – Đường số 3: dãy nhà theo ảnh, ban công cong, cổng và sân cây | `xuanthuy.js`; đặt nền/cây trong `sites.js`, mô hình trong `landmarks.js` |
 | Tên tiệm từng tầng Vincom | `malldata.js` |

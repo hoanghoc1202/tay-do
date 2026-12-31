@@ -37,7 +37,7 @@ const surf = (v, y) => {
 const REG = { AR: [6, 21, -14, -1, 12], AL: [-21, -6, -14, -1, 12], BR: [21, 52, -23, -1, 14], BL: [-52, -21, -23, -1, 14], C: [-21, 21, -40, 1, 14], DR: [21, 52, -31, 1, 14], DL: [-52, -21, -31, 1, 14] };
 const COLS = [-15.7, -5.2, 5.2, 15.7];
 
-class Builder {
+export class Builder {
   constructor(k) {
     this.k = k;
     this.m = new MB(...AT, 100, 60000);
@@ -56,6 +56,8 @@ class Builder {
     this.R = new Rng(k * 77 + 5);
     this.build();
   }
+  get CH() { return CH; }
+  uv(x, z) { return UV(x, z); }
   wall(u0, u1, v0, v1, h = 9) { this.box.push([min(u0, u1), max(u0, u1), min(v0, v1), max(v0, v1), h]); }
   // a piece of furniture, local to frame S; ang in quarter turns
   put(S, id, su, sv, q = 0, c = W, dy = 0) {
@@ -65,12 +67,12 @@ class Builder {
     if (!o) return;
     const P = [[-o[0], o[1]], [o[0], o[2]]].map(([x, z]) => {
       const C = [1, 0, -1, 0][(q + 4) % 4], s = [0, 1, 0, -1][(q + 4) % 4];
-      return UV(S.X(su + x * C + z * s, sv - x * s + z * C), S.Z(su + x * C + z * s, sv - x * s + z * C));
+      return this.uv(S.X(su + x * C + z * s, sv - x * s + z * C), S.Z(su + x * C + z * s, sv - x * s + z * C));
     });
     this.wall(P[0][0], P[1][0], P[0][1], P[1][1], o[3]);
   }
   block(S, a, b, c, d, h) {
-    const p = UV(S.X(a, c), S.Z(a, c)), q = UV(S.X(b, d), S.Z(b, d));
+    const p = this.uv(S.X(a, c), S.Z(a, c)), q = this.uv(S.X(b, d), S.Z(b, d));
     this.wall(p[0], q[0], p[1], q[1], h);
   }
   led(c = [255, 214, 140], e = 200) { this.m.mat(L.WHITE, c, F.SIGN, e); }
@@ -477,6 +479,7 @@ class Builder {
       T.box(-a + .1, a - .1, 2.585, 2.61, -.02, .02, 'fbu');
     }
     this.tile(-a, a, -b, b, [206, 178, 142], .008, L.WOOD, 1.4, F.SHINY, S);
+    if (s[1] === 'trong') return; // whoever asked for it stocks it
     const id = s[1] === 'dep' ? MK.TABLE : s[1] === 'dongho' ? MK.WATCH : MK.CASE;
     if (s[1] === 'dep') {
       for (const x of [-1.6, 0, 1.6]) {
@@ -491,8 +494,8 @@ class Builder {
     this.stand.push([u + (random() < .5 ? -1.4 : 1.5), v + b + .55, -1, 'xem']);
   }
   unit(S, w, d, s) {
-    const { m } = this, [name, kind, bg, fg] = s, c = hex(bg), h = w / 2, food = kind === 'an' || kind === 'cafe', wide = ['sieu', 'dogia', 'phim', 'bowl', 'gym', 'truot'].includes(kind);
-    const dark = { an: 1, phim: 1, bowl: 1, gym: 1 }[kind], IH = 3.5;
+    const { m } = this, [name, kind, bg, fg] = s, c = hex(bg), h = w / 2, food = kind === 'an' || kind === 'cafe', wide = ['sieu', 'dogia', 'phim', 'bowl', 'gym', 'truot', 'rap', 'game', 'tini'].includes(kind);
+    const dark = { an: 1, phim: 1, bowl: 1, gym: 1, rap: 1, game: 1 }[kind], IH = 3.5;
     const wl = dark ? [98, 74, 60] : { thom: [70, 62, 66], vang: [244, 236, 224], choi: [255, 236, 170], tui: [240, 230, 218] }[kind] || [246, 244, 238];
     // room
     if (food || kind === 'jean') this.tile(-h, h, -d, 0, kind === 'cafe' ? [196, 158, 118] : [150, 112, 82], .004, L.WOOD, 1.6, F.SHINY, S);
@@ -502,7 +505,7 @@ class Builder {
     if (kind !== 'phim' && kind !== 'bowl') { // the name again over the counter, on a band of the shop's own colour
       m.mat(L.WHITE, c, F.SIGN, 50);
       S.front(-h + .13, h - .13, 2.68, IH - .12, -d + .03);
-      this.sign(S, name, 0, 3.04, min(3.6, w * .5), -d + .035, 150);
+      this.sign(S, name, 0, 3.04, min(3.6, w * .5), -d + .035, 150, [-h + .13, h - .13, 2.68, IH - .12]);
     }
     m.mat(L.WHITE, wl);
     S.right(-h + .12, 0, IH, -d, 0, 0, 0, 1, 1, 205, 245);
@@ -529,8 +532,8 @@ class Builder {
       for (let i = 0; i < n; i++) for (let j = 0; j < q; j++) this.inst.push(MK.TRACK, S.X(((i + .5) / n - .5) * (w - 1), -d + 1.9 + j * 3.4), S.y + IH, S.Z(((i + .5) / n - .5) * (w - 1), -d + 1.9 + j * 3.4), atan2(S.fx, S.fz) + PI, 1, 0xffffff, 0);
     }
     m.mat(L.WHITE, [244, 241, 234]);
-    S.left(-h, 0, CH, -d, 0, 0, 0, 1, 1, 220, 250);
-    if (kind !== 'phim') S.right(h, 0, CH, -d, 0, 0, 0, 1, 1, 220, 250);
+    S.left(-h, 0, this.CH, -d, 0, 0, 0, 1, 1, 220, 250);
+    if (kind !== 'phim') S.right(h, 0, this.CH, -d, 0, 0, 0, 1, 1, 220, 250);
     this.ceil(-h, h, -d, 0, IH, S, dark ? [52, 46, 46] : [250, 249, 246], dark ? 3 : 2.4);
     this.block(S, -h - .02, -h + .14, -d, 0);
     if (D) {
@@ -540,9 +543,9 @@ class Builder {
     this.block(S, -h, h, -d - .5, -d);
     // front
     m.mat(L.WHITE, c, F.SIGN, 50);
-    S.box(-h, h, 2.95, CH, -.2, .04, 'fbu');
+    S.box(-h, h, 2.95, this.CH, -.2, .04, 'fbu');
     const sw = min(w * .72, 5.6);
-    this.sign(S, name, 0, 3.42, sw, .05, 150);
+    this.sign(S, name, 0, (2.93 + this.CH) / 2, sw, .05, 150, [-h, h, 2.95, this.CH]);
     this.led([255, 240, 210], 220);
     S.box(-h + .3, h - .3, 2.93, 2.95, -.1, -.05, 'fu');
     m.mat(L.MARBLE, [222, 206, 188], F.SHINY);
@@ -573,8 +576,9 @@ class Builder {
   }
   // stock for each trade
   fill(S, w, d, kind, g, c, s) {
-    const h = w / 2, R = this.R, put = (...a) => this.put(S, ...a), at = (u, v) => UV(S.X(u, v), S.Z(u, v)), dir = S.fx * FX + S.fz * FZ > 0 ? 1 : -1;
-    const stand = (u, v, f, act) => this.stand.push([...at(u, v), f * dir, act]), item = (id, u, y, v, r = 1.7) => this.items.push([id, S.X(u, v), S.y + y, S.Z(u, v), r]);
+    const h = w / 2, R = this.R, put = (...a) => this.put(S, ...a), at = (u, v) => this.uv(S.X(u, v), S.Z(u, v)), dir = S.fx * FX + S.fz * FZ > 0 ? 1 : -1,
+      yw = atan2(S.fx, S.fz), yi = s => atan2(-S.rx * s, -S.rz * s); // the way they face, for halls that are not Vincom
+    const stand = (u, v, f, act) => this.stand.push([...at(u, v), f * dir, act, yw + (f > 0 ? 0 : PI)]), item = (id, u, y, v, r = 1.7) => this.items.push([id, S.X(u, v), S.y + y, S.Z(u, v), r]);
     const line = (A, wd, from = 1.6) => { // along the back and both sides
       const n = floor((w - .5) / wd), o = -n * wd / 2;
       for (let i = 0; i < n; i++) put(A[i % A.length], o + (i + .5) * wd, -d + .02);
@@ -665,7 +669,7 @@ class Builder {
         put(MK.DINE, u, v - 1.07, 0, [c, [120, 44, 34], [60, 66, 60]][(i + j) % 3]);
         if (R.chance(.42)) {
           const a = at(u - .28, v - 1.07 + .36), b = at(u + .1, v - 1.07 + 1.79);
-          this.seats.push([...a, dir, .47, 'talk'], [...b, -dir, .47, 'talk']);
+          this.seats.push([...a, dir, .47, 'talk', yw], [...b, -dir, .47, 'talk', yw + PI]);
         }
       });
       put(MK.DESK, g / 2 + 1.4, -1, 0, c);
@@ -697,7 +701,7 @@ class Builder {
       grid(-h + 1.2, h - 1.2, -d + 3.4, -1, 2.6, 2.1, (u, v) => {
         if (abs(u) < 1.4) return;
         put(MK.CAFE, u, v, 0, pick([[120, 72, 48], [52, 54, 60], [126, 40, 40]]));
-        for (const s of [1, -1]) if (R.chance(.5)) this.seats.push([...at(u + s * .82, v + .42), [s], .46, R.chance(.5) ? 'text' : 'talk']);
+        for (const s of [1, -1]) if (R.chance(.5)) this.seats.push([...at(u + s * .82, v + .42), [s], .46, R.chance(.5) ? 'text' : 'talk', yi(s)]);
       });
       item('caphe', 0, 1.3, -d + 1.6, 2.4);
       stand(0, -d + .9, 1, 'ban');
@@ -710,7 +714,7 @@ class Builder {
       till(0, -d + 2.2);
       grid(-h + 2, h - 2, -d + 4, -2, 4.4, 2.6, (u, v) => {
         put(MK.CAFE, u, v, 0, [[230, 96, 60], [60, 130, 190], [70, 150, 100]][abs(u * 7 | 0) % 3]);
-        for (const s of [1, -1]) this.seats.push([...at(u + s * .82, v + .42), [s], .46, 'talk']);
+        for (const s of [1, -1]) this.seats.push([...at(u + s * .82, v + .42), [s], .46, 'talk', yi(s)]);
       });
       for (const s of [1, -1]) for (let v = -d + 2; v < -1.6; v += 2) put(MK.SCREEN, s * (h - .14), v, s > 0 ? -1 : 1, [230, 110, 60]);
     } else if (kind === 'phim') {

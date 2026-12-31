@@ -856,7 +856,7 @@ export class Renderer {
             D = (id === 44 || id === 45 ? 1700 : id > 112 && id < 116 ? 230 : id > 115 && id < 120 ? 48 : id > 119 ? 85 : id > 45 && id < 57 ? 90 : r > 3.5 ? 420 : r > 2 ? 260 : r > 1 ? 150 : 95) * prop;
           if (q > D * D || (mode && q > ff)) continue;
           if (P && !sphIn(P, x, y + r * .6, z, r * 1.5)) continue;
-          const near0 = (id === 44 || id === 45 ? 130 : id > 119 ? 21 : id > 45 && id < 57 ? 26 : r > 2 ? 70 : r > .9 ? 24 : 34) * prop;
+          const near0 = (id === 44 || id === 45 ? 130 : id > 170 ? 12 : id > 119 ? 21 : id > 45 && id < 57 ? 26 : r > 2 ? 70 : r > .9 ? 24 : 34) * prop;
           add(id, q < near0 * near0 && !mode ? 0 : 1, d, i);
         }
       }

@@ -22,7 +22,7 @@ export function visitSites(city) {
       w: 9.5, d: 29.7, levels: 27, y: k => k === 0 ? .2 : 6.2 + (k - 1) * 3.05,
       names: ['Tầng trệt · Sảnh lễ tân', 'Tầng 2 · Nhà hàng Tây Đô', 'Tầng 3 · Sảnh hội nghị', ...Array.from({length:24}, (_, i) => `Tầng ${i + 4} · ${i >= 21 ? 'Executive Suite' : 'Phòng Deluxe'}`)], stair: [20, 22, -4, -12] },
     { id: 'go', title: 'GO! Cần Thơ', at: [-302.5 + .955 * 2.9, 2121 - .296 * 2.9], fx: .955 / n, fz: -.296 / n,
-      w: 44, d: 68, levels: 2, y: k => .2 + k * 5.2, names: ['Tầng trệt · Gian hàng và ẩm thực', 'Tầng trên · Đại siêu thị'], stair: [-6.5, -3.3, -17, -31] },
+      w: 44, d: 68, levels: 2, y: k => .2 + k * 5.2, names: ['Tầng trệt · Gian hàng và ẩm thực', 'Tầng trên · Đại siêu thị'], stair: [-6.5, -3.3, -17, -31], lanes: [[-4.8, -3.48], [-6.32, -5.0]], lift: [-10, -19] },
     { id: 'bank', title: 'Nam A Bank Cần Thơ', at: [b.x + b.front[0] * b.podiumDepth / 2, b.z + b.front[1] * b.podiumDepth / 2], fx: b.front[0], fz: b.front[1],
       w: 16, d: 30, levels: 12, y: k => .2 + (k < 2 ? k * 4.4 : 8.8 + (k - 2) * 3.8),
       names: ['Tầng trệt · Sảnh giao dịch', 'Tầng 2 · Tư vấn khách hàng', ...Array.from({ length: 10 }, (_, i) => `Tầng ${i + 3} · ${i === 9 ? 'Phòng họp và văn phòng' : 'Văn phòng'}`)], stair: [12, 15, -5, -16] }

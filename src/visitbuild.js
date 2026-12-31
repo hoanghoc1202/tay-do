@@ -13,7 +13,7 @@ export class VisitBuilder {
     this.H = new Frame(this.m, ...site.at, site.fx, site.fz); this.H.y = this.y;
     this.inst = []; this.box = []; this.people = []; this.poi = [];
     if (site.id === 'hotel') hotelInterior(this);
-    else { this.shell(); site.id === 'go' ? this.go() : this.bank(); }
+    else { this.shell(); this.bank(); }
     this.elevator(); this.m.orient();
   }
   mat(c, ly = L.WHITE, flags = 0, glow = 0) { this.m.g = G.SOLID; this.m.mat(ly, c, flags, glow); }
@@ -129,122 +129,6 @@ export class VisitBuilder {
     this.text(22, 0, h + .1, 3.2, v + .04, .25);
     this.mat([49, 64, 63]); this.H.box(2.45, 2.7, 1.05, 1.55, v, v + .1);
     this.point('lift', 2.55, v + 1, 'E · Chọn tầng thang máy');
-  }
-  go() {
-    const w = this.s.w, d = this.s.d;
-    this.text(0, 0, 3.45, 14, -d + .16, 1.1);
-    if (this.k === 0) {
-      this.block(-24, -12, -7, -5.7, 0, 1.05, RED);
-      this.block(-24.2, -11.8, -7.1, -5.6, 1.05, 1.13, W, L.WHITE, false);
-      this.text(2, -18, 1.55, 11, -7.15, .8); this.person(-17, -7.8, 'nu4', true);
-      this.point('info', -17, -4.7, 'E · Hỏi thông tin siêu thị');
-      for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) {
-        const u = 16 + i * 1.1, v = -4;
-        this.block(u, u + 1.02, v - .5, v, j * .6, j * .6 + .56, [196, 204, 197], L.METAL);
-        this.mat([74, 80, 80]); this.H.box(u + .73, u + .78, j * .6 + .19, j * .6 + .30, v, v + .03);
-      }
-      this.text(34, 20, 2.0, 9, -3.95, .65);
-      this.text(13, -26, 3.7, 18, -17, 1.1); this.text(11, 28, 3.7, 16, -17, 1.1);
-      for (let j = 0; j < 4; j++) {
-        const v = -22 - j * 10;
-        this.block(-43, -28, v - 4.6, v + 4.6, 0, .12, [201, 176, 143], L.PAVE, false);
-        this.block(-42, -40, v - 3.8, v + 3.8, 0, 2.8, [112 + j * 25, 53, 45], L.WOOD);
-        this.put(KIT.KITCHEN, -40, v, Math.PI / 2, 1.5);
-        this.block(-39, -38.2, v - 3.8, v + 3.8, 0, 1.0, j % 2 ? RED : [147, 103, 61]);
-        const S = new Frame(this.m, ...this.s.P(-38, v), this.H.rx, this.H.rz); S.y = this.y;
-        this.text(j % 2 ? 13 : 37, 0, 2.8, 7.8, 0, .8, S);
-        for (const a of [-35, -30.5]) for (const b of [-2.2, 2.2]) {
-          this.table(a, v + b);
-          this.chair(a - 1.05, v + b + .3, Math.PI / 2, [153, 54, 40]); this.chair(a + 1.05, v + b + .3, -Math.PI / 2, [153, 54, 40]);
-        }
-        this.person(-37.4, v, 'nam3', true, Math.PI / 2);
-        this.block(28, 42.5, v - 4.6, v + 4.6, 0, .08, [214, 208, 193], L.PAVE, false);
-        const S2 = new Frame(this.m, ...this.s.P(27.5, v), -this.H.rx, -this.H.rz); S2.y = this.y;
-        this.text([11, 38, 46, 12][j], 0, 2.85, 8, 0, .8, S2);
-        for (let n = 0; n < 4; n++) this.put(j % 2 ? MK.TOYW : KIT.RAIL, 41, v - 3 + n * 1.9, -Math.PI / 2);
-        if (j === 3) for (let n = 0; n < 5; n++) this.arcade(31 + n * 2, v);
-        else this.put(j === 2 ? MK.DESK : MK.CASE, 32, v, -Math.PI / 2, 1.1);
-      }
-      for (const u of [-16, 17]) for (const v of [-16, -38, -56]) {
-        this.put(MK.SEAT, u, v, u < 0 ? Math.PI / 2 : -Math.PI / 2, 1.2);
-        this.put(MK.POT, u, v - 2.5, 0, 1.2);
-      }
-      // Small concessions break up the central gallery; leave the stair and
-      // entrance axes open for pedestrians and the camera.
-      for (const [u, v] of [[14, -29], [-12, -47], [12, -57]]) {
-        this.block(u - 2.8, u + 2.8, v - 1.1, v + 1.1, 0, 1.02, [157, 110, 63], L.WOOD);
-        this.block(u - 2.9, u + 2.9, v - 1.15, v + 1.15, 1.02, 1.1, [238, 231, 211], L.WHITE, false);
-        this.text(37, u, 2.65, 5.5, v - 1, .6); this.monitor(u + 1.9, v);
-        for (const dx of [-2.6, 2.6]) this.block(u + dx - .04, u + dx + .04, v - .95, v - .87, 1.1, 3.0, [84, 72, 57], L.METAL, false);
-        this.block(u - 2.9, u + 2.9, v - 1.2, v + 1.2, 3.0, 3.12, RED, L.WHITE, false);
-        for (let i = 0; i < 7; i++) this.block(u - 2.2 + i * .48, u - 2.0 + i * .48, v - .5, v - .25, 1.1, 1.4, [195, 126 + i * 8, 55], L.WHITE, false);
-        this.person(u, v - 2, 'nu4', true);
-        for (const dx of [-4.7, 4.7]) { this.table(u + dx, v + 1.5); this.chair(u + dx, v + 2.6, Math.PI, [147, 61, 48]); }
-      }
-      this.text(35, -5, 3.0, 7, -16, .7);
-      for (const [u, v] of [[0, -10], [17, -24], [-17, -40], [17, -54], [2, -48]]) this.person(u, v, 'nu1');
-    } else {
-      // Supermarket: open trusses, wide aisles, eight checkout lanes.
-      this.text(3, 0, 3.4, 16, -5, 1.0);
-      for (const [i, u] of [-35, -27, -19, -11, 11, 19, 27, 35].entries()) {
-        this.block(u - .65, u + .65, -11, -6, 0, .8, [54, 61, 62], L.METAL);
-        this.block(u - .62, u + .62, -10.7, -7.3, .8, .85, [35, 39, 39]);
-        this.block(u - 1.1, u + 1.1, -7, -5.7, 0, 1.05, RED);
-        this.monitor(u, -6.2); this.text(24 + i, u, 2.65, 2.5, -7.2, .45);
-        this.person(u + 1.7, -6.1, 'nu4', true); this.point('checkout', u, -4.4, 'E · Thanh toán giỏ hàng');
-      }
-      for (const [i, u] of [-36, -28, -20, -12, 12, 20, 28, 36].entries()) {
-        this.text([4, 5, 7, 47, 8, 9, 10, 6][i], u, 3.55, 7.1, -21.0, .75);
-        for (const v of [-27, -42, -57]) {
-          if (i < 2 && v < -30) { this.produce(u, v, i === 1); continue; }
-          if (i === 7) { this.freezer(u, v); continue; }
-          for (let j = 0; j < 4; j++) {
-            this.put(KIT.SHELF, u - .25, v + j * 1.5, Math.PI / 2);
-            this.put(KIT.SHELF, u + .25, v + j * 1.5, -Math.PI / 2);
-          }
-        }
-      }
-      this.text(14, 0, 3.4, 17, -44, 1.2);
-      this.produce(-4, -48); this.produce(4, -48);
-      this.point('basket', -4, -44, 'E · Thêm thực phẩm vào giỏ');
-      this.point('basket', 4, -44, 'E · Thêm thực phẩm vào giỏ');
-      for (const u of [-37, -29, -21, -13, 13, 21, 29, 37]) {
-        this.block(u - 3.1, u + 3.1, -66.5, -65.3, 0, 2.4, [215, 222, 219]);
-        this.mat([114, 168, 174], L.GLASS2, F.SHINY); this.H.front(u - 3, u + 3, .3, 2.25, -65.28);
-        for (const dx of [-1, 1]) this.block(u + dx - .025, u + dx + .025, -65.3, -65.24, .25, 2.3, [190, 199, 199], L.METAL, false);
-      }
-      for (const [u, v] of [[-24, -23], [24, -39], [-4, -43], [5, -57], [32, -55]]) this.person(u, v, 'nu1');
-    }
-    // Clear circulation route around the stair on both floors.
-    for (const [u, v] of [[-22, -16], [22, -16], [-22, -38], [22, -38], [-22, -59], [22, -59]]) {
-      this.block(u - .32, u + .32, v - .32, v + .32, 0, this.height, [232, 235, 230]);
-      this.block(u - .34, u + .34, v - .34, v + .34, 1.9, 2.5, RED, L.WHITE, false);
-    }
-    this.text(15, -12, 2.75, 7, -66, .7);
-  }
-  arcade(u, v) {
-    this.block(u - .65, u + .65, v - .55, v + .55, 0, .65, [235, 143, 174]);
-    this.block(u - .65, u + .65, v - .55, v + .55, 1.9, 2.1, [235, 143, 174]);
-    this.mat([175, 210, 212], L.GLASS2, F.SHINY); this.H.front(u - .6, u + .6, .65, 1.9, v + .56);
-    for (let j = 0; j < 6; j++) { const x = u - .42 + j % 3 * .4; this.mat([210, 163 + j * 9, 110 + j * 15]); this.m.ball(this.H.X(x, v), this.y + .85 + (j / 3 | 0) * .25, this.H.Z(x, v), .18, 7, 5); }
-  }
-  produce(u, v, meat = false) {
-    this.block(u - 2.5, u + 2.5, v - 2.4, v + 2.4, 0, .8, RED);
-    this.block(u - 2.4, u + 2.4, v - 2.3, v + 2.3, .8, .88, [161, 121, 78], L.WOOD, false);
-    for (const dx of [-2.4, -.8, .8, 2.4]) this.block(u + dx - .035, u + dx + .035, v - 2.3, v + 2.3, .88, 1.04, [135, 99, 61], L.WOOD, false);
-    this.block(u - 2.4, u + 2.4, v - .04, v + .04, .88, 1.04, [135, 99, 61], L.WOOD, false);
-    const colors = meat ? [[194, 102, 92], [220, 173, 142], [205, 205, 181]] : [[164, 189, 57], [224, 131, 39], [72, 139, 58], [214, 193, 67]];
-    for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) {
-      this.mat(colors[(i + (j / 2 | 0)) % colors.length]);
-      this.m.ball(this.H.X(u - 2.0 + i * .49, v - 1.8 + j * .55), this.y + .99 + (i % 2) * .05, this.H.Z(u - 2.0 + i * .49, v - 1.8 + j * .55), meat ? .20 : .21, 7, 5, meat ? .42 : .85);
-    }
-    this.text(meat ? 5 : 4, u, 1.02, 4.5, v + 2.42, .48);
-    this.point('basket', u, v + 3.3, 'E · Chọn hàng vào giỏ');
-  }
-  freezer(u, v) {
-    this.block(u - 2.4, u + 2.4, v - 2.7, v + 2.7, 0, .9, [210, 220, 217]);
-    this.mat([115, 177, 184], L.GLASS2, F.SHINY); this.H.top(u - 2.2, u + 2.2, .95, v - 2.5, v + 2.5);
-    for (let j = 0; j < 8; j++) this.block(u - 2, u + 2, v - 2.4 + j * .6, v - 2.35 + j * .6, .94, 1, [233, 235, 230], L.METAL, false);
   }
   bank() {
     const k = this.k;

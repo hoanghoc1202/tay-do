@@ -413,23 +413,52 @@ function lotte() {
   }
   return K.fin(m, 'lotte', 3000);
 }
+// GO! Cần Thơ: leaning glass front under a curved red roof, white panel walls with very large outlined letters,
+// plant on the roof, car park with painted bays, motorbike sheds. After public photographs; sizes are by eye.
 function go() {
-  const m = new MB(-370, 2118, 350, 30000), h = 11.5;
-  m.sd = 2;
+  const m = new MB(-350, 2118, 200, 90000), h = 11.5, WT = [240, 241, 240], GR = [150, 154, 158];
+  m.sd = 0;
   m.g = G.SOLID;
+  const H = new Frame(m, -302.5, 2121, .955, -.296), w = 21, v0 = 1;
+  const card = (S, k, u, y, q, v) => { // printed price card in a red frame
+    m.mat(L.WHITE, RED); S.box(u - q / 2 - .12, u + q / 2 + .12, y - .12, y + q * 2 + .12, v, v + .08, 'flrtu');
+    const c = k % 4, r = k >> 2; m.mat(L.GOP0, W, F.SIGN, 60); S.front(u - q / 2, u + q / 2, y, y + q * 2, v + .09, c / 4 + .002, 1 - (r + 1) / 2 + .002, (c + 1) / 4 - .002, 1 - r / 2 - .002);
+  }, band = (S, r, a, b, y, v, e = 70) => { m.mat(L.GOB2, W, F.SIGN, e); S.front(a, b, y, y + (b - a) / 8, v, 0, 1 - (r + .98) / 8, 1, 1 - (r + .02) / 8); };
+  let k = 0;
   for (const e of edges(m, POLY.GO)) {
     const w = e.w;
-    m.mat(L.TIN, [206, 40, 44]);
-    e.front(-w, w, 0, h - 1.4, 0, 0, 0, w / 1.5, 1, 200, 255);
-    m.mat(L.WHITE, [240, 240, 238]);
-    e.box(-w, w, h - 1.4, h + .5, -.3, .3, 'fbtulr');
-    m.mat(L.WHITE, [170, 30, 34]);
-    e.box(-w, w, 0, .9, 0, .15, 'ftlr');
+    m.mat(L.WHITE, WT); e.front(-w, w, 0, h - .9, 0, 0, 0, w, h / 2, 205, 255);
+    m.g = G.DETAIL; m.mat(L.WHITE, [204, 207, 208]);
+    for (let y = 2.8; y < h - 1; y += 1.9) e.box(-w, w, y - .03, y + .03, 0, .035, 'ftu');
+    for (let u = -w + 3; u < w - 1; u += 6) { e.box(u - .03, u + .03, .9, h - 1, 0, .035, 'flr'); if (w > 10 && ++k % 3 === 0) { m.mat(L.METAL, GR); m.cyl(e.X(u + .4, .18), .5, e.Z(u + .4, .18), .11, h, .11, 8, false); m.mat(L.WHITE, [204, 207, 208]); } }
+    m.g = G.SOLID;
+    m.mat(L.WHITE, RED); e.box(-w - .1, w + .1, h - .9, h + .9, -.3, .22, 'fbtulr');
+    m.mat(L.WHITE, [250, 250, 248]); e.box(-w - .1, w + .1, h - 1.05, h - .9, -.1, .26, 'fu');
+    m.mat(L.CONCRETE, [206, 206, 202]); e.box(-w, w, 0, .9, 0, .14, 'ftlr');
+    const street = e.fx > .4 && Math.hypot(e.x - H.x, e.z - H.z) > 24;
+    if (w > 11) { // very large letters, white with a red edge
+      const q = Math.min(w * 1.3, 25), y = Math.max(1.3, 5.6 - q / 8);
+      m.g = G.CUT; m.sd = 0; const Y = y + .3, z = q / 4, uv = [.002, .002, .998, .248], o = q * .017, far = Math.hypot(e.X(1, 0) - H.x, e.Z(1, 0) - H.z) > Math.hypot(e.X(-1, 0) - H.x, e.Z(-1, 0) - H.z) ? 1 : -1, C = street ? far * w * .22 : 0;
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; m.mat(L.TX0, RED, F.SIGN, 90); e.front(C - q / 2 + Math.cos(a) * o, C + q / 2 + Math.cos(a) * o, Y + Math.sin(a) * o, Y + z + Math.sin(a) * o, .10 + i * .003, ...uv); }
+      m.mat(L.TX0, W, F.SIGN, 150); e.front(C - q / 2, C + q / 2, Y, Y + z, .2, ...uv); m.g = G.SOLID;
+    }
+    if (street) for (let u = -w + 2, i = 0; u < w - 1.4; u += 4.4, i++) if (w < 11 || Math.abs(u) > w * .62) card(e, (i * 3 + (w | 0)) % 8, u, 1.5, 2.1, .06);
+    if (!street && w > 8) { // back and sides: louvres, loading doors, air units
+      for (const u of [-w * .7, w * .74]) { m.mat(L.SHUTTER, [196, 200, 204]); e.front(u - 1.9, u + 1.9, .1, 4.1, .05, 0, 0, 2, 2); m.mat(L.WHITE, RED); e.box(u - 2.4, u + 2.4, 4.3, 4.5, 0, 1.6, 'fblrtu'); m.mat(L.WHITE, [232, 184, 40]); for (const s of [-2.1, 1.95]) e.box(u + s, u + s + .15, 0, 1, .1, .25, 'flrt'); }
+      m.mat(L.ALU, [180, 184, 188]); for (let u = -w + 5; u < w - 4; u += 12) e.box(u - 1.2, u + 1.2, 8.3, 9.7, 0, .12, 'flrtu');
+    }
   }
-  m.mat(L.TIN, [206, 206, 200]);
+  m.mat(L.TIN, [214, 215, 212]);
   cap(m, POLY.GO, h + .1);
-  // entrance: leaning glass front with red rings and the letters on top
-  const H = new Frame(m, -302.5, 2121, .955, -.296), w = 21, v0 = 1, v1 = 9, top = 19;
+  // plant on the roof
+  {
+    const R = new Frame(m, -366, 2128, .955, -.296), box = (u, v, a, b, y0, y1, c, l = L.WHITE) => { m.mat(l, c); R.box(u - a, u + a, h + y0, h + y1, v - b, v + b, 'fblrt', .5); };
+    for (let i = 0; i < 8; i++) for (const s of [-1, 1]) { const u = s * 15, v = -46 + i * 12; box(u, v, 1.9, 1.3, .5, 2.6, [214, 218, 220]); box(u, v, 1.95, 1.35, .3, .5, [120, 124, 128]); m.g = G.DETAIL; for (const q of [-.95, .95]) { m.mat(L.WHITE, [60, 64, 70]); m.cyl(R.X(u + q, v), h + 2.6, R.Z(u + q, v), .75, h + 2.85, .75, 16, true); m.mat(L.ALU, [170, 174, 178]); R.front(u - 1.8, u + 1.8, h + .7, h + 2.4, v + 1.31, 0, 0, 3, 1.5); } m.g = G.SOLID; }
+    for (const u of [-10, 10]) { m.mat(L.WHITE, [222, 224, 226], F.SHINY); m.tube([[R.X(u, -54), h + 1.1, R.Z(u, -54)], [R.X(u, 44), h + 1.1, R.Z(u, 44)]], .6, 10); m.g = G.DETAIL; for (let v = -50; v < 44; v += 6) box(u, v, .7, .12, .1, .6, [130, 134, 138]); m.g = G.SOLID; }
+    for (let i = 0; i < 7; i++) { m.mat(L.GLASS2, [190, 220, 232], F.SHINY); const v = -44 + i * 13; R.box(-3, 3, h + .1, h + .7, v - 1.6, v + 1.6, 'fblrt', .5); }
+    for (const [u, v] of [[-20, 30], [20, -10], [21, -34]]) { m.mat(L.METAL, [196, 202, 208]); m.cyl(R.X(u, v), h + 1, R.Z(u, v), 1.3, h + 4, 1.3, 18, true); box(u, v, 1.4, 1.4, .1, 1, [120, 124, 128]); }
+  }
+  // front: leaning glass, three red rings, red cheeks
   m.mat(L.FACE1, [176, 204, 214], F.LIT | F.SHINY, 200);
   H.q([-w, 0, v0 + 1.5], [w, 0, v0 + 1.5], [w, 15.4, v0 + 5.5], [-w, 15.4, v0 + 5.5], 0, 0, 7, 3);
   m.mat(L.WHITE, [214, 34, 42]);
@@ -437,21 +466,57 @@ function go() {
     H.q([s * w - .9, 0, v0 + 1.7], [s * w + .9, 0, v0 + 1.7], [s * w + 2, 15.6, v0 + 6.2], [s * w - 1, 15.6, v0 + 6.2], 0, 0, 1, 1);
     s > 0 ? H.q([w + .9, 0, v0 + 1.7], [w + .9, 0, -6], [w + 2, 15.6, -6], [w + 2, 15.6, v0 + 6.2], 0, 0, 1, 1) : H.q([-w - .9, 0, -6], [-w - .9, 0, v0 + 1.7], [-w - 2, 15.6, v0 + 6.2], [-w - 2, 15.6, -6], 0, 0, 1, 1);
   }
-  H.box(-w - 2.4, w + 2.4, 15.4, 17.6, -6, v0 + 7.4, 'fblrtu');
+  { // roof with a rising curve, a pale line under its edge, bright strip beneath
+    const n = 24, A = w + 2.4, y = u => 17.0 + 2.1 * (1 - (u / A) ** 2), a = -6, b = v0 + 7.4;
+    for (let i = 0; i < n; i++) {
+      const p = -A + 2 * A * i / n, q = -A + 2 * A * (i + 1) / n;
+      m.mat(L.WHITE, [214, 34, 42]);
+      H.q([p, 15.4, b], [q, 15.4, b], [q, y(q), b], [p, y(p), b], 0, 0, 1, 1); H.q([q, 15.4, a], [p, 15.4, a], [p, y(p), a], [q, y(q), a], 0, 0, 1, 1);
+      H.q([p, y(p), b], [q, y(q), b], [q, y(q), a], [p, y(p), a], 0, 0, 1, 1); H.under(p, q, 15.4, a, b);
+      m.mat(L.WHITE, [255, 246, 240], F.SIGN, 90); H.q([p, y(p) - .34, b + .04], [q, y(q) - .34, b + .04], [q, y(q) - .16, b + .04], [p, y(p) - .16, b + .04], 0, 0, 1, 1);
+    }
+    m.mat(L.WHITE, [214, 34, 42]); H.right(A, 15.4, y(A), a, b); H.left(-A, 15.4, y(A), a, b);
+    m.mat(L.WHITE, W, F.SIGN, 200); for (let u = -18; u < 20; u += 6) H.box(u - .3, u + .3, 15.32, 15.4, b - 1.2, b - .6, 'fblru');
+  }
   const at = (a, r) => {
     const y = Math.max(0, Math.sin(a) * r);
     return [Math.cos(a) * r, y, v0 + 1.62 + y * .26];
   };
+  m.mat(L.WHITE, [214, 34, 42], F.SIGN, 34);
   for (const [r0, r1] of [[5.6, 7.2], [9.6, 11.2], [13.4, 15]])
-    for (let i = 0; i < 26; i++) {
-      const a = i / 26 * Math.PI, b = (i + 1) / 26 * Math.PI;
-      H.q(at(b, r1), at(a, r1), at(a, r0), at(b, r0), 0, 0, 1, 1);
+    for (let i = 0; i < 40; i++) {
+      const a = i / 40 * Math.PI, b = (i + 1) / 40 * Math.PI, o = p => [p[0], p[1], p[2] + .35];
+      H.q(o(at(b, r1)), o(at(a, r1)), o(at(a, r0)), o(at(b, r0)), 0, 0, 1, 1);
       H.q(at(a, r1), at(b, r1), at(b, r0), at(a, r0), 0, 0, 1, 1);
+      H.q(at(b, r1), at(a, r1), o(at(a, r1)), o(at(b, r1)), 0, 0, 1, 1);
+      H.q(at(a, r0), at(b, r0), o(at(b, r0)), o(at(a, r0)), 0, 0, 1, 1);
     }
+  // doors, canopy, New Year dress
   m.mat(L.GLASSDOOR, W, F.LIT | F.SHINY, 255);
   H.front(-4.6, 4.6, .1, 3.6, v0 + 1.9, 0, 0, 3, 1);
+  m.mat(L.WHITE, RED); H.box(-5.2, 5.2, 3.6, 4.3, v0 + 1.4, v0 + 5.2, 'fblrtu'); band(H, 0, -2.6, 2.6, 3.63, v0 + 5.22, 150);
+  for (const s of [-1, 1]) { m.mat(L.METAL, [222, 226, 230]); m.cyl(H.X(s * 4.9, v0 + 4.9), 0, H.Z(s * 4.9, v0 + 4.9), .12, 3.6, .12, 12, false); m.mat(L.WHITE, W, F.SIGN, 230); for (const v of [2.6, 4]) H.box(s * 2.4 - .8, s * 2.4 + .8, 3.56, 3.6, v0 + v - .1, v0 + v + .1, 'fblru');
+    for (let i = 0; i < 4; i++) card(H, (i * 2 + (s > 0 ? 1 : 0)) % 8, s * (8 + i * 3.2), 1.0, 1.7, v0 + 2.4);
+    for (const u of [8, 11.2, 14.4, 17.6]) { m.mat(L.METAL, [150, 154, 158]); H.box(s * u - .05, s * u + .05, 0, 1, v0 + 2.42, v0 + 2.5, 'fblr'); }
+    m.mat(L.HEDGE, [170, 210, 120]); H.box(s * 13 - 6.8, s * 13 + 6.8, .3, .8, v0 + 3.2, v0 + 4.2, 'fblrt', .8); m.mat(L.CONCRETE, [232, 230, 224]); H.box(s * 13 - 7, s * 13 + 7, 0, .4, v0 + 3, v0 + 4.4, 'fblrt', .5);
+    m.mat(L.FLOWER, [255, 236, 120]); H.box(s * 13 - 6.8, s * 13 + 6.8, .4, .62, v0 + 4.2, v0 + 4.36, 'ft', .8);
+    for (let i = 0; i < 6; i++) { const u = s * (5.8 + i * 2.7); if (i) { m.mat(L.WHITE, RED); m.cyl(H.X(u, v0 + 6), 0, H.Z(u, v0 + 6), .09, .85, .09, 10, true); m.mat(L.WHITE, W); m.cyl(H.X(u, v0 + 6), .55, H.Z(u, v0 + 6), .095, .7, .095, 10, false); } }
+  }
+  m.g = G.DECAL; m.mat(L.STONE, [226, 224, 218]); H.top(-w - 1, w + 1, .10, v0 + 1.5, v0 + 7); m.mat(L.WHITE, [70, 72, 78]); H.top(-4.4, 4.4, .115, v0 + 2, v0 + 4.6); m.g = G.SOLID;
   K.solid(H, -w - 1, w + 1, -6, v0 + 1.6);
-  text(H, 'GO', 0, 17.2, 26, v0 + 5.6, RED, 255, .5);
+  for (const s of [-1, 1]) K.solid(H, s * 13 - 7, s * 13 + 7, v0 + 1.6, v0 + 4.4);
+  { const y = 18.7; m.g = G.CUT; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; m.mat(L.TX0, W, F.SIGN, 170); H.front(-13 + Math.cos(a) * .3, 13 + Math.cos(a) * .3, y + Math.sin(a) * .3, y + 6.5 + Math.sin(a) * .3, v0 + 5.4 + i * .004, .002, .002, .998, .248); } m.g = G.SOLID; text(H, 'GO', 0, y, 26, v0 + 5.6, RED, 255, .5);
+    m.mat(L.METAL, [150, 154, 158]); for (let u = -8; u < 9; u += 4) H.box(u - .06, u + .06, 17.5, y + 3, v0 + 5.1, v0 + 5.2, 'fblr'); }
+  // car park: dark asphalt, white bays, arrows, zebra to the door
+  m.g = G.DECAL; m.sd = 1;
+  for (let u = -12; u < 33; u += 11.5) for (let v = 13; v < 70; v += 11.4) { m.mat(L.ASPHALT, [150, 152, 156]); H.top(u, u + 11.5, .10, v, v + 11.4, u / 4, v / 4, (u + 11.5) / 4, (v + 11.4) / 4); }
+  m.sd = 0; m.mat(L.WHITE, [246, 246, 242]);
+  for (let r = 1; r < 4; r++) { const u = 49 - r * 19.2; for (let i = 0; i <= 17; i++) { const v = 19.6 + i * 2.8 - r * .5; H.top(u - 2.7, u + 2.7, .115, v - .06, v + .06); } H.top(u - 2.76, u - 2.64, .115, 19.6 - r * .5, 67.2 - r * .5); }
+  for (let r = 1; r < 3; r++) for (const v of [28, 46, 62]) { const u = 39.4 - r * 19.2, s = r & 1 ? 1 : -1; H.top(u - .12, u + .12, .115, v - 1.4, v + 1.4); H.q([u - .55, .115, v + s * 1.2], [u + .55, .115, v + s * 1.2], [u, .115, v + s * 2.4], [u, .115, v + s * 2.4], 0, 0, 1, 1); H.q([u + .55, .115, v + s * 1.2], [u - .55, .115, v + s * 1.2], [u, .115, v + s * 2.4], [u, .115, v + s * 2.4], 0, 0, 1, 1); }
+  for (let i = 0; i < 9; i++) H.top(-4.2 + i * .95, -3.7 + i * .95, .115, 13.2, 17);
+  m.g = G.SOLID;
+  // motorbike sheds
+  for (const v of [14, 22, 30]) { m.mat(L.METAL, [190, 194, 198]); for (const u of [-31, -26, -21, -16]) m.cyl(H.X(u, v), 0, H.Z(u, v), .07, 2.7, .07, 8, false); for (let i = 0; i < 8; i++) { const a = -2.3 + i * .575, y = x => 3.1 - x * x * .07; m.mat(L.TIN, [212, 44, 48]); H.q([-32, y(a + .575), v + a + .575], [-32, y(a), v + a], [-15, y(a), v + a], [-15, y(a + .575), v + a + .575], 0, 0, .3, 9); H.q([-15, y(a + .575) - .04, v + a + .575], [-15, y(a) - .04, v + a], [-32, y(a) - .04, v + a], [-32, y(a + .575) - .04, v + a + .575], 0, 0, .3, 9); } m.g = G.DECAL; m.mat(L.WHITE, [246, 246, 242]); for (let u = -31.4; u < -15; u += .78) H.top(u - .02, u + .02, .115, v - .9, v + .9); m.g = G.SOLID; }
   {
     const S = new Frame(m, -226, 2150, .6, .8);
     m.mat(L.WHITE, [240, 240, 238]);

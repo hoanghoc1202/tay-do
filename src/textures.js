@@ -7,6 +7,7 @@ import { NAMES, lines } from './blockdata.js';
 import { Rng, clamp } from './util.js';
 import { PDP_SIGNS } from './phandinhphung.js';
 import { VISIT_TEXT } from './visitdata.js';
+import { paintGo } from './gotex.js';
 import { HANG_DUA_SIGNS } from './hangdua.js';
 const S = 512, TAU = Math.PI * 2;
 const ctx2 = (w = S, h = S) => {
@@ -1560,6 +1561,7 @@ export async function paintAll(plates, put, progress, K = 1) {
       fit(VISIT_TEXT[n], 490, 38, FONTS[0], 800); c.fillText(VISIT_TEXT[n], 256, y + 33);
     }
   });
+  await paintGo(layer, { c, a, fill, rc, gr, fit, FONTS, R: () => R });
   for (let q = 0; q < 24; q++) {
     await layer('SIGN' + q, q < 16 ? 90 + q : 184 + q, () => {
       fill('#222', G5);
