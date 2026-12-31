@@ -42,6 +42,7 @@ export class Player {
     this.hero?.place(p[0], p[2], yaw, p[1]);
   }
   fly(x, y, z, yaw, pitch) {
+    if (this.hero?.plane) this.hero.place(this.hero.x, this.hero.z, this.hero.yaw, this.hero.y);
     const V = this.V;
     if (x != null) V.pos = [x, y, z]; else V.pos[1] += 1.5;
     V.near = undefined;
@@ -55,6 +56,7 @@ export class Player {
     this.boat = null;
   }
   ride(b) {
+    if (this.hero?.plane) this.hero.place(this.hero.x, this.hero.z, this.hero.yaw, this.hero.y);
     this.boat = b;
     this.mode = 'boat';
     this.look = 0;

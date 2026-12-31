@@ -265,6 +265,7 @@ export class Fight {
     s.show = G.clock;
     s.w = 0;
     const dead = m.hp <= 0;
+    if (!m.kid && !m.cop && !dead) m.retaliateUntil = G.clock + 14;
     if (m.st === 'sit' || m.job) { T.drop(m, f, 1.6); } else if (dead || M.down) {
       T.drop(m, f, M.push * .8);
       if (dead) {
@@ -280,12 +281,12 @@ export class Fight {
     }
     if (m.cop) G.cops.grab = 0;
     else if (!dead && m.st !== 'fall' && m.st !== 'fight') {
-      if (!m.fem && !m.kid && m.name !== 'tay' && (m.id % 3 === 0 || m.foe)) {
+      if (m.retaliateUntil > G.clock || m.foe) {
         m.st = 'fight';
         m.t = 14;
         m.q.length = 0;
       } else T.flee(m, he.x, he.z);
-    }
+    } else if (m.st === 'fight') m.t = 14;
     if (random() < .6) T.say(m, pick(m.cop ? SAY.cop : m.foe ? SAY.foe : SAY.hurt), 2.2);
     T.panic(m.x, m.z, 11, m);
   }
@@ -344,6 +345,8 @@ export class Fight {
       if (!m.foe || hd > 40) {
         m.st = m.plan ? 'walk' : 'stay';
         if (hd > 22 && !m.foe) m.hp = 3;
+        s.w = s.tk = 0;
+        return [null, 0];
       }
     }
     if (quiet(he) || quiet(m)) { // no blows on the memorial square: passers-by calm down, mission foes wait outside

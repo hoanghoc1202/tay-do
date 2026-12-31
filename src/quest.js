@@ -668,17 +668,9 @@ export class Quest {
     if (h.st === 'foot') h.knock(1, true);
     G.snd?.('rot');
     const lose = min(500000, to(this.s.money * .1));
-    this.fade(lose ? `Xỉu rồi! Bà con đưa về bến, hết ${vnd(lose)} tiền thuốc` : 'Xỉu rồi! Bà con đưa về bến', () => {
+    this.fade(lose ? `Xỉu rồi! Bà con đưa về nhà, hết ${vnd(lose)} tiền thuốc` : 'Xỉu rồi! Bà con đưa về nhà', () => {
       this.s.money -= lose;
-      if (h.ride) {
-        h.ride.rider = null;
-        h.ride.on = false;
-        h.ride = null;
-        h.hidden = false;
-      }
-      const p = this.spot(72, -40);
-      h.place(p[0], p[2], .7, p[1]);
-      h.hp = h.max;
+      G.respawn();
       G.busy = false;
       this.fainting = 0;
       if (c && this.cur === c) this.enter(i);
@@ -1516,9 +1508,6 @@ export class Quest {
   }
   hud(dt) {
     const G = this.G, h = G.hero, s = this.s, c = this.cur, T = this.target();
-    $('#hp i').style.transform = `scaleX(${clamp(h.hp / h.max, 0, 1)})`;
-    $('#st i').style.transform = `scaleX(${clamp(h.st1 / 100, 0, 1)})`;
-    $('#st').classList.toggle('low', h.st1 < 15);
     {
       const v = h.st === 'ride' && h.ride.kind !== 'sampan' ? h.ride : null, e = $('#nos'), f = $('#cond');
       if (e.hidden !== !v) e.hidden = f.hidden = !v;

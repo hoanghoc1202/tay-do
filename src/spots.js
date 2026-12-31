@@ -1,4 +1,5 @@
 // Places you can jump to. at = [x, z, look-at x, look-at z, pitch°] on foot, or fly = [x, y, z, yaw°, pitch°].
+import { AIRPORT_SPOT } from './airport.js';
 import { ROOMS } from './rooms.js';
 import { MEMORIAL } from './ninhkieu.js';
 import { xuanThuyPoint } from './xuanthuy.js';
@@ -48,6 +49,7 @@ export const SPOTS = [
     at: [-424, 3, -448, -24, 12],
     m: [-450, -22]
   },
+  AIRPORT_SPOT,
   { id: 'nhaco', name: 'Nhà cổ Bình Thủy', sub: 'Vườn lan, cầu thang cong, đường Bùi Hữu Nghĩa', at: [-4196.6, -3697.6, -4213, -3715, 4], m: [-4213, -3715] },
   { id: 'xuan-thuy-3', name: 'Góc Xuân Thủy – Đường số 3', sub: 'Dãy nhà trắng, ban công cong và sân cây', at: [...xuanThuyPoint(2, 10), ...xuanThuyPoint(-20, -4), 8], m: xuanThuyPoint(-9, -4), onlineOnly: true },
   { id: 'phat', name: 'Chùa Phật Học', sub: 'Đại lộ Hòa Bình', at: [-429, 14, -416.5, 28.4, 13], m: [-416, 30] },
@@ -127,4 +129,4 @@ export const SPOTS = [
   { id: 'di', name: 'Ngồi tàu dạo sông', sub: 'Một vòng sông Cần Thơ', ride: true, m: [118, 30] },
   { id: 'tren', name: 'Ngắm từ trên cao', sub: 'Bay phía trên bến sông', fly: [205, 78, 62, -118, -19], m: [205, 62] },
   ...CAI_RANG_SPOTS
-].map(s => ({ ...s, group: s.id.startsWith('cr-') || s.id === 'go' ? 'Cái Răng' : s.id === 'nhaco' ? 'Bình Thủy' : s.ride || s.fly ? 'Trải nghiệm' : 'Ninh Kiều' }));
+].map(s => ({ ...s, group: s.id.startsWith('cr-') || s.id === 'go' ? 'Cái Răng' : ['nhaco', 'san-bay'].includes(s.id) ? 'Bình Thủy' : s.ride || s.fly ? 'Trải nghiệm' : 'Ninh Kiều' }));

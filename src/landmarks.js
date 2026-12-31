@@ -1,5 +1,6 @@
 // The recognisable places: old market, footbridge, pier, temples, cathedral, night market gate and the great bridge.
 import { blockMarks, senseCity } from './compounds.js';
+import { airportMeshes } from './airport.js';
 import { MB, Frame, F, G } from './mesh.js';
 import { L } from './layers.js';
 import { lantern } from './lantern.js';
@@ -540,6 +541,7 @@ export function landmarks(city) {
   const fam = famous({ fin, solid, lamp, led, face, ringFace, archWall, band });
   const list = [
     ...fam.list,
+    ...airportMeshes({ fin, solid }),
     footbridge(city),
     pier(city),
     letters(city),

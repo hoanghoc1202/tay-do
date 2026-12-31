@@ -1,4 +1,5 @@
 // Everything drawn over the 3D picture: start screen, clock, small map, places, big map, settings, touch controls.
+import { airfieldContains } from './airport.js';
 import { MapView } from './mapview.js';
 import { SPOTS } from './spots.js';
 import { clamp } from './util.js';
@@ -293,9 +294,29 @@ export class UI {
       if (document.activeElement !== $('#time')) $('#time').value = h;
     }
     if (document.body.classList.contains('bare')) return;
+    const hero = G.hero, hp = Math.ceil(hero.hp), max = hero.max;
+    if (hp !== this.hp || max !== this.maxHp) {
+      this.hp = hp;
+      this.maxHp = max;
+      $('#hp-label').textContent = `Máu ${hp}/${max}`;
+      $('#hp i').style.transform = `scaleX(${hp / max})`;
+    }
+    $('#st i').style.transform = `scaleX(${hero.st1 / 100})`;
+    $('#st').classList.toggle('low', hero.st1 < 15);
     if (touchy && now - (this.touchAt || 0) >= 140) {
       this.touchAt = now;
       this.updateTouch();
+    }
+    if (now - (this.flightAt || 0) > 100) {
+      this.flightAt = now;
+      const el = $('#flight-status'), p = hero.plane;
+      const nearby = !G.intro && !G.busy && !this.open && G.nearPlane();
+      el.hidden = !p && !nearby;
+      if (!el.hidden) {
+        const text = p ? `${p.grounded ? 'Mặt đất' : 'Đang bay'} · ${Math.round(p.v * 3.6)} km/h · ${Math.round(p.y)} m`
+          : (touchy ? 'Chạm Lên máy bay để vào buồng lái' : 'F · Lên máy bay');
+        if (el.textContent !== text) el.textContent = text;
+      }
     }
     if (now - (this.pt || 0) > 350) {
       this.pt = now;
@@ -304,7 +325,10 @@ export class UI {
       const district = caiRangDistrict(G.city, x, z);
       const neighborhood = caiRangNeighborhood(G.city, x, z);
       $('#place span').textContent = neighborhood ? neighborhood + ' · Hưng Phú, Cần Thơ' : district ? district + ', Cần Thơ' : 'Ninh Kiều, Cần Thơ';
-      if (G.rooms.in) n = G.rooms.in.name;
+      if (airfieldContains(x, z)) {
+        n = 'Sân bay Cần Thơ';
+        $('#place span').textContent = 'Bình Thủy, Cần Thơ';
+      } else if (G.rooms.in) n = G.rooms.in.name;
       else if (G.P.mode === 'boat') n = 'Sông Cần Thơ';
       else {
         let m = 19;
@@ -646,6 +670,7 @@ export class UI {
     this.touchPad = $('#lift');
     this.touchUse = $('#touch-use');
     this.touchUse.onclick = () => this.G.use();
+    $('#touch-punch').onclick = () => { if (!this.G.I.lock && this.G.hero.st === 'foot') this.G.fight.hit('p'); };
     $('#touch-interact').onclick = () => this.G.interact();
     let id = null;
     const mv = e => {
@@ -702,14 +727,14 @@ export class UI {
     if (!this.touchPad) return;
     const G = this.G, hero = G.hero;
     const driving = hero.st === 'ride', flying = G.P.mode !== 'walk', lock = !!G.heist.pk;
-    const mode = flying ? 'fly' : driving ? 'drive' : lock ? 'lock' : 'foot';
+    const mode = hero.plane ? 'plane' : flying ? 'fly' : driving ? 'drive' : lock ? 'lock' : 'foot';
     if (this.touchPad.dataset.mode !== mode) {
       this.touchPad.dataset.mode = mode;
-      $('#up').textContent = flying ? 'Lên' : 'Nhảy';
+      $('#up').textContent = flying || hero.plane ? 'Lên' : 'Nhảy';
       if (!driving) { G.I.jgas = 0; G.I.jbrake = false; }
     }
     const vehicle = mode === 'foot' && (hero.st === 'foot' || hero.st === 'swim') && !hero.air ? G.rideNearby() : null;
-    const label = driving ? (hero.ride?.K.type === 'boat' ? 'Xuống ghe' : 'Xuống xe')
+    const label = hero.plane ? 'Xuống máy bay' : G.nearPlane() ? 'Lên máy bay' : driving ? (hero.ride?.K.type === 'boat' ? 'Xuống ghe' : 'Xuống xe')
       : lock ? 'Bẻ khóa' : vehicle?.K.type === 'boat' ? 'Lên ghe'
         : vehicle && (G.heist.locked(vehicle) || vehicle.ai) ? 'Cướp xe' : 'Lên xe';
     if (this.touchUse.textContent !== label) this.touchUse.textContent = label;

@@ -1,4 +1,5 @@
 // Hand-made layout of the Ninh Kieu waterfront: smooth quay, promenade, lawns, plazas. Shared by the workers and the page.
+import { airfieldContains } from './airport.js';
 import { PLOTS } from './famous.js';
 import { openRooms } from './rooms.js';
 import { segDist, clamp, sstep, hash } from './util.js';
@@ -231,6 +232,7 @@ export function adorn(city) {
     return [d, sstep(0, 9, Math.min(s, q.L - s))];
   };
   city.special = [
+    { bb: [-9600, -6500, -7100, -4900], bare: true, fn: airfieldContains },
     { bb: MEMORIAL_BOUNDS, bare: true, fn: memorialClear },
     { bb, bare: true, fn: (x, z) => {
       const [d, s] = q.near(x, z);

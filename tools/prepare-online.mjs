@@ -7,6 +7,7 @@ const out = new URL('../build/vercel-online/', import.meta.url);
 for (const dir of ['api', 'public', 'src']) await mkdir(new URL(dir, out), { recursive: true });
 for (const [source, target] of [
   ['api/online.mjs', 'api/online.mjs'],
+  ['src/airframes.mjs', 'src/airframes.mjs'],
   ['src/profile.js', 'src/profile.js'],
   ...['appearance', 'combatmoves', 'ninhkieu', 'mesh', 'layers'].map(name => [`src/${name}.js`, `src/${name}.js`])
 ]) await copyFile(new URL('../' + source, import.meta.url), new URL(target, out));

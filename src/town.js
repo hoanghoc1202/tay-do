@@ -432,6 +432,8 @@ export class Town {
   }
   // ---- questions the hero asks
   block(x, z, r, y, me) {
+    for (const plane of this.G.planes)
+      if (plane.blocks(x, z, r, y) && !this.G.online?.occupied(plane)) return true;
     for (const o of this.rides) {
       if (o === me?.ride || o.gone || abs(o.y - y) > 1.6) continue;
       const dx = x - o.x, dz = z - o.z;
@@ -687,6 +689,13 @@ export class Town {
     if (this.rides.some(r => r.gone)) {
       for (const r of this.rides) if (r.gone) for (const m of r.crew || []) m.dead = 1;
       this.rides = this.rides.filter(r => !r.gone);
+    }
+    for (const r of this.rides) {
+      if (r.K.type === 'boat') continue;
+      if (foot && !he.ride)
+        he.trafficImpact(r, r.x, r.y, r.z, r.yaw, r.v, r.K.half, r.lastTrafficX, r.lastTrafficZ);
+      r.lastTrafficX = r.x;
+      r.lastTrafficZ = r.z;
     }
     if (foot && he.st === 'ride') this.mow(he.ride, dt);
   }
@@ -961,7 +970,7 @@ export class Town {
         if (m.cop) {
           m.st = 'chase';
           m.hp = 4;
-        } else if (m.foe && m.hp > 0) {
+        } else if ((m.foe || m.retaliateUntil > this.G.clock) && m.hp > 0) {
           m.st = 'fight';
           m.t = 20;
         } else if (m.foe) {

@@ -1,4 +1,5 @@
 // Streams map tiles from the workers and answers "what is around here" questions.
+import { airfieldContains } from './airport.js';
 import { PARKED, AUTO } from './fleet.js';
 import { segDist } from './util.js';
 import { bridgeShoulder, roadSample } from './bridges.js';
@@ -302,6 +303,7 @@ export class World {
   }
   floor(x, z, y) {
     if (this.indoor) return this.indoor.floor(x, z, y);
+    if (x < -7100 && airfieldContains(x, z)) return .08;
     const access = pdpAccess(x, z, y) || memorialAccess(x, z, y);
     if (access && !access.blocked) return access.floor;
     if (roomAt(x, z)) return Y0;
@@ -371,6 +373,13 @@ export class World {
       o.B = (this.city.blocks || []).filter(b => cx + 8 >= b.bb[0] && cx - 8 <= b.bb[2] && cz + 8 >= b.bb[1] && cz - 8 <= b.bb[3]);
     }
     return o;
+  }
+  flightBlocked(x, y, z) {
+    if (y > 170) return false;
+    const building = houseAt(this.city, x, z, 1);
+    if (building >= 0) return y < 2 + 3.6 * this.city.bk[building * 4 + 1];
+    if (building === -2 && y < 14) return true;
+    return y < 23 && this.solid(x, z, 1, y) || y < 4 && this.prop(x, z, 1, y);
   }
   hit(x, z, r, y) {
     if (this.indoor) return this.indoor.hit(x, z, r, y);
