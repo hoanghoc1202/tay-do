@@ -206,6 +206,26 @@ export class UI {
     $('#intro-story').textContent = name
       ? `${name} về lại bến Ninh Kiều. Đi bộ, chạy xe, lái ghe, kiếm tiền và lần theo bảy bông sen đèn giấu khắp phố.`
       : 'Về lại bến Ninh Kiều. Đi bộ, chạy xe, lái ghe, kiếm tiền và lần theo bảy bông sen đèn giấu khắp phố.';
+    if (this.G.ios) {
+      $('#intro-story').textContent += this.G.recovered
+        ? ' Lần vào trước bị gián đoạn. Game đang mở ở chế độ nhẹ, không tiếng; bàn chơi vẫn được giữ.'
+        : ' iPhone khởi động không tiếng. Bạn có thể bật âm thanh sau trong Cài đặt.';
+    }
+    const audio = $('#mobile-audio'), enable = $('#enable-audio');
+    audio.hidden = !this.G.ios;
+    enable.disabled = this.G.safe || !!this.G.sound.ready;
+    enable.textContent = this.G.safe ? 'Chế độ nhẹ đang tắt âm thanh' : this.G.sound.ready ? 'Âm thanh đã bật' : 'Bật âm thanh';
+    enable.onclick = async () => {
+      enable.disabled = true; enable.textContent = 'Đang bật âm thanh…';
+      try {
+        await this.G.sound.open();
+        if (!this.G.sound.ready) throw new Error('Audio unavailable');
+        enable.textContent = 'Âm thanh đã bật';
+      } catch {
+        enable.disabled = false; enable.textContent = 'Thử bật lại âm thanh';
+        this.toast('Chưa bật được âm thanh. Bạn vẫn chơi tiếp không tiếng được nhé.', 4000);
+      }
+    };
     for (const k of ['music', 'sfx']) {
       const e = $('#v-' + k);
       e.value = this.G.sound.vol[k];

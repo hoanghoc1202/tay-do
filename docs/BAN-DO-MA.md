@@ -6,6 +6,7 @@ Mọi tệp nằm trong `src`.
 
 | Phần | Tệp chính |
 |---|---|
+| Khởi động và phục hồi phiên iPhone bị gián đoạn | `mobile-session.js`, `main.js`; hướng dẫn: `../docs/IPHONE.md` |
 | Cảm giác lái: ga, thắng, độ bám, drift, sang số | `tire.js` |
 | Danh sách loại xe, tốc độ, va chạm, đèn xe | `drive.js` |
 | Khoang lái nhìn từ trong xe (phím V) | `cabin.js` (táp lô, vô lăng, kim, cần gạt mưa), `hero.js` đoạn `camera` |

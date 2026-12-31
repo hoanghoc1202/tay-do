@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {mobileSession} from '../src/mobile-session.js';
+const values=new Map([['save',{money:123,pos:[1,2]}]]), store={get:(k,d)=>values.has(k)?values.get(k):d,set:(k,v)=>values.set(k,v)};
+const first=mobileSession(store,true);
+assert.equal(first.safe,false);
+first.begin();
+assert.equal(values.get('ios-starting'),true);
+assert.equal(mobileSession(store,true).safe,true,'A reload during entry needs recovery');
+assert.equal(mobileSession(store,false).safe,false,'Do not change desktop startup');
+for(let i=0;i<90;i++)first.frame(.1);
+assert.equal(values.get('ios-starting'),false,'Only successful gameplay clears the pending entry');
+assert.equal(mobileSession(store,true).safe,false);
+assert.equal(mobileSession(store,false,true).safe,true,'Explicit safe mode still works');
+assert.deepEqual(values.get('save'),{money:123,pos:[1,2]},'Recovery must preserve the save');
+console.log('Interrupted iPhone entry, successful recovery and save preservation: PASS');

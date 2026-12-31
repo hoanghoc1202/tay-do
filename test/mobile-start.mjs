@@ -8,6 +8,7 @@ const types = { html: 'text/html; charset=utf-8', js: 'text/javascript', gz: 'ap
 const stage = new URL('../build/vercel-online/public/', import.meta.url);
 let server;
 const iphone = process.argv.includes('--iphone');
+const stalled = process.argv.includes('--stalled-audio');
 const origin = process.argv.slice(2).find(arg => arg.startsWith('http'))?.replace(/\/$/, '') || await (async () => {
   server = createServer(async (req, res) => {
     const file = req.url === '/' ? 'index.html' : req.url.slice(1);
@@ -50,6 +51,9 @@ try {
       return decode.call(this, bytes, ...args);
     };
   });
+  if (stalled) await page.evaluateOnNewDocument(() => {
+    AudioContext.prototype.resume = () => new Promise(() => {});
+  });
   await page.setRequestInterception(true);
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
@@ -69,8 +73,20 @@ try {
   await page.type('#player-name', 'Thử di động');
   await page.tap('#go-in');
   await page.waitForSelector('#stick', { visible: true });
-  await page.waitForFunction(() => !GAME.intro && GAME.sound.ready, { timeout: 60000 });
-  assert.ok(requests.some(path => path.startsWith('/assets/sound-')));
+  await page.waitForFunction(iphone => !GAME.intro && (iphone || GAME.sound.ready), { timeout: 60000 }, iphone);
+  if (iphone) {
+    assert.equal(await page.evaluate(() => GAME.sound.ctx), undefined, 'iPhone should enter play without starting native audio');
+    assert.ok(!requests.some(path => path.startsWith('/assets/sound-')), 'iPhone must not fetch audio during entry');
+    assert.equal(await page.evaluate(() => GAME.R.q.dyn), 512);
+    await page.evaluate(() => GAME.ui.panel('set'));
+    await page.tap('#enable-audio');
+    if (stalled) {
+      await page.waitForFunction(() => document.querySelector('#enable-audio').textContent === 'Thử bật lại âm thanh', { timeout: 15000 });
+      assert.equal(await page.evaluate(() => GAME.sound.ctx), undefined);
+    } else await page.waitForFunction(() => GAME.sound.ready, { timeout: 60000 });
+    await page.evaluate(() => GAME.ui.panel(null));
+  }
+  assert.equal(requests.some(path => path.startsWith('/assets/sound-')), !stalled);
   if (iphone) {
     assert.equal(await page.evaluate(() => GAME.sound.L.song === undefined), true);
     await page.evaluate(() => {
@@ -82,6 +98,19 @@ try {
   await page.waitForFunction(clock => GAME.clock > clock + 1, {}, await page.evaluate(() => GAME.clock));
   assert.deepEqual(errors.slice(0, 3), []);
   if (iphone) assert.equal(await page.evaluate(() => window.sizes), 0, 'Canvas should keep its backing size between frames');
+
+  if (iphone) {
+    await page.evaluate(() => localStorage.setItem('taydo.ios-starting', 'true'));
+    await page.reload();
+    await waitReady();
+    await page.waitForSelector('#load', { hidden: true });
+    assert.equal(await page.evaluate(() => GAME.recovered && GAME.safe), true, 'Interrupted play should recover automatically');
+    assert.match(await page.$eval('#intro-story', e => e.textContent), /Lần vào trước bị gián đoạn/);
+    assert.ok(await page.$eval('#enable-audio', e => e.disabled));
+    await page.tap('#go-in');
+    await page.waitForSelector('#stick', { visible: true });
+    assert.equal(await page.evaluate(() => GAME.sound.ctx), undefined);
+  }
 
   await page.$eval('#view', canvas => canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })));
   await page.waitForSelector('#sorry', { visible: true });

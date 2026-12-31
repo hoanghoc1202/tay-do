@@ -5,6 +5,12 @@ import { RADIO } from './say.js';
 import { clamp, lerp } from './util.js';
 const { sin, cos, abs, min, max, hypot, exp, random } = Math, pick = a => a[random() * a.length | 0];
 const MUSIC = ['ben-chieu', 'doc-song', 'cho-dem', 'nuoc-rong', 'bolero', 'khuya'];
+const audioWait = (promise, ms) => {
+  let timer;
+  return Promise.race([promise, new Promise((_, reject) => {
+    timer = setTimeout(() => { const error = new Error('Audio timeout'); error.name = 'AudioTimeout'; reject(error); }, ms);
+  })]).finally(() => clearTimeout(timer));
+};
 export const key = s => {
   let h = 5381;
   for (const c of s) h = (h * 33 ^ c.codePointAt(0)) >>> 0;
@@ -52,15 +58,26 @@ export class Sound {
     this.E = [];
     this.vol = { music: .8, sfx: 1, ...(G.store.get('vol', {})) };
     this.wait = {};
+    this.failed = new Set();
     this.st = G.store.get('radio', 1);
     this.ear = false;
     this.djT = 40;
-    G.snd = (n, v = 1, src, text) => this.sfx && this.event(n, v, src, text);
+    G.snd = (n, v = 1, src, text) => this.ready && this.sfx && this.event(n, v, src, text);
   }
   // must be called from a click or a key
-  async open() {
+  open() {
+    if (this.opening) return this.opening;
+    return this.opening = this.init().catch(error => {
+      this.ready = false;
+      this.ctx?.close().catch(() => 0);
+      this.ctx = this.main = this.mus = this.sfx = this.duck = this.amb = undefined;
+      this.L = {}; this.E = [];
+      throw error;
+    }).finally(() => { this.opening = null; });
+  }
+  async init() {
     if (this.ctx) {
-      await this.ctx.resume();
+      await audioWait(this.ctx.resume(), 4000);
       return;
     }
     const Audio = window.AudioContext || window.webkitAudioContext;
@@ -83,9 +100,10 @@ export class Sound {
     this.sfx = g(this.main, this.vol.sfx);
     this.duck = g(this.mus, 1);
     this.amb = g(this.sfx, .8);
+    await audioWait(C.resume(), 4000);
     const first = Object.keys(DATA).filter(k => !/^v|^j-|-/.test(k) && !MUSIC.includes(k));
     first.push('j-xong', 'j-tim', 'j-rot', 'j-tien');
-    const batch = this.G.touchy ? 6 : first.length;
+    const batch = this.G.ios ? 1 : this.G.touchy ? 6 : first.length;
     for (let i = 0; i < first.length; i += batch)
       await Promise.all(first.slice(i, i + batch).map(k => this.load(k)));
     {
@@ -266,12 +284,21 @@ export class Sound {
   }
   async load(k) {
     if (this.B[k]) return this.B[k];
+    if (this.failed.has(k) || this.decoderStalled) return null;
     const s = DATA[k];
     if (!s) return null;
     return this.wait[k] ||= (async () => {
       try {
         const bytes = await readAsset(s);
-        return this.B[k] = await this.ctx.decodeAudioData(bytes.buffer);
+        if (bytes.length >= 4 && new DataView(bytes.buffer, bytes.byteOffset, 4).getUint32(0) === 0x4f676753 &&
+            !document.createElement('audio').canPlayType('audio/ogg')) {
+          this.failed.add(k); return null;
+        }
+        try { return this.B[k] = await audioWait(this.ctx.decodeAudioData(bytes.buffer), 6000); }
+        catch (error) {
+          if (error.name === 'AudioTimeout') this.decoderStalled = true;
+          this.failed.add(k); return null;
+        }
       } catch { return null; } finally { delete this.wait[k]; }
     })();
   }

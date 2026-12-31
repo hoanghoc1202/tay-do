@@ -38,15 +38,18 @@ import { Loose } from './loose.js';
 import { Hands } from './hands.js';
 import { Online } from './online.js';
 import { route, smooth } from './route.js';
+import { mobileSession } from './mobile-session.js';
 const $ = s => document.querySelector(s),
   G = window.GAME = { ready: false, flow: true },
   cv = $('#view'),
   H = Object.fromEntries(new URLSearchParams(location.hash.slice(1))),
-  safe = H.safe === '1',
   ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
+  mobile = mobileSession(store, ios, H.safe === '1'),
+  safe = mobile.safe,
   compact = ios || safe,
   D = Math.PI / 180;
 G.touchy = touchy;
+G.ios = ios; G.safe = safe; G.recovered = mobile.recovered;
 G.store = store;
 let graphicsLost = false;
 cv.addEventListener('webglcontextlost', e => {
@@ -213,9 +216,12 @@ async function start() {
     W.t0 = 0;
   };
   const startSound = () => {
-    if (!safe) G.sound.open().catch(error => console.warn('Âm thanh:', error));
+    // Do not start native audio decoding alongside the first playable frame on
+    // iPhone. The player can explicitly enable it later in Settings.
+    if (!safe && !ios) G.sound.open().catch(error => console.warn('Âm thanh:', error));
   };
   G.start = (fresh, name) => {
+    mobile.begin();
     document.body.classList.remove('intro');
     G.intro = false;
     startSound();
@@ -240,6 +246,7 @@ async function start() {
     G.quest.had = true;
   };
   G.startOnline = (name, [x, z]) => {
+    mobile.begin();
     const pier = SPOTS.find(spot => spot.id === 'ben');
     G.quest.s.playerName = name;
     G.quest.reset();
@@ -641,6 +648,7 @@ async function start() {
     requestAnimationFrame(loop);
     if (!G.pause) {
       G.step(dt, now);
+      if (!G.intro) mobile.frame(dt);
       if (!G.free) ui.tick(now);
     }
   };

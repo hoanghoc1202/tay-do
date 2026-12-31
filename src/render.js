@@ -441,7 +441,7 @@ export class Renderer {
   }
   quality(name) {
     const q = { ...QUAL[name] };
-    if (this.compact) Object.assign(q, { sm: 512, r0: 150, r1: 600 });
+    if (this.compact) Object.assign(q, { sm: 512, dyn: 512, r0: 150, r1: 600, hq: 0, msaa: 0, ao: 0, bump: 0, soft: 0 });
     return q;
   }
   setQuality(name) {
