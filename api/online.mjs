@@ -4,6 +4,8 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { createClient } from 'redis';
 import { cleanName, validName } from '../src/profile.js';
 import { DEFAULT_LOOK, validLook } from '../src/appearance.js';
+import { MOVES, strikeRadius } from '../src/combatmoves.js';
+import { memorialQuiet } from '../src/ninhkieu.js';
 
 const peers = new Map();
 const visitors = new Map();
@@ -47,6 +49,7 @@ function getSharedRoom() {
     shared = Promise.all([publisher.connect(), subscriber.connect()]).then(() => subscriber.subscribe(channel, wire => {
       const event = JSON.parse(wire);
       if (event.instance === instance) return;
+      if (event.strike) deliverStrike(event.strike);
       if (event.leave) visitors.delete(event.leave);
       if (event.player) visitors.set(event.player.id, { player: event.player, expires: Date.now() + 12000 });
       dirty = true;
@@ -94,11 +97,19 @@ const tick = setInterval(() => {
   const players = [];
   for (const peer of peers.values()) if (peer.player) players.push(peer.player);
   for (const visitor of visitors.values()) players.push(visitor.player);
-  const snapshot = JSON.stringify({ type: 'players', players });
+  const rooms = new Map();
+  for (const player of players) {
+    const room = player.room ?? null;
+    if (!rooms.has(room)) rooms.set(room, []);
+    rooms.get(room).push(player);
+  }
+  const snapshots = new Map([...rooms].map(([room, list]) => [
+    room, JSON.stringify({ type: 'players', players: list, total: players.length })
+  ]));
   for (const [socket, peer] of peers) {
     if (!peer.player || socket.readyState !== WebSocket.OPEN) continue;
     if (socket.bufferedAmount > 65536) socket.terminate();
-    else socket.send(snapshot);
+    else socket.send(snapshots.get(peer.player.room ?? null));
   }
 }, 100);
 tick.unref();
@@ -110,6 +121,36 @@ const rideLimits = [100, 2, 2, 2, 1, 1, 1];
 const validRide = ride => Array.isArray(ride) && ride.length === 8 &&
   typeof ride[0] === 'string' && /^[a-z0-9_]{1,18}$/.test(ride[0]) &&
   ride.slice(1).every((value, i) => Number.isFinite(value) && Math.abs(value) <= rideLimits[i] && (i < 4 || value >= 0));
+const roomLevels = { bank: 12, hotel: 27, vincom: 6, go: 2 };
+const validRoom = room => {
+  if (room == null) return true;
+  const name = typeof room === 'string' && /^(bank|hotel|vincom|go):(0|[1-9]\d?)$/.exec(room);
+  return !!name && Number(name[2]) < roomLevels[name[1]];
+};
+const validAttack = value => Array.isArray(value) && value.length === 2 &&
+  typeof value[0] === 'string' && Object.hasOwn(MOVES, value[0]) &&
+  Number.isSafeInteger(value[1]) && value[1] > 0;
+
+function deliverStrike({ target, attacker, move, time }) {
+  if (Date.now() - time > 1300) return false;
+  for (const [socket, peer] of peers) {
+    const victim = peer.player;
+    if (victim?.id !== target) continue;
+    const room = victim.room ?? null;
+    if (!victim.foot || room !== (attacker.room ?? null) || Math.abs(victim.y - attacker.y) > 1.35 ||
+        memorialQuiet(victim.x, victim.z) < 0) return true;
+    const dx = victim.x - attacker.x, dz = victim.z - attacker.z;
+    const reach = MOVES[move].r * .7;
+    if (Math.hypot(dx - Math.sin(attacker.yaw) * reach, dz - Math.cos(attacker.yaw) * reach) > strikeRadius(move) + .34)
+      return true;
+    const blocked = !!victim.block && move !== 'sweep' &&
+      -(dx * Math.sin(victim.yaw) + dz * Math.cos(victim.yaw)) >= .30 * Math.hypot(dx, dz);
+    const damage = Math.max(1, Math.round(12 * MOVES[move].p * (blocked ? .25 : 1)));
+    send(socket, { type: 'struck', room, x: attacker.x, y: attacker.y, z: attacker.z, damage, blocked });
+    return true;
+  }
+  return false;
+}
 
 sockets.on('connection', socket => {
   socket.on('error', () => {});
@@ -146,10 +187,29 @@ sockets.on('connection', socket => {
       return;
     }
     const now = Date.now();
-    if (message.type !== 'move' || now - peer.lastMove < 60 || !validState(message.state)) return;
+    if (message.type === 'strike') {
+      const attacker = peer.player, [move, attackId] = attacker.attack || [];
+      if (!attacker.foot || !move || message.move !== move || message.attackId !== attackId ||
+          attackId <= (peer.lastAttack || 0) || now - (peer.lastStrike || 0) < 180 ||
+          now - peer.lastMove > 550 || memorialQuiet(attacker.x, attacker.z) < 0 ||
+          typeof message.target !== 'string' || message.target.length !== 36 || message.target === attacker.id) return;
+      peer.lastAttack = attackId;
+      peer.lastStrike = now;
+      const strike = { target: message.target, attacker, move, time: now };
+      if (!deliverStrike(strike) && visitors.has(strike.target)) publish({ strike });
+      return;
+    }
+    if (message.type !== 'move' || now - peer.lastMove < 60 || !validState(message.state) || !validRoom(message.room)) return;
     peer.lastMove = now;
     const [x, y, z, yaw, speed, vy] = message.state;
-    Object.assign(peer.player, { x, y, z, yaw, speed, vy, air: message.air === true, ride: validRide(message.ride) ? message.ride : null });
+    const room = message.room ?? null;
+    const ride = !room && validRide(message.ride) ? message.ride : null;
+    const foot = !ride && message.foot === true;
+    Object.assign(peer.player, {
+      x, y, z, yaw, speed, vy, room, ride, foot, air: message.air === true,
+      attack: foot && validAttack(message.attack) ? message.attack : null,
+      block: foot && message.block === true
+    });
     if (validLook(message.look)) peer.player.look = message.look;
     peer.changed = dirty = true;
   });

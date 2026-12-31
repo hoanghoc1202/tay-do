@@ -6,6 +6,7 @@ import { gpu } from './render.js';
 import { cleanName, validName, NAME_LIMIT } from './profile.js';
 import { caiRangDistrict, caiRangNeighborhood } from './cairang.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const SOLO_SPOTS = SPOTS.filter(s => !s.onlineOnly);
 export const touchy = matchMedia('(pointer:coarse)').matches;
 const store = {
   get(k, d) {
@@ -45,16 +46,17 @@ export class UI {
         G.go(s);
       };
       const group = groups.find(g => g.name === s.group);
-      group.box.append(b); group.items.push({ b, text: fold(s.name + ' ' + s.sub + ' ' + s.group) });
+      group.box.append(b); group.items.push({ b, spot: s, text: fold(s.name + ' ' + s.sub + ' ' + s.group) });
     }
     const input = $('#spot-search');
     this.filterSpots = () => {
       const query = fold(input.value).trim(), words = query.split(/\s+/).filter(Boolean);
       let total = 0, shown = 0;
+      const spots = this.spots;
       for (const g of groups) {
         if (!this.spotQuery && query) g.open = g.box.open;
         let n = 0;
-        for (const item of g.items) { item.b.hidden = !words.every(w => item.text.includes(w)); if (!item.b.hidden) n++; }
+        for (const item of g.items) { item.b.hidden = !spots.includes(item.spot) || !words.every(w => item.text.includes(w)); if (!item.b.hidden) n++; }
         g.box.hidden = !n; g.count.textContent = n;
         if (query || this.spotQuery) g.box.open = query ? true : g.open;
         total += n; if (n) shown++;
@@ -79,6 +81,7 @@ export class UI {
     };
     this.filterSpots();
     $$('[data-act]').forEach(b => b.onclick = () => this.act(b.dataset.act));
+    $('#return-title').onclick = () => G.online.leave();
     $('#start-form').onsubmit = e => {
       e.preventDefault();
       this.start();
@@ -254,6 +257,7 @@ export class UI {
     }
     this.sync();
   }
+  get spots() { return this.G.online?.active ? SPOTS : SOLO_SPOTS; }
   sync() {
     const G = this.G, m = G.P.mode;
     $$('[data-w]').forEach(b => b.classList.toggle('on', b.dataset.w === G.sky?.mode));
@@ -382,7 +386,7 @@ export class UI {
           g.fill();
         }
       }
-    for (const p of SPOTS) {
+    for (const p of this.spots) {
       if (!p.at) continue;
       let x = (p.m[0] - V.pos[0]) * k, z = (p.m[1] - V.pos[2]) * k;
       if (Math.hypot(x, z) > S * .47) continue;
@@ -472,14 +476,14 @@ export class UI {
     const g = cv.getContext('2d'), k = this.bk * r;
     const X = x => (x - this.bx) * k + W / 2, Z = z => (z - this.bz) * k + H / 2, keep = [];
     g.font = `700 ${13 * r}px "Be Vietnam Pro",sans-serif`;
-    for (const p of SPOTS)
+    for (const p of this.spots)
       if (!p.fly && !p.ride && this.bk >= .28)
         keep.push([X(p.m[0]) - 9 * r, Z(p.m[1]) - 11 * r, X(p.m[0]) + 14 * r + g.measureText(p.name).width, Z(p.m[1]) + 11 * r]);
     this.map.draw(g, W, H, this.bx, this.bz, k, { labels: true, dpr: r, keep });
     g.textAlign = 'left';
     g.textBaseline = 'middle';
     const used = [];
-    for (const p of SPOTS) {
+    for (const p of this.spots) {
       if (p.fly || p.ride) continue;
       const x = X(p.m[0]), z = Z(p.m[1]);
       if (x < -80 || x > W + 80 || z < -20 || z > H + 20) continue;

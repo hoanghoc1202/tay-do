@@ -2,6 +2,8 @@ import { Body, headM, pal } from './anim.js';
 import { KINDS, Ride, seat } from './drive.js';
 import { cleanName, validName } from './profile.js';
 import { appearanceColors, DEFAULT_LOOK, LOOK_FIELDS, MODELS, randomLook, validLook } from './appearance.js';
+import { MOVES } from './combatmoves.js';
+import { memorialQuiet } from './ninhkieu.js';
 
 const SEND_MS = 100;
 const DRAW_DISTANCE = 80;
@@ -39,6 +41,13 @@ class Visitor {
     this.z += (target.z - this.z) * blend;
     const turn = target.yaw - this.yaw;
     this.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * blend;
+    if (target.attack && this.attackId !== target.attack[1]) {
+      const [name, id] = target.attack;
+      this.attackId = id;
+      this.body.play(name, MOVES[name].d, { in: .05, out: .14 });
+    }
+    this.body.block = target.block ? 1 : 0;
+    this.body.guard = target.block ? 1 : 0;
     const ride = target.ride;
     const kind = ride?.[0];
     if (kind && Object.hasOwn(KINDS, kind) && KINDS[kind].type !== 'boat' && Object.hasOwn(actors.rides, kind)) {
@@ -166,8 +175,10 @@ export class Online {
         clearTimeout(timeout);
         this.name = message.name;
         this.id = message.id;
+        this.spawn = message.spawn;
         this.retry = 500;
         this.lastSent = 0;
+        this.previous = null;
         this.hudStatus.textContent = 'Đang chơi online';
         if (!this.active) {
           this.active = true;
@@ -178,7 +189,9 @@ export class Online {
           this.labels.hidden = false;
         }
       } else if (message.type === 'players' && this.active && this.id) {
-        this.receive(message.players);
+        this.receive(message.players, message.total);
+      } else if (message.type === 'struck' && this.active && this.id) {
+        this.takeStrike(message);
       }
     });
     socket.addEventListener('close', () => {
@@ -200,7 +213,7 @@ export class Online {
     });
   }
 
-  receive(players) {
+  receive(players, total = players.length) {
     const seen = new Set();
     for (const player of players) {
       if (player.id === this.id) continue;
@@ -216,9 +229,85 @@ export class Online {
       this.players.delete(id);
     }
     if (this.id) {
-      const status = `Phòng chung · ${seen.size + 1} người`;
+      const status = `Phòng chung · ${Math.max(seen.size + 1, total)} người`;
       if (this.hudStatus.textContent !== status) this.hudStatus.textContent = status;
     }
+  }
+
+  room() {
+    const mall = this.game.mall;
+    if (!mall.on) return null;
+    const visit = mall.visits;
+    return visit.on ? visit.site.id + ':' + visit.k : 'vincom:' + mall.k;
+  }
+
+  canFight() {
+    const { hero, busy, P, mall } = this.game;
+    return hero.st === 'foot' && hero.hp > 0 && !busy && P.mode === 'walk' &&
+      !mall.lift.in && (this.safeUntil ?? 0) <= performance.now();
+  }
+
+  clearTo(x, y, z) {
+    const { hero, W } = this.game;
+    for (const t of [.25, .5, .75]) {
+      if (W.hit(hero.x + t * (x - hero.x), hero.z + t * (z - hero.z), .10, hero.y + t * (y - hero.y)))
+        return false;
+    }
+    return true;
+  }
+
+  aim(score) {
+    const room = this.room(), hero = this.game.hero;
+    let target = null, best = Infinity;
+    for (const { target: player } of this.players.values()) {
+      if (!player.foot || (player.room ?? null) !== room || Math.abs(player.y - hero.y) > 1.35 ||
+          memorialQuiet(player.x, player.z) < 0) continue;
+      const value = score(player);
+      if (value >= best || !this.clearTo(player.x, player.y, player.z)) continue;
+      target = player;
+      best = value;
+    }
+    return target;
+  }
+
+  strike(x, z, reach, move) {
+    const socket = this.socket, attackId = this.game.hero.b.act?.attackId;
+    if (socket?.readyState !== WebSocket.OPEN || !this.canFight() || !attackId) return false;
+    const target = this.aim(p => {
+      const distance = Math.hypot(p.x - x, p.z - z);
+      return distance <= reach + .16 ? distance : Infinity;
+    });
+    if (!target) return false;
+    socket.send(JSON.stringify({ type: 'strike', target: target.id, move, attackId }));
+    return true;
+  }
+
+  takeStrike({ room, x, y, z, damage, blocked }) {
+    const G = this.game, h = G.hero;
+    if (room !== this.room() || !this.canFight() || G.fight.safe > 0 || Math.abs(h.y - y) > 1.4 ||
+        Math.hypot(h.x - x, h.z - z) > 2.65 || memorialQuiet(h.x, h.z) < 0 || !this.clearTo(x, y, z)) return;
+    h.damage(damage);
+    if (h.hp > 0 && !blocked) {
+      G.fight.buf = null;
+      h.b.play('flinch', .32, { s: 1 });
+    }
+    G.snd?.('punch', blocked ? .55 : 1);
+    G.quest.bars(1);
+  }
+
+  respawn() {
+    if (this.respawning) return;
+    const G = this.game, h = G.hero;
+    this.respawning = true;
+    if (h.st === 'foot') h.knock(1, true);
+    G.quest.fade('Bị hạ gục · Quay lại bến Ninh Kiều', () => {
+      G.go({ at: [...this.spawn, 81.1, -31.8, 5] });
+      h.b.fade(.1);
+      h.hp = h.max;
+      G.quest.bars(1);
+      this.safeUntil = performance.now() + 1200;
+      this.respawning = false;
+    });
   }
 
   send(now) {
@@ -235,7 +324,12 @@ export class Online {
     const ride = vehicle
       ? [vehicle.kind, ...[vehicle.v, vehicle.steer, vehicle.pitch, vehicle.roll, ...vehicle.col].map(round)]
       : null;
-    const data = JSON.stringify({ type: 'move', state, air: hero.air, ride, look: this.look });
+    const foot = this.canFight(), act = hero.b.act;
+    const attack = foot && act?.attackId ? [act.name, act.attackId] : null;
+    const data = JSON.stringify({
+      type: 'move', state, air: hero.air, ride, look: this.look, room: this.room(),
+      foot, attack, block: foot && !!this.game.fight.blocking
+    });
     if (data === this.previous && now - this.lastSent < 3000) return;
     this.lastSent = now;
     this.previous = data;
@@ -243,7 +337,11 @@ export class Online {
   }
 
   draw(actors, dt, aim, night) {
-    for (const player of this.players.values()) player.draw(actors, dt, this.game.V, aim, night);
+    const room = this.room();
+    for (const player of this.players.values()) {
+      if ((player.target.room ?? null) !== room) player.label.hidden = true;
+      else player.draw(actors, dt, this.game.V, aim, night);
+    }
   }
 
   disconnect() {
@@ -256,6 +354,7 @@ export class Online {
   }
 
   leave() {
+    if (!this.active) this.game.quest.save();
     this.disconnect();
     const url = new URL(location.href);
     const settings = new URLSearchParams(url.hash.slice(1));

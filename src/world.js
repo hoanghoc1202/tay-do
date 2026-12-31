@@ -1,6 +1,7 @@
 // Streams map tiles from the workers and answers "what is around here" questions.
 import { PARKED, AUTO } from './fleet.js';
-import { segDist, clamp } from './util.js';
+import { segDist } from './util.js';
+import { bridgeShoulder, roadSample } from './bridges.js';
 import { houseAt } from './tilegen.js';
 import { pip2, bulge, LOTUS_AT, GAPS } from './places.js';
 import { sd } from './sites.js';
@@ -239,7 +240,7 @@ export class World {
     let o = M.get(key);
     if (o) return o;
     const cx = (i + .5) * 16, cz = (j + .5) * 16, c = this.city;
-    o = { wet: null, E: [], S: null, at: null };
+    o = { wet: null, E: [], decks: [], S: null, at: null };
     let edge = false;
     const T = new Set([[0, 0], [8, 8], [-8, 8], [8, -8], [-8, -8]].map(q => c.tileOf(cx + q[0] * .999, cz + q[1] * .999)));
     if (T.has(-1) || T.size > 1) edge = true;
@@ -255,12 +256,29 @@ export class World {
     if (!edge) o.wet = this.wet0(cx, cz);
     for (const t of T)
       for (const e of c.tE[t] || []) {
-        const m = e.hw + (e.h ? (e.cls <= 4 ? 1.3 : .25) : Math.max(e.swL, e.swR));
-        for (let k = 1; k < e.n; k++)
-          if (segDist(cx, cz, e.x[k - 1], e.z[k - 1], e.x[k], e.z[k]) < m + 11.6 && !o.E.some(q => q[0] === e && q[1] === k)) o.E.push([e, k, m]);
+        if (e.custom) continue;
+        const m = e.hw + (e.h ? bridgeShoulder(e) : Math.max(e.swL, e.swR));
+        for (let k = 1; k < e.n; k++) {
+          if (segDist(cx, cz, e.x[k - 1], e.z[k - 1], e.x[k], e.z[k]) >= m + 11.6 || o.E.some(q => q[0] === e && q[1] === k)) continue;
+          const span = [e, k, m];
+          o.E.push(span);
+          if (e.h) o.decks.push(span);
+        }
       }
     M.set(key, o);
     return o;
+  }
+  bridgeFloor(x, z, y) {
+    let deck = null, best = Infinity;
+    for (const [e, k, width] of this.cell(x, z).decks) {
+      const [d, height] = roadSample(e, k, x, z);
+      if (d > width || !e.br && height < .05) continue;
+      const floor = height + (d > e.hw ? .2 : 0);
+      // Compare heights first where two decks cross, then prefer the nearer lane.
+      const score = Math.abs(y - floor) + (d / width) ** 2 * .16;
+      if (floor <= y + 1.12 && score < best) { best = score; deck = floor; }
+    }
+    return deck;
   }
   wet(x, z) {
     if (this.indoor) return false;
@@ -291,7 +309,7 @@ export class World {
     if (b != null) return b;
     const pr = c.places.pier(x, z);
     if (pr != null) return pr;
-    let best = null, g = 0, road = false;
+    let g = 0, road = false;
     const Q = this.floors;
     if (Q) { // raised floors and steps of the landmarks
       let h = 0;
@@ -302,26 +320,14 @@ export class World {
       }
       if (h > 0) return h;
     }
+    const deck = this.bridgeFloor(x, z, y);
+    if (deck !== null) return deck;
     for (const [e, k, m] of this.cell(x, z).E) {
-      {
-        const ax = e.x[k - 1],
-          az = e.z[k - 1],
-          dx = e.x[k] - ax,
-          dz = e.z[k] - az,
-          l2 = dx * dx + dz * dz || 1e-9,
-          s = clamp(((x - ax) * dx + (z - az) * dz) / l2, 0, 1),
-          px = x - ax - dx * s,
-          pz = z - az - dz * s,
-          d = Math.sqrt(px * px + pz * pz);
-        if (d > m) continue;
-        if (e.h || e.custom) {
-          const h = e.h ? e.h[k - 1] + (e.h[k] - e.h[k - 1]) * s : 0;
-          if (h > .05 && Math.abs(h - y) < 1.1 && (best === null || h > best)) best = h + (d > e.hw ? .2 : 0);
-        } else if (d < e.hw) road = true;
-        else if (d < e.hw + (dx * pz - dz * px > 0 ? e.swR : e.swL)) g = .15;
-      }
+      const [d, height, side] = roadSample(e, k, x, z);
+      if (d > m || height > .05 || e.br) continue;
+      if (d < e.hw) road = true;
+      else if (d < e.hw + (side > 0 ? e.swR : e.swL)) g = .15;
     }
-    if (best !== null) return best;
     return this.wet(x, z) && !road ? null : road ? 0 : g;
   }
   // moored boats, the ship and boats passing by
@@ -368,6 +374,10 @@ export class World {
   }
   hit(x, z, r, y) {
     if (this.indoor) return this.indoor.hit(x, z, r, y);
+    if (y > .55) {
+      const deck = this.bridgeFloor(x, z, y);
+      if (deck > .55 && Math.abs(deck - y) < 1.55) return false;
+    }
     const access = pdpAccess(x, z, y, r) || memorialAccess(x, z, y, r);
     if (access) return access.blocked || this.solid(x, z, r, y);
     return houseAt(this.city, x, z, r) !== -1 || this.solid(x, z, r, y);
@@ -406,7 +416,7 @@ export class World {
     // street furniture below the raised galleries must not block upstairs.
     const apartment = pdpAccess(x, z, y);
     if (apartment && !apartment.blocked && apartment.floor > 3) return false;
-    if (bump(x, z, r)) return true;
+    if (y < .65 && bump(x, z, r)) return true;
     const c = this.city, T = c.T;
     for (const [ox, oz] of [[0, 0], [2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]]) {
       const t = c.tileOf(x + ox, z + oz);
@@ -415,6 +425,7 @@ export class World {
       if (!e) continue;
       const I = e.inst;
       for (let i = 0; i < I.length; i += 8) {
+        if (y > .65 && I[i + 2] < y - .65) continue;
         const dx = x - I[i + 1], dz = z - I[i + 3];
         if (dx > 3 || dx < -3 || dz > 3 || dz < -3) continue;
         const id = I[i],

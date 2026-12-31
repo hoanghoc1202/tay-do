@@ -16,7 +16,7 @@ Hai ảnh Street View do người chơi cung cấp (ảnh ghi tháng 8/2020), c�
 
 Dãy nhà có căn góc trắng với ba ban công cong, cột nhỏ, hàng rào sắt, sân cây; cạnh đó là nhà trắng cửa cổng chéo và ô thoáng, nhà xám có ban công, mái cổng ngói, cây bóng mát và ghế đá. Theo lần xác nhận vị trí sau cùng, toàn bộ dãy nhà được xoay 180° quanh giao lộ để chuyển sang góc chéo đối diện, bao gồm cả cổng, cây, nền lát và điểm tới nhanh. Không chép ảnh vào texture hoặc tái hiện bảng tên cá nhân. Kích thước, màu vật liệu và bố trí cây là ước lượng từ ảnh.
 
-Mô hình ở `src/xuanthuy.js`, thay các nhà sinh tự động nằm trong đúng phạm vi dựng lại; kiểm tra riêng `node test/play.mjs xuan-thuy test/xuan-thuy.json`. Trong menu **P**, tìm **Xuân Thủy** để đến góc phố.
+Mô hình ở `src/xuanthuy.js`, thay các nhà sinh tự động nằm trong đúng phạm vi dựng lại. Kiểm tra bằng `node test/play.mjs xuan-thuy test/xuan-thuy.json`. Điểm đến nhanh **Xuân Thủy** trong menu **P** chỉ hiện khi chơi cùng người khác.
 
 ## Tiện nghi căn hộ
 Mỗi căn hộ hai tầng có PC RGB với nhãn RTX 3060, bàn phím LED, màn hình, tủ lạnh hai ngăn, máy lạnh và nhà vệ sinh riêng gồm bồn cầu, lavabo, gương kính phản chiếu môi trường và vòi sen. Căn hẹp phía Bích Hằng được mở rộng phòng sau vào phần phía trên lối thang tầng dưới để giữ đủ chỗ cho phòng vệ sinh và lối đi. Gương dùng phản xạ môi trường của engine, chưa phản chiếu nhân vật thời gian thực.

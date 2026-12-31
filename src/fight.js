@@ -7,20 +7,8 @@ const { sin, cos, atan2, hypot, min, max, abs, exp, PI, random } = Math,
   $ = s => document.querySelector(s);
 import { SAY } from './say.js';
 import { memorialQuiet } from './ninhkieu.js';
+import { MOVES as MV, strikeRadius } from './combatmoves.js';
 const quiet = o => memorialQuiet(o.x, o.z) < 0;
-// d = length, at = share of it when the blow lands, r = reach, p = power, push = shove, down = puts them on the floor
-const MV = {
-  jab: { d: .34, at: .36, r: 1.0, p: .75, push: 1.4 },
-  cross: { d: .38, at: .36, r: 1.05, p: 1, push: 1.9 },
-  hook: { d: .44, at: .36, r: .95, p: 1.15, push: 2.2 },
-  upper: { d: .58, at: .40, r: .95, p: 1.8, push: 2.6, end: 1, down: 1 },
-  kick: { d: .56, at: .42, r: 1.2, p: 1.2, push: 4.2, gut: 1 },
-  round: { d: .62, at: .44, r: 1.2, p: 1.6, push: 3.4 },
-  spin: { d: .82, at: .52, r: 1.3, p: 2.3, push: 4.5, end: 1, down: 1 },
-  fly: { d: .62, at: .3, r: 1.35, p: 2.1, push: 5, end: 1, down: 1 },
-  ram: { d: .55, at: .28, r: 1.15, p: 1.5, push: 4.5, end: 1, down: 1 },
-  sweep: { d: .6, at: .42, r: 1.2, p: .8, push: 1.2, end: 1, down: 1 }
-};
 const P = ['jab', 'cross', 'hook', 'upper'], Q = ['kick', 'round', 'spin'];
 export class Fight {
   constructor(G) {
@@ -128,6 +116,10 @@ export class Fight {
       h = G.hero,
       d = I === undefined ? h.walkTo ? this.dir() : null : null,
       yaw = d ? atan2(d[0], d[1]) : h.yaw;
+    if (G.online?.active) return G.online.aim(x => {
+      const l = hypot(x.x - h.x, x.z - h.z), a = abs(wrap(atan2(x.x - h.x, x.z - h.z) - yaw));
+      return l <= R && (a < 1.65 || l < .65) ? l + a * .8 : Infinity;
+    });
     let b = null, q = 1e9;
     for (const m of G.town.men) {
       if (m.ride || m.st === 'fall' || abs(m.y - h.y) > 1.3 || quiet(m)) continue;
@@ -191,9 +183,9 @@ export class Fight {
       h.px += sin(h.yaw) * 5;
       h.pz += cos(h.yaw) * 5;
     }
-    b.play(n, d, { in: .05, out: .14 });
-    G.snd?.('swing', M.p > 1.4 ? 1.3 : 1);
     const id = this.id = (this.id || 0) + 1;
+    b.play(n, d, { in: .05, out: .14, attackId: id });
+    G.snd?.('swing', M.p > 1.4 ? 1.3 : 1);
     G.after(d * M.at, () => {
       if (h.st !== 'foot' || b.act?.name !== n || this.id !== id) return;
       const f = [sin(h.yaw), cos(h.yaw)];
@@ -211,9 +203,10 @@ export class Fight {
       T = G.town,
       he = G.hero,
       M = MV[name] || MV.cross,
-      R = name === 'spin' || name === 'sweep' ? 1.25 : M.r * .82;
+      R = strikeRadius(Object.hasOwn(MV, name) ? name : 'cross');
     let hit = 0;
     if (memorialQuiet(x, z) < 0) return false;
+    if (G.online?.active) return G.online.strike(x, z, R, name);
     const L = T.men.filter(m => !m.ride && !quiet(m) && m.st !== 'fall' && abs(m.y - he.y) < 1.5 && hypot(m.x - x, m.z - z) < R).sort((a, b) => hypot(a.x - x, a.z - z) - hypot(b.x - x, b.z - z));
     const wide = name === 'spin' || name === 'sweep' || name === 'round';
     for (const m of wide ? L.filter((q, i) => !i || q.st === 'fight').slice(0, 3) : L.slice(0, 1)) {

@@ -643,7 +643,7 @@ export class Hero {
       if (h.v > 12) this.damage(min(48, (h.v - 11) * 1.5));
       if (h.p[3] && h.v > 4.5) this.G.town.smash(h.p[3], h.v, [-h.n[0], -h.n[1]]);
     }
-    if (K.type !== 'boat' && this.W.floor(r.x, r.z, r.y) == null) {
+    if (K.type !== 'boat' && this.W.floor(r.x, r.z, r.roadY ?? r.y) == null) {
       r.rider = null;
       r.on = false;
       r.sunk = .01;

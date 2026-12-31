@@ -169,6 +169,11 @@ export class Ride {
     const M = this.M;
     return [this.x + M[0] * x + M[1] * y + M[2] * z, this.y + M[4] * x + M[5] * y + M[6] * z, this.z + M[8] * x + M[9] * y + M[10] * z];
   }
+  roadBlocked(W, x, z, r) {
+    const y = this.roadY ?? this.y, floor = W.floor(x, z, y);
+    if (floor == null ? !this.wetOk : this.bridgeY > 1.25 && this.bridgeY - floor > 1.25) return true;
+    return W.hit(x, z, r, y) || W.prop(x, z, r, y);
+  }
   free(W, x, z, yaw, skip) {
     const s = sin(yaw), c = cos(yaw), K = this.K;
     if (K.type === 'boat') {
@@ -188,11 +193,11 @@ export class Ride {
     if (in0) return in0;
     for (const [, b, r] of K.R) {
       const px = x + s * b, pz = z + c * b;
-      if (W.hit(px, pz, r, this.y) || W.prop(px, pz, r) || W.floor(px, pz, this.y) == null && !this.wetOk) return [px, pz, r];
+      if (this.roadBlocked(W, px, pz, r)) return [px, pz, r];
     }
     if (skip)
       for (const o of skip)
-        if (o !== this && !o.gone && o.K.type !== 'boat') {
+        if (o !== this && !o.gone && o.K.type !== 'boat' && Math.abs(o.y - (this.roadY ?? this.y)) < 1.65) {
           const dx = o.x - x, dz = o.z - z;
           if (dx * dx + dz * dz > 42) continue;
           const os = sin(o.yaw), oc = cos(o.yaw);
@@ -212,7 +217,7 @@ export class Ride {
     }
     for (let i = 0; i < 16; i++) {
       const a = i * PI / 8, c = cos(a), s = sin(a), px = p[0] + c * (boat ? 1.4 : .5), pz = p[1] + s * (boat ? 1.4 : .5);
-      if (boat ? !waterAt(W, px, pz) : memorialQuiet(px, pz, r) < r || W.hit(px, pz, r, this.y) || W.prop(px, pz, r) || W.floor(px, pz, this.y) == null) {
+      if (boat ? !waterAt(W, px, pz) : memorialQuiet(px, pz, r) < r || this.roadBlocked(W, px, pz, r)) {
         nx -= c;
         nz -= s;
       }
@@ -257,6 +262,7 @@ export class Ride {
     let vx = s * vf + co * vl, vz = co * vf - s * vl;
     const n = max(1, Math.ceil(hypot(vx, vz) * dt / .22));
     let x = this.x, z = this.z;
+    this.bridgeY = boat ? null : W.bridgeFloor?.(x, z, this.roadY ?? this.y);
     const stuck = this.free(W, x, z, this.yaw, others);
     for (let i = 0; i < n; i++) {
       const nx = x + vx * dt / n, nz = z + vz * dt / n, b = this.free(W, nx, nz, yaw, others);
@@ -329,11 +335,16 @@ export class Ride {
       const b = K.wb / 2,
         x = this.x,
         z = this.z,
-        yf = W.floor(x + f[0] * b, z + f[1] * b, this.y),
-        yb = W.floor(x - f[0] * b, z - f[1] * b, this.y),
-        yc = yf ?? yb;
-      if (yc != null) {
-        const a = yf ?? yc, d = yb ?? yc;
+        y = this.roadY ?? this.y,
+        yc = W.floor(x, z, y),
+        yf = W.floor(x + f[0] * b, z + f[1] * b, yc ?? y),
+        yb = W.floor(x - f[0] * b, z - f[1] * b, yc ?? y),
+        ground = yc ?? yf ?? yb;
+      if (ground != null) {
+        const onDeck = (this.bridgeY ?? W.bridgeFloor?.(x, z, ground)) > 1.25;
+        const a = yf == null || onDeck && ground - yf > 1.25 ? ground : yf;
+        const d = yb == null || onDeck && ground - yb > 1.25 ? ground : yb;
+        this.roadY = ground;
         this.yf = lerp(this.yf ?? a, a, k);
         this.yb = lerp(this.yb ?? d, d, k);
         this.y = (this.yf + this.yb) / 2;

@@ -5,6 +5,7 @@ import { L } from './layers.js';
 import { F, G } from './mesh.js';
 import { style, flatMed } from './streets.js';
 import { PAVES, gutters } from './kerbside.js';
+import { bridgeShoulder } from './bridges.js';
 const BIG = 60, WHITE = [255, 255, 255];
 export const isA = e => e.cls <= 6, isC = e => e.cls === 7 || e.cls === 8, isP = e => e.cls >= 9;
 const low = (e, k) => !e.h || Math.min(e.h[k - 1], e.h[k]) < .25;
@@ -613,7 +614,7 @@ export function bridges(city, t, f, m, lod, lamps) {
   const here = (x, z) => city.tileOf(x, z) === t;
   for (const e of f.E) {
     if (!e.h) continue;
-    const wide = e.cls <= 4, sw = wide ? 1.3 : .25, HW = e.hw + sw, big = e.L > 1500, N = e.n, P = [];
+    const wide = e.cls <= 4, HW = e.hw + bridgeShoulder(e), big = e.L > 1500, N = e.n, P = [];
     let sinceP = 9;
     for (let i = 0; i < N; i++) {
       const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1);
@@ -622,7 +623,7 @@ export function bridges(city, t, f, m, lod, lamps) {
     }
     for (let i = 1; i < N; i++) {
       const a = P[i - 1], b = P[i];
-      if (Math.max(a.y, b.y) < .03) continue;
+      if (!e.br && Math.max(a.y, b.y) < .03) continue;
       if (!here((a.x + b.x) / 2, (a.z + b.z) / 2)) {
         sinceP += b.s - a.s;
         continue;

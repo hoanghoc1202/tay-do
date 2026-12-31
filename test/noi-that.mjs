@@ -39,6 +39,52 @@ try {
       await p.screenshot({ path: `build/shots/loi-cua-${id}.jpg` });
     }
     await p.waitForFunction(id => GAME.mall.visits.on && GAME.mall.visits.site.id === id, { timeout: 10000 }, id);
+    if (id === 'bank') {
+      await p.evaluate(() => {
+        const V = GAME.mall.visits, s = V.site, lift = V.current.poi.find(p => p.id === 'lift');
+        GAME.hero.place(...s.P(lift.u, lift.v), 0, s.y(0));
+        if (!V.key('KeyE') || !V.menu) throw Error('Không gọi được thang máy Nam A Bank');
+        const floor = V.buttons.find(b => b.textContent.includes('Tầng 9 · SystemEXE Việt Nam'));
+        if (!floor) throw Error('Bảng thang máy thiếu tầng 9 SystemEXE');
+        floor.click();
+      });
+      await p.waitForFunction('GAME.mall.visits.k===8&&!GAME.busy', { timeout: 10000 });
+      await p.evaluate(() => {
+        const G = GAME, V = G.mall.visits, s = V.current.s, h = G.hero;
+        if (Math.abs(s.fx + V.site.fx) + Math.abs(s.fz + V.site.fz) > .0001)
+          throw Error('Mặt bằng tầng 9 đặt sai hướng Lý Thái Tổ / Quang Trung');
+        const walk = (u, v) => {
+          const [x, z] = s.P(u, v);
+          for (let i = 0; i < 360; i++) {
+            if (Math.hypot(x - h.x, z - h.z) < .22) return;
+            h.cy = Math.atan2(x - h.x, z - h.z);
+            h.onFoot(1 / 60, { f: 1, r: 0 });
+          }
+          throw Error('Tầng 9 bị chặn khi đi tới ' + [u, v] + ', đang ở ' + s.uv(h.x, h.z));
+        };
+        for (const point of [[7.2, -13.42], [6.07, -15.38], [6.07, -18.3], [5.53, -20.89], [3.78, -21.83]]) walk(...point);
+        const testDoor = (id, u, v) => {
+          walk(u, v);
+          const q = V.current.poi.find(p => p.id === id);
+          if (!q || !V.key('KeyE') || !V.closedDoors.has(id) || !V.hit(...s.P(q.u, q.v), .3, h.y))
+            throw Error('Cửa đóng phải chặn lối đi: ' + id);
+          if (!V.key('KeyE') || V.closedDoors.has(id) || V.hit(...s.P(q.u, q.v), .3, h.y))
+            throw Error('Cửa mở phải thông lối đi: ' + id);
+        };
+        testDoor('office-door', 3.78, -21.83);
+        walk(3.93, -23.8);
+        walk(2.1, -23.8);
+        walk(-7.38, -23.8);
+        walk(-7.29, -16.20);
+        walk(-4.22, -16.20);
+        testDoor('hall-door', -2.12, -16.20);
+        walk(.12, -16.20);
+        const sofa = V.current.box.find(b => b[1] - b[0] > 2.25 && b[1] - b[0] < 2.5 && b[5] === .88);
+        if (!sofa || sofa[0] < 2.65 || sofa[3] >= -16.88) throw Error('Sofa chưa nằm ngang trong sảnh');
+        V.setLevel(0, true);
+      });
+      console.log('Tầng 9 SystemEXE: thang máy, sảnh, khu làm việc, pantry và cửa hành lang: ổn');
+    }
     console.log(await p.evaluate(() => {
       const G = GAME, V = G.mall.visits, s = V.site, h = G.hero, check = (ok, why) => { if (!ok) throw Error(s.id + ': ' + why); };
       G.free = true;
@@ -77,15 +123,20 @@ try {
   }
   await p.evaluate(() => { const G = GAME; G.free = true; G.mall.visits.enter('go'); G.mall.enter(1); if (!G.mall.on || G.mall.visits.on || G.W.indoor !== G.mall) throw Error('Hỏng Vincom'); G.mall.quit(); });
   fs.mkdirSync('build/shots', { recursive: true });
-  for (const [id, k, u, v] of [['go', 0, -22, -30], ['go', 1, -20, -34], ['bank', 0, 0, -7], ['bank', 1, 0, -5], ['bank', 11, 7, -5]]) {
-    await p.evaluate(([id, k, u, v]) => {
+  for (const [id, k, u, v, angle = 0, view = k] of [
+    ['go', 0, -22, -30], ['go', 1, -20, -34], ['bank', 0, 0, -7], ['bank', 1, 0, -5], ['bank', 11, 7, -5],
+    ['bank', 8, 7.2, -8.0, 0, '9-thang-may'], ['bank', 8, 6.02, -17.47, .45, '9-sanh'],
+    ['bank', 8, 3.9, -23.93, -1.24, '9-khu-lam-viec'],
+    ['bank', 8, -7.24, -16.2, -Math.PI / 2, '9-pantry']
+  ]) {
+    await p.evaluate(([id, k, u, v, angle]) => {
       const G = GAME, V = G.mall.visits; V.enter(id, k); G.free = true;
       G.hero.place(...V.site.P(0, -3), 0, V.site.y(k));
-      const s = V.site, q = s.P(u, v); Object.assign(G.V, { hour: 10, pos: [q[0], s.y(k) + 1.8, q[1]], yaw: Math.atan2(-s.fx, -s.fz), pitch: 0, fov: 1.2 });
+      const s = V.current.s, q = s.P(u, v); Object.assign(G.V, { hour: 10, pos: [q[0], s.y(k) + 1.8, q[1]], yaw: Math.atan2(-s.fx, -s.fz) + angle, pitch: 0, fov: 1.2 });
       document.body.classList.add('bare'); document.querySelector('#hint')?.remove();
-    }, [id, k, u, v]);
+    }, [id, k, u, v, angle]);
     await new Promise(r => setTimeout(r, 1400));
-    await p.screenshot({ path: `build/shots/noi-that-${id}-${k}.jpg`, type: 'jpeg', quality: 88 });
+    await p.screenshot({ path: `build/shots/noi-that-${id}-${view}.jpg`, type: 'jpeg', quality: 88 });
   }
   assert.deepEqual(errors, []); console.log('Vincom và lỗi trình duyệt: ổn');
 } finally { await b.close(); }

@@ -1,14 +1,17 @@
 // GO! and Royal / Nam A Bank share the existing indoor renderer and save rules.
-import { visitSites } from './visitdata.js';
+import { SYSTEMEXE_LEVEL, visitSites } from './visitdata.js';
 import { VisitBuilder } from './visitbuild.js';
 import { goFloor } from './gobuild.js';
 import { GoLive } from './golive.js';
 const { abs, hypot, atan2, max, min } = Math;
 const clamp = (x, a, b) => max(a, min(b, x));
+const overlaps = (q, u, v, r, y) =>
+  u > q[0] - r && u < q[1] + r && v > q[2] - r && v < q[3] + r && y < q[5] && y + 1.65 > q[4];
 export class Visits {
   constructor(G, mall) {
     this.G = G; this.mall = mall; this.sites = visitSites(G.W.city); this.on = false;
     this.cache = new Map(); this.wait = 0; this.ticket = 0; this.go = new GoLive(this);
+    this.closedDoors = new Set();
     this.hint = document.createElement('div'); this.hint.id = 'visit-hint';
     Object.assign(this.hint.style, { position: 'fixed', bottom: '95px', left: '50%', transform: 'translateX(-50%)', padding: '10px 18px', borderRadius: '10px', color: '#fff5d6', background: '#182027e8', fontWeight: '700', pointerEvents: 'none', zIndex: 15, display: 'none' });
     document.body.append(this.hint);
@@ -16,13 +19,23 @@ export class Visits {
   get basket() { return this.go.bag.length; }
   get title() { return this.site?.title; }
   get name() { return this.site?.names[this.k] || ''; }
+  layout(k) { return k === SYSTEMEXE_LEVEL && this.site.officePlan || this.site; }
   make(k) {
     const key = this.site.id + ':' + k;
     if (!this.cache.has(key)) {
-      const go = this.site.id === 'go', b = go ? goFloor(this.site, k) : new VisitBuilder(this.site, k), o = b.m.out();
-      this.cache.set(key, { ...b, m: null, H: null, g: null, GH: null, lid: go && b.lid.bind(b), mark: { m: this.G.R.mesh(o), x: o.cx, y: (o.y0 + o.y1) / 2, z: o.cz, r: 100, max: 0, name: 'visit-' + key, ...(go && { r: 90, glass: this.G.R.mesh(b.g.out()) }) } });
+      const go = this.site.id === 'go', s = this.layout(k), b = go ? goFloor(s, k) : new VisitBuilder(s, k);
+      const mark = this.mark(b.m, b.g, key, go ? 90 : 100);
+      const doors = b.doors?.map(({ id, title, states }) => ({
+        id, title, point: b.poi.find(p => p.id === id),
+        states: states.map((d, i) => ({ box: d.box, mark: this.mark(d.mesh, d.glass, key + '-' + id + '-' + i, 100) }))
+      }));
+      this.cache.set(key, { ...b, m: null, H: null, g: null, GH: null, lid: go && b.lid.bind(b), mark, doors });
     }
     return this.cache.get(key);
+  }
+  mark(mesh, glass, key, r) {
+    const o = mesh.out(), R = this.G.R;
+    return { m: R.mesh(o), glass: glass && R.mesh(glass.out()), x: o.cx, y: (o.y0 + o.y1) / 2, z: o.cz, r, max: 0, name: 'visit-' + key };
   }
   level(y) {
     let k = 0;
@@ -36,7 +49,7 @@ export class Visits {
     return this.site.y(this.level(y));
   }
   hit(x, z, r = .3, y = .2) {
-    const [u, v] = this.site.uv(x, z), s = this.site, k = this.level(y), ly = y - s.y(k);
+    const k = this.level(y), s = this.layout(k), [u, v] = s.uv(x, z), ly = y - s.y(k);
     if (abs(u) > s.w - r || v < -s.d + r || v > -1.25 - r) return true;
     const [a, b, va, vb] = s.stair;
     if (k < 2 && u > a - r && u < b + r && v > vb && v < va) {
@@ -44,8 +57,8 @@ export class Visits {
       return u < a + r || u > b - r;
     }
     const floor = this.make(k);
-    for (const q of floor.box) if (u > q[0] - r && u < q[1] + r && v > q[2] - r && v < q[3] + r && ly < q[5] && ly + 1.65 > q[4]) return true;
-    return false;
+    return floor.box.some(q => overlaps(q, u, v, r, ly)) ||
+      !!floor.doors?.some(door => overlaps(this.doorState(door).box, u, v, r, ly));
   }
   plane(y) { return this.site.y(this.level(y - .7)); }
   shut(x, y, z) {
@@ -77,6 +90,7 @@ export class Visits {
     this.back = { men: T.men, rides: T.rides, talks: T.talks, marks: W.marks, shade: W.shade, still: W.still,
       lift: this.mall.lift, cine: this.mall.cine, room: this.mall.room };
     this.on = this.mall.on = true;
+    this.closedDoors.clear();
     this.mall.room = { id: this.site.id, items: [], hi: ['Mời bạn tham quan.'] };
     this.mall.lift = { in: null, key: c => this.key(c), steer: I => { if (this.menu) I.lock = true; }, view() {} };
     this.mall.cine = { key: () => false, camera() {}, film: () => null };
@@ -93,14 +107,17 @@ export class Visits {
     this.mall.room.items = b.items ? b.items.map(([id, x, y, z, R]) => ({ id, x, y, z, R })) : [];
     G.town.men = [];
     if (this.site.id === 'go') { const o = this.make(1 - this.k); G.W.marks = [b.mark, o.mark]; G.W.shade = this.k ? [o.mark, b.mark] : [b.mark]; G.W.extra = this.ext = this.go.level(); }
+    else if (b.doors) this.showDoors();
     else for (const p of b.people) {
       const [x, z] = this.site.P(p.u, p.v), m = G.town.make(p.kind, x, z, atan2(this.site.fx, this.site.fz) + p.yaw);
       m.y = this.site.y(this.k); m.keep = 1; m.st = 'stay'; m.yaw0 = m.yaw;
       if (p.clerk) { m.clerk = 1; m.P[1] = this.site.id === 'bank' ? [.12, .12, .10] : [.52, .05, .04]; }
     }
     if (spawn) {
-      const L = spawn === 'lift' && this.site.lift, p = this.k && this.site.lift || L ? this.site.P(this.site.lift[0], this.site.lift[1] + 1.5) : this.site.P(this.k && this.site.id !== 'hotel' ? 4.2 : 0, this.k ? -this.site.d + 3.8 : -4.2);
-      G.hero.place(...p, atan2(-this.site.fx, -this.site.fz) + (this.k || L ? Math.PI : 0), this.site.y(this.k)); G.hero.cp = -.06;
+      const s = b.s, L = (this.k || spawn === 'lift') && s.lift;
+      const uv = b.arrival || (L ? [L[0], L[1] + 1.5] : [this.k && s.id !== 'hotel' ? 4.2 : 0, this.k ? -s.d + 3.8 : -4.2]);
+      const yaw = atan2(-s.fx, -s.fz) + (!b.arrival && (this.k || L) ? Math.PI : 0);
+      G.hero.place(...s.P(...uv), yaw, s.y(this.k)); G.hero.cp = -.06;
     }
     G.W.bump();
   }
@@ -119,7 +136,7 @@ export class Visits {
     this.wait = this.mall.wait = 2.5; W.bump(); W.t0 = 0; document.body.classList.remove('mall');
   }
   nearPoint() {
-    const [u, v] = this.site.uv(this.G.hero.x, this.G.hero.z);
+    const [u, v] = this.current.s.uv(this.G.hero.x, this.G.hero.z);
     return this.current.poi.filter(p => hypot(p.u - u, p.v - v) < 2.0).sort((a, b) => hypot(a.u - u, a.v - v) - hypot(b.u - u, b.v - v))[0];
   }
   key(c) {
@@ -135,13 +152,32 @@ export class Visits {
     }
     if (c !== 'KeyE') return false;
     const p = this.nearPoint(); if (!p) return false;
-    const G = this.G;
+    const G = this.G, door = this.current.doors?.find(d => d.point === p);
     if (p.id === 'lift') this.openMenu();
+    else if (door) this.toggleDoor(door);
     else if (this.site.id === 'go') this.go.use(p);
     else if (p.id === 'ticket') G.ui.toast('Số thứ tự của bạn: A' + String(++this.ticket).padStart(3, '0') + ' · Mời ngồi chờ gọi số', 4500);
     else if (p.id === 'atm') G.ui.toast('Giao dịch số · Khu trải nghiệm trong game. Không kết nối tài khoản thật.', 3500);
     else G.ui.toast(this.site.id === 'hotel' ? 'Mời bạn tham quan. Thang máy ở cuối sảnh; bấm E chọn tầng. Các cửa phòng mở để bạn đi vào.' : p.id === 'bank' ? 'Mời bạn tham quan khu giao dịch, khu tư vấn tầng 2 và các tầng văn phòng bằng thang máy.' : 'Mời bạn tham quan.', 4000);
     return true;
+  }
+  doorState(door) { return door.states[Number(!this.closedDoors.has(door.id))]; }
+  showDoors() {
+    const b = this.current;
+    this.G.W.marks = this.G.W.shade = [b.mark, ...b.doors.map(door => this.doorState(door).mark)];
+    for (const door of b.doors)
+      door.point.label = (this.closedDoors.has(door.id) ? 'E · Mở cửa ' : 'E · Đóng cửa ') + door.title;
+  }
+  toggleDoor(door) {
+    const h = this.G.hero, [u, v] = this.current.s.uv(h.x, h.z);
+    const open = this.closedDoors.has(door.id), next = door.states[Number(open)];
+    if (overlaps(next.box, u, v, .36, h.y - this.site.y(this.k))) {
+      this.G.ui.toast('Lùi khỏi cửa một bước để ' + (open ? 'mở' : 'đóng') + ' cửa', 2200);
+      return;
+    }
+    if (open) this.closedDoors.delete(door.id); else this.closedDoors.add(door.id);
+    this.showDoors();
+    this.G.W.bump();
   }
   openMenu() { this.list('Chọn tầng · ' + this.site.title, this.site.names.map((n, k) => [(k === this.k ? '● ' : '') + n, () => this.travel(k)]), [], this.k); }
   list(head, rows, notes = [], at = 0) { // side card with buttons; arrows and Enter work too
@@ -164,7 +200,7 @@ export class Visits {
   }
   closeMenu() { this.menu?.remove(); this.menu = null; }
   step(dt) {
-    const G = this.G, h = G.hero, [u, v] = this.site.uv(h.x, h.z);
+    const G = this.G, h = G.hero, [u, v] = this.current.s.uv(h.x, h.z);
     if (abs(u) > this.site.w + 8 || v > 8 || v < -this.site.d - 8) return this.leave(true);
     if (!G.free && !G.busy && !G.ui.open && h.st === 'foot' && v > -2.1 && abs(u) < 3 && this.k === 0)
       return G.quest.fade('Ra ngoài ' + this.site.title, () => this.leave());

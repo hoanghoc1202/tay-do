@@ -59,6 +59,14 @@ try {
   await page.click('#go-in');
   assert.equal((await saved()).money, 1234);
   assert.equal((await saved()).playerName, 'Thiên Nguyễn');
+  await page.evaluate(() => { GAME.ui.panel('set'); GAME.quest.s.money = 1400; });
+  await page.click('#return-title');
+  await page.waitForFunction(() => window.GAME?.ready && GAME.intro, { timeout: 90000 });
+  await page.evaluate(() => { GAME.pause = true; GAME.sound.open = () => {}; });
+  assert.equal(await page.$eval('#go-online', button => button.disabled), false);
+  assert.equal((await saved()).money, 1400, 'Về menu chính phải lưu bàn chơi đơn');
+  await page.click('#go-in');
+  assert.equal(await page.evaluate(() => GAME.ui.spots.some(s => s.id === 'xuan-thuy-3')), false);
 
   // An older save asks once, retaining progress and an entered name as plain text.
   await page.evaluate(() => {
@@ -74,7 +82,7 @@ try {
   const literal = '<b>Thiên $&</b>';
   await field(literal);
   await page.click('#go-in');
-  assert.equal((await saved()).money, 1234);
+  assert.equal((await saved()).money, 1400);
   assert.equal((await saved()).done.banh, 1);
   assert.equal((await saved()).playerName, literal);
   await page.evaluate(() => GAME.phone.open());

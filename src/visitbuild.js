@@ -4,6 +4,8 @@ import { L } from './layers.js';
 import { KIT } from './shopkit.js';
 import { MK, SOLIDK } from './mallkit.js';
 import { hotelInterior } from './hotelbuild.js';
+import { systemExeInterior } from './systemexe.js';
+import { SYSTEMEXE_LEVEL } from './visitdata.js';
 const W = [255, 255, 255], RED = [196, 36, 42], GOLD = [218, 175, 67];
 
 export class VisitBuilder {
@@ -12,9 +14,13 @@ export class VisitBuilder {
     this.m = new MB(...site.at, 180, 60000);
     this.H = new Frame(this.m, ...site.at, site.fx, site.fz); this.H.y = this.y;
     this.inst = []; this.box = []; this.people = []; this.poi = [];
-    if (site.id === 'hotel') hotelInterior(this);
-    else { this.shell(); this.bank(); }
-    this.elevator(); this.m.orient();
+    if (site.id === 'bank' && k === SYSTEMEXE_LEVEL) systemExeInterior(this);
+    else {
+      if (site.id === 'hotel') hotelInterior(this);
+      else { this.shell(); this.bank(); }
+      this.elevator();
+    }
+    this.m.orient();
   }
   mat(c, ly = L.WHITE, flags = 0, glow = 0) { this.m.g = G.SOLID; this.m.mat(ly, c, flags, glow); }
   block(a, b, c, d, y0, y1, color, ly = L.WHITE, solid = true, flags = 0) {
@@ -123,6 +129,19 @@ export class VisitBuilder {
   }
   elevator() {
     const v = -this.s.d + 1.1, h = this.s.id === 'hotel' ? 2.45 : 2.85;
+    if (this.s.id === 'bank') {
+      this.block(-2.3, 2.3, v - .55, v, 0, h + .25, [116, 79, 62], L.MARBLE, true, F.SHINY);
+      this.mat([194, 167, 116], L.METAL, F.SHINY); this.H.front(-1.68, 1.68, .035, h - .13, v + .022);
+      this.mat([171, 184, 186], L.METAL, F.SHINY);
+      this.H.front(-1.55, -.02, .04, h - .22, v + .034);
+      this.H.front(.02, 1.55, .04, h - .22, v + .034);
+      this.mat([32, 38, 39]); this.H.front(-.024, .024, .04, h - .22, v + .039);
+      this.text(22, 0, h + .07, 2.65, v + .024, .25);
+      this.mat([46, 48, 44], L.METAL, F.SHINY); this.H.box(1.87, 2.13, 1.02, 1.52, v, v + .074);
+      this.mat([254, 193, 119], L.WHITE, F.SIGN, 172); this.H.front(1.93, 2.08, 1.16, 1.35, v + .079);
+      this.point('lift', 1.8, v + 1.05, 'E · Chọn tầng thang máy');
+      return;
+    }
     this.block(-2.3, 2.3, v - .55, v, 0, h + .25, [186, 177, 154], L.METAL);
     this.mat([123, 137, 140], L.METAL); this.H.front(-1.7, 1.7, .05, h, v + .02);
     this.mat([42, 46, 46]); this.H.box(-.018, .018, .05, h, v, v + .03);

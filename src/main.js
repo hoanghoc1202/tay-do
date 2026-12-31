@@ -151,13 +151,14 @@ async function start() {
   };
   G.rideNearby = () => town.ride(hero.x, hero.z, G.online?.active ? r => r.K.type !== 'boat' : undefined);
   G.interact = () => {
-    if (G.intro || ui.open || G.busy || G.online?.active || P.mode !== 'walk') return;
+    if (G.intro || ui.open || G.busy || P.mode !== 'walk') return;
     if (G.heist.pk) return G.heist.smash();
-    if (G.mall.visits.key('KeyE')) return;
+    if (G.mall.on && (G.mall.lift.key('KeyE') || G.mall.cine.key('KeyE'))) return;
+    if (G.online?.active) return;
     if (G.quest.dl || !G.rooms.use() && (G.mall.on || !G.heist.enter())) G.talk?.();
   };
   G.go = s => {
-    if (G.online?.active && !s.at) return;
+    if (G.online?.active ? !s.at : s.onlineOnly) return;
     G.mall.quit();
     if (s.fly) P.fly(...s.fly.slice(0, 3), s.fly[3] * D, s.fly[4] * D);
     else if (s.ride) {
@@ -441,7 +442,7 @@ async function start() {
       press(3, () => G.use());
       press(2, () => {
         if (ride) return;
-        if (G.mall.visits.key('KeyE')) return;
+        if (G.mall.on && (G.mall.lift.key('KeyE') || G.mall.cine.key('KeyE'))) return;
         if (G.online.active) return;
         if (G.quest.dl) G.quest.talk(); else if (!G.rooms.use() && (G.mall.on || !G.heist.enter())) G.talk?.();
       });
@@ -478,8 +479,8 @@ async function start() {
         I.bolt = !!K.KeyX;
         const t = wheel ? 0 : (K.ArrowRight ? 1 : 0) - (K.ArrowLeft ? 1 : 0);
         if (t) look(t * dt * 1.9, 0);
-        I.hit = !G.online.active && (!!K.hit || !!K.KeyJ || !!pad.hit);
-        I.kick = !G.online.active && (!!K.KeyK || !!K.mid);
+        I.hit = !!K.hit || !!K.KeyJ || !!pad.hit;
+        I.kick = !!K.KeyK || !!K.mid;
         I.block = !!K.guard || !!K.KeyL;
         I.dodge = !!K.KeyQ;
         I.back = !!K.KeyC;
@@ -524,7 +525,7 @@ async function start() {
     }
     if (!G.online.active) G.rooms.step(dt);
     G.hands.step(dt);
-    if (!G.online.active) G.mall.step(dt);
+    G.mall.step(dt);
     G.online.send(now);
     if (!ind && !G.mall.on) {
       G.loose.step(dt);

@@ -13,6 +13,7 @@ import { caiRangTile } from './cairang.js';
 import { pdpEntranceClear } from './phandinhphung.js';
 import { memorialClear } from './ninhkieu.js';
 import { hangDuaClear } from './hangdua.js';
+import { bridgeSpans, underBridge } from './bridges.js';
 
 // houses near a 16 m cell, worked out once; the test itself stays exact
 function nearHouses(city, i, j, key) {
@@ -100,7 +101,7 @@ const BIKECOL = [0xc8282c, 0x1c4f9c, 0xf2f2f0, 0x202226, 0x8d1420, 0xb9bec4, 0x2
 // room kept free for the bus shelter of an avenue
 const busAt = (e, s, q) => e.cls <= 3 && !e.h && e.L > 90 && Math.abs(q - e.L * (s > 0 ? .62 : .36)) < 3.6;
 const KEEP = new Set([M.LAMPA, M.LAMPB, M.POLE, M.POLET, M.LAMP2, M.LAMPS]);
-export function dress(city, t, f, m, lod, inst, lights) {
+export function dress(city, t, f, m, lod, inst, lights, spans = bridgeSpans(city, t)) {
   const here = (x, z) => city.tileOf(x, z) === t,
     put = (id, x, y, z, rot, sc = 1, col = 0xffffff) => pdpEntranceClear(x, z) || memorialClear(x, z) || hangDuaClear(x, z) || (id < 20 || !KEEP.has(id)) && city.clear?.some(c => (x - c[0]) ** 2 + (z - c[1]) ** 2 < c[2] * c[2]) || inst.push(id, x, y, z, rot, sc, col, hash(Math.round(x * 10), Math.round(z * 10)) * 255 | 0),
     Ps = city.special || [];
@@ -158,7 +159,7 @@ export function dress(city, t, f, m, lod, inst, lights) {
     if (e.med > 1.7 && !e.h && Z.ml) { } else if (Z.lp === 'slim' && !e.h && !e.med) {
       for (let q = Math.max(6, ca), k = 0; q < e.L - Math.max(4, cb); q += 21, k++) {
         const s = dir, a = pointAt(e, q), off = (e.hw + .4) * s, x = a.x - a.uz * off, z = a.z + a.ux * off;
-        if (!here(x, z) || at(f, f.Ra, x, z) < .2) continue;
+        if (!here(x, z) || at(f, f.Ra, x, z) < .2 || underBridge(spans, x, z, .12, .6)) continue;
         const rot = Math.atan2(a.uz * s, -a.ux * s);
         put(M.LAMPS, x, .12, z, rot);
         lights.push(x + Math.sin(rot) * 1.4, 6.5, z + Math.cos(rot) * 1.4, 1, .82, .58, 15, 0);
@@ -170,7 +171,7 @@ export function dress(city, t, f, m, lod, inst, lights) {
           off = (e.hw + (e.h && a.y > .6 ? .95 : .45)) * s,
           x = a.x - a.uz * off,
           z = a.z + a.ux * off;
-        if (!here(x, z) || (a.y < .3 && at(f, f.Ra, x, z) < .3)) continue;
+        if (!here(x, z) || (a.y < .3 && (at(f, f.Ra, x, z) < .3 || underBridge(spans, x, z, .12, .6)))) continue;
         const rot = Math.atan2(a.uz * s, -a.ux * s), y = a.y > .3 ? a.y + .2 : .12;
         put(M.LAMPA, x, y, z, rot);
         lights.push(x + Math.sin(rot) * 2.3, y + 8.4, z + Math.cos(rot) * 2.3, 1, .74, .44, e.med ? 20 : 16, 0);
@@ -188,7 +189,7 @@ export function dress(city, t, f, m, lod, inst, lights) {
         P.push([a.x - a.uz * off, a.z + a.ux * off, Math.atan2(-a.uz, a.ux), a]);
       }
       P.forEach(([x, z, r, a], k) => {
-        if (!here(x, z)) return;
+        if (!here(x, z) || underBridge(spans, x, z, 0, .6)) return;
         if (at(f, f.Ra, x, z) < .12 && !lane) return;
         if (k === n && city.node[e.b].length === 2) return;
         put(hash(e.i, k) < .1 && !lane ? M.POLET : M.POLE, x, 0, z, r + Math.PI, lane ? .86 : 1);
@@ -208,6 +209,8 @@ export function dress(city, t, f, m, lod, inst, lights) {
         for (let k = 1; k < P.length; k++) {
           const [ax, az, , A] = P[k - 1], [bx, bz, , B] = P[k];
           if (!here((ax + bx) / 2, (az + bz) / 2)) continue;
+          if (underBridge(spans, ax, az, 0, .6) || underBridge(spans, bx, bz, 0, .6) ||
+              underBridge(spans, (ax + bx) / 2, (az + bz) / 2, 0, .6)) continue;
           const sc = lane ? .86 : 1;
           m.g = G.DETAIL;
           m.mat(L.WHITE, [34, 34, 38]);
@@ -622,7 +625,8 @@ export function tile(city, t, lod) {
     if (!city.skip?.has(i)) building(city, i, m, lod, at(f, f.W, city.bx[i], city.bz[i]) < 1, f);
   for (const g of city.tG[t] || []) if (!city.skipG?.has(g.i)) shapedBuilding(g, m, lod);
   const g = sub(f);
-  dress(city, t, g, m, lod, inst, lights);
+  const spans = bridgeSpans(city, t);
+  dress(city, t, g, m, lod, inst, lights, spans);
   promenade(city, t, g, m, lod, inst, lights, houseAt);
   caiRangTile(city, t, m, lod, inst, lights);
   for (const p of city.plant?.get(t) || []) if (!lod || p[0] < 20) inst.push(...p);
@@ -630,6 +634,18 @@ export function tile(city, t, lod) {
     if (city.tileOf(q[i], q[i + 2]) === t) lights.push(...q.slice(i, i + 8));
   for (const v of LIGHTS) lights.push(v);
   for (const v of INSIDE) inst.push(v);
+  if (spans.length) {
+    let n = 0;
+    for (let i = 0; i < inst.length; i += 8) {
+      const id = inst[i], x = inst[i + 1], y = inst[i + 2], z = inst[i + 3];
+      const pad = id <= M.CONE ? Math.min(5, 3.25 * inst[i + 5]) :
+        KEEP.has(id) || id === M.TLIGHT || id === M.BONSAI || id === M.PLANTER ? .6 : 0;
+      if (pad && underBridge(spans, x, z, y <= .2 ? 0 : y, pad)) continue;
+      if (n !== i) for (let j = 0; j < 8; j++) inst[n + j] = inst[i + j];
+      n += 8;
+    }
+    inst.length = n;
+  }
   m.orient();
   return { t, lod, m: m.out(), land: land.out(), inst: new Float32Array(inst), lights: new Float32Array(lights) };
 }

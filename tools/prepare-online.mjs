@@ -9,7 +9,7 @@ for (const [source, target] of [
   ['build/game.html', 'public/index.html'],
   ['api/online.mjs', 'api/online.mjs'],
   ['src/profile.js', 'src/profile.js'],
-  ['src/appearance.js', 'src/appearance.js']
+  ...['appearance', 'combatmoves', 'ninhkieu', 'mesh', 'layers'].map(name => [`src/${name}.js`, `src/${name}.js`])
 ]) await copyFile(new URL('../' + source, import.meta.url), new URL(target, out));
 const { dependencies } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 await writeFile(new URL('package.json', out), JSON.stringify({

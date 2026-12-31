@@ -1562,6 +1562,49 @@ export async function paintAll(plates, put, progress, K = 1) {
     }
   });
   await paintGo(layer, { c, a, fill, rc, gr, fit, FONTS, R: () => R });
+  await layer('EXESIGNS', 292, () => {
+    fill('#f7f5ed', '#000');
+    for (const ctx of [c, a]) {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = ctx === a ? '#fff' : '#202125';
+      ctx.strokeStyle = '#fff6e8'; ctx.lineJoin = 'round'; ctx.lineWidth = 7;
+      ctx.font = '900 77px Arial';
+      ctx.strokeText('SystemEXE', 256, 91);
+      ctx.fillText('SystemEXE', 256, 91);
+      const rightX = 256 + ctx.measureText('SystemEXE').width / 2 - ctx.measureText('E').width;
+      ctx.strokeStyle = ctx === a ? '#fff' : '#b31755';
+      ctx.lineWidth = 9; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(rightX - 45, 92); ctx.lineTo(rightX - 29, 110); ctx.lineTo(rightX - 3, 60); ctx.stroke();
+      ctx.fillStyle = ctx === a ? '#fff' : '#272426';
+      ctx.font = 'bold 33px Arial'; ctx.strokeStyle = '#fff5df'; ctx.lineWidth = 4;
+      ctx.strokeText('V I Ệ T   N A M', 256, 164); ctx.fillText('V I Ệ T   N A M', 256, 164);
+      ctx.fillStyle = ctx === a ? '#fff' : '#b01936';
+      ctx.font = '900 78px Arial';
+      for (let i = 0; i < 5; i++) ctx.fillText('0' + (i + 1), (i + .5) * S / 5, 329);
+      ctx.font = '900 34px Arial';
+      ctx.fillText('WE MAKE I.T HAPPEN', 237, 457);
+    }
+    // Stippled films preserve the sight line through the partitions.
+    rc(476, 490, 36, 19, '#dde8e2');
+    for (let y = 490; y < 509; y += 2)
+      for (let x = 477 + (y % 4) / 2; x < 512; x += 2) rc(x, y, 1, 2, null, '#fff');
+  });
+  await layer('EXECARPET', 293, () => {
+    fill('#eee', '#fff');
+    for (let x = 0; x < S; x += 2) {
+      const shade = Math.round(190 + R.n() * 51);
+      rc(x, 0, 2, S, rgb(shade, shade, shade));
+    }
+    ov(nFine, .36);
+  });
+  await layer('EXECEIL', 294, () => {
+    fill('#eee', '#fff');
+    rc(0, 0, S, 3, '#b1b1b0');
+    rc(0, 0, 3, S, '#b1b1b0');
+    rc(0, S - 2, S, 2, '#d2d2d1');
+    rc(S - 2, 0, 2, S, '#d2d2d1');
+    ov(nFine, .10);
+  });
   for (let q = 0; q < 24; q++) {
     await layer('SIGN' + q, q < 16 ? 90 + q : 184 + q, () => {
       fill('#222', G5);

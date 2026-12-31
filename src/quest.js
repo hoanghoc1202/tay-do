@@ -652,6 +652,7 @@ export class Quest {
   }
   faint() {
     const G = this.G, h = G.hero;
+    if (G.online?.active) return G.online.respawn();
     if (this.fainting) return;
     this.fainting = 1;
     G.cops.clear(1);
