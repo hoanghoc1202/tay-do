@@ -12,7 +12,7 @@ const origin=process.argv[2]||await(async()=>{
   const root=new URL('../build/vercel-online/public/',import.meta.url);
   server=createServer(async(req,res)=>{
     const file=req.url==='/'?'index.html':req.url.slice(1);
-    if(file!=='index.html'&&!/^assets\/[\w-]+\.(js|gz|bin|mp4)$/.test(file))return res.writeHead(404).end();
+    if(file!=='index.html'&&!/^assets\/[\w-]+\.(js|gz|bin|mp4|woff2?)$/.test(file))return res.writeHead(404).end();
     try{const data=await readFile(new URL(file,root));res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.html')?'text/html; charset=utf-8':'application/octet-stream'}).end(data);}catch{res.writeHead(404).end();}
   });
   server.listen(0,'127.0.0.1');await once(server,'listening');return `http://127.0.0.1:${server.address().port}`;

@@ -17,7 +17,7 @@ const data = {
 };
 const publicDir = 'build/vercel-online/public';
 
-async function bundle(assets) {
+async function bundle(assets, entry = 'src/main.js') {
   const virtual = {
     name: 'virtual',
     setup(b) {
@@ -28,7 +28,7 @@ async function bundle(assets) {
       });
     }
   };
-  return (await es.build({ ...base, entryPoints: ['src/main.js'], plugins: [virtual] })).outputFiles[0].text;
+  return (await es.build({ ...base, entryPoints: [entry], plugins: [virtual] })).outputFiles[0].text;
 }
 
 async function build() {
@@ -61,9 +61,13 @@ async function build() {
     sound: Object.fromEntries(Object.entries(data.sound).map(([key, clip]) => [key, asset('sound', 'bin', Buffer.from(clip, 'base64'))]))
   });
   const script = asset('game', 'js', onlineApp);
-  fs.writeFileSync(`${publicDir}/index.html`, html.replace('__APP__', `<script defer src="${script}" onerror="gameLoadFailed('Không tải được game. Kiểm tra kết nối rồi thử lại.')"></script>`));
+  const boot = await bundle({ app: script }, 'src/boot.js');
+  const fonts = data.fonts.replace(/url\(data:font\/([^;]+);base64,([A-Za-z0-9+/=]+)\)/g,
+    (_, type, encoded) => `url(${asset('font', type, Buffer.from(encoded, 'base64'))})`);
+  const onlineHtml = fs.readFileSync('index.html', 'utf8').replace('__FONTS__', () => fonts);
+  fs.writeFileSync(`${publicDir}/index.html`, onlineHtml.replace('__APP__', () => `<script>${boot.replace(/<\/script/g, '<\\/script')}</script>`));
   for (const filename of fs.readdirSync(`${publicDir}/assets`)) {
-    if (/^(city|people|worker|film|sound|game)-[0-9a-f]{16}\.(gz|js|mp4|bin)$/.test(filename) && !filenames.has(filename))
+    if (/^(city|people|worker|film|sound|game|font)-[0-9a-f]{16}\.(gz|js|mp4|bin|woff2?)$/.test(filename) && !filenames.has(filename))
       fs.unlinkSync(`${publicDir}/assets/${filename}`);
   }
 }

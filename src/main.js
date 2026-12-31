@@ -2,7 +2,7 @@ import { nearRoad } from './route.js';
 import CITY from 'virtual:city';
 import PEOPLE from 'virtual:people';
 import WORKER from 'virtual:worker';
-import { inflateAsset, remoteAsset } from './assets.js';
+import { inflateAsset, readAsset, remoteAsset } from './assets.js';
 import { City } from './city.js';
 import { Renderer, QUAL, strong, weak } from './render.js';
 import { World } from './world.js';
@@ -82,7 +82,8 @@ async function start() {
   G.autoQ = !own && !safe;
   const R = G.R = new Renderer(cv, QUAL[q] ? q : 'high', compact);
   R.w0 = [city.X0, city.Z0, 1 / (city.NX * city.T), 1 / (city.NZ * city.T)];
-  const url = remoteAsset(WORKER) ? WORKER : URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })),
+  const workerCode = remoteAsset(WORKER) ? await readAsset(WORKER) : WORKER;
+  const url = URL.createObjectURL(new Blob([workerCode], { type: 'text/javascript' })),
     nw = touchy || compact ? 1 : clamp((navigator.hardwareConcurrency || 4) - 2, 1, 3);
   const W = G.W = new World(city, R, maker(url), nw, buf);
   await say('Sơn nhà, treo bảng hiệu', .2);

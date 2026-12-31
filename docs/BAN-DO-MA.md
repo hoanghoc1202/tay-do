@@ -6,6 +6,7 @@ Mọi tệp nằm trong `src`.
 
 | Phần | Tệp chính |
 |---|---|
+| Trang web đầu vào và tải dữ liệu từng phần, thử lại khi mạng ngắt | `boot.js`, `assets.js`; tách tệp trong `../build.mjs` |
 | Khởi động và phục hồi phiên iPhone bị gián đoạn | `mobile-session.js`, `main.js`; hướng dẫn: `../docs/IPHONE.md` |
 | Cảm giác lái: ga, thắng, độ bám, drift, sang số | `tire.js` |
 | Danh sách loại xe, tốc độ, va chạm, đèn xe | `drive.js` |

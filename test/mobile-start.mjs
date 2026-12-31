@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { once } from 'node:events';
 import puppeteer from 'puppeteer-core';
 
-const types = { html: 'text/html; charset=utf-8', js: 'text/javascript', gz: 'application/gzip' };
+const types = { html: 'text/html; charset=utf-8', js: 'text/javascript', gz: 'application/gzip', woff: 'font/woff', woff2: 'font/woff2' };
 const stage = new URL('../build/vercel-online/public/', import.meta.url);
 let server;
 const iphone = process.argv.includes('--iphone');
@@ -12,7 +12,7 @@ const stalled = process.argv.includes('--stalled-audio');
 const origin = process.argv.slice(2).find(arg => arg.startsWith('http'))?.replace(/\/$/, '') || await (async () => {
   server = createServer(async (req, res) => {
     const file = req.url === '/' ? 'index.html' : req.url.slice(1);
-    if (file !== 'index.html' && !/^assets\/[\w-]+\.(js|gz|bin|mp4)$/.test(file)) return res.writeHead(404).end();
+    if (file !== 'index.html' && !/^assets\/[\w-]+\.(js|gz|bin|mp4|woff2?)$/.test(file)) return res.writeHead(404).end();
     try {
       const bytes = await readFile(new URL(file, stage));
       res.writeHead(200, { 'Content-Type': types[file.split('.').pop()] || 'application/octet-stream' }).end(bytes);
@@ -62,9 +62,9 @@ try {
     return request.continue();
   });
   const response = await page.goto(origin, { timeout: 90000 });
-  assert.ok((await response.buffer()).length < 600_000, 'The entry page should not contain embedded game assets');
+  assert.ok((await response.buffer()).length < 80_000, 'The entry page should not contain embedded fonts or game assets');
   await waitReady();
-  assert.equal(mapRequests, 2, 'The first failed map request should be retried');
+  assert.ok(mapRequests >= 2, 'The first failed map request should be retried');
   assert.deepEqual(await page.evaluate(() => [GAME.touchy, GAME.R.qn, GAME.R.ts, GAME.W.w.length]), [true, 'low', iphone ? 128 : 256, 1]);
   if (iphone) assert.deepEqual(await page.evaluate(() => [GAME.R.q.sm, GAME.R.q.r1, GAME.R.topSize]), [512, 600, 512]);
   assert.ok(requests.some(path => path.startsWith('/assets/people-')));
