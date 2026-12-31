@@ -1,5 +1,5 @@
 // node test/do-muot.mjs [muc-hinh] [giay] [xe]   lái xuyên phố bằng phím, tìm những khung hình bị khựng và phần nào gây ra.
-// Biến môi trường: RTX=1 dùng card rời, GIO=15.5 giờ trong game, VSYNC=1 theo nhịp màn hình
+// Biến môi trường: RTX=1 dùng card rời, GIO=15.5 giờ trong game, VSYNC=0 mở hết tốc độ (card hình bị dồn việc nên hay khựng giả, đừng dùng để tìm khựng)
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -8,7 +8,7 @@ const pp = createRequire(import.meta.url)('puppeteer-core');
 const [q = 'ultra', sec = 20, kind = 'sport'] = process.argv.slice(2);
 const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const args = ['--no-sandbox', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--allow-file-access-from-files'];
-if (!process.env.VSYNC) args.push('--disable-frame-rate-limit', '--disable-gpu-vsync');
+if (process.env.VSYNC === '0') args.push('--disable-frame-rate-limit', '--disable-gpu-vsync');
 if (process.env.RTX) args.push('--force_high_performance_gpu');
 const b = await pp.launch({ executablePath: chrome, headless: true, args });
 const p = await b.newPage(), errs = [];

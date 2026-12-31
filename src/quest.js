@@ -1,4 +1,5 @@
 // The game itself: missions, money, levels, things to buy, things to find, and saving.
+import { START, vnd, to, strip } from './money.js';
 import { ROOMS } from './rooms.js';
 import { CAST, MISSIONS, LOTUS, COINS, SHOP, TALK, FARE, SECRETS, FOUND } from './story.js';
 import { SAY } from './say.js';
@@ -13,16 +14,15 @@ const { sin, cos, abs, min, max, hypot, atan2, PI, exp, random, round, floor } =
   $ = s => document.querySelector(s),
   pick = a => a[random() * a.length | 0],
   rr = (a, b) => a + random() * (b - a),
-  vn = n => round(n).toLocaleString('vi-VN'),
   wrap = a => {
     a = (a + PI) % (2 * PI);
     return a < 0 ? a + PI : a - PI;
   };
 const within = (h, [a, b]) => a < b ? h >= a && h < b : h >= a || h < b,
   FRESH = () => ({
-    v: 1,
+    v: 2, // 2: money counted in đồng
     playerName: '',
-    money: 10000,
+    money: START,
     xp: 0,
     lv: 1,
     done: {},
@@ -48,6 +48,11 @@ export class Quest {
     const s = G.store.get('save', null);
     this.had = !!s;
     this.s = { ...FRESH(), ...(s || {}) };
+    if (s && !(s.v >= 2)) { // older saves counted coins: a thousand đồng each, topped up to the new purse
+      this.s.v = 2;
+      this.s.money = max(START, (+s.money || 0) * 1000);
+      delete this.s.orders;
+    }
     const name = cleanName(this.s.playerName);
     this.s.playerName = validName(name) ? name : '';
     this.s.up = { run: 1, swim: 1, hit: 1, pick: 1, ...this.s.up };
@@ -60,7 +65,7 @@ export class Quest {
     this.cabT = 25;
     this.t = 0;
     this.inst = [];
-    this.shown = s?.money ?? 10000;
+    this.shown = this.s.money;
     this.apply();
     G.beaten = m => this.beaten(m);
     G.faint = () => this.faint();
@@ -110,7 +115,7 @@ export class Quest {
   }
   reset() {
     this.s = { ...FRESH(), playerName: this.s.playerName };
-    this.shown = 60;
+    this.shown = this.s.money;
     this.cur = null;
     this.apply();
     if (!this.G.online?.active) this.G.store.set('save', this.s);
@@ -145,7 +150,7 @@ export class Quest {
         this.G.snd?.('tim');
       });
     }
-    if (why) this.G.ui.toast(why + (money ? `  +${vn(money)} xu` : ''), 3400);
+    if (why) this.G.ui.toast(why + (money ? `  +${vnd(money)}` : ''), 3400);
     this.save();
     this.bars(1);
   }
@@ -395,7 +400,7 @@ export class Quest {
     const q = random(),
       n = G.V.hour % 24,
       night = n > 18.5 || n < 5,
-      F = q < .06 ? ['cái chai có tờ giấy: "Ai lượm được, chúc may mắn"', 120, 40] : q < .14 ? ['chiếc dép lào, chắc rớt ở chợ đêm', 2, 5] : q < .40 ? ['con cá rô', 18, 12] : q < .62 ? ['con cá lóc', 35, 18] : q < .82 ? ['con cá tra bự', 48, 22] : q < (night ? .93 : .96) ? ['con tôm càng xanh', 85, 30] : ['con cá bông lau, hiếm lắm', 150, 50];
+      F = q < .06 ? ['cái chai có tờ giấy: "Ai lượm được, chúc may mắn"', 50000, 40] : q < .14 ? ['chiếc dép lào, chắc rớt ở chợ đêm', 2000, 5] : q < .40 ? ['con cá rô', 25000, 12] : q < .62 ? ['con cá lóc', 50000, 18] : q < .82 ? ['con cá tra bự', 90000, 22] : q < (night ? .93 : .96) ? ['con tôm càng xanh', 150000, 30] : ['con cá bông lau, hiếm lắm', 400000, 50];
     this.s.fish++;
     this.gain(F[1], F[2], 'Câu được ' + F[0] + '!');
   }
@@ -460,7 +465,7 @@ export class Quest {
         id: 'giao',
         by: 'T',
         name: 'Giao bánh cho dì Tư',
-        pay: 90,
+        pay: 60000,
         xp: 45,
         rep: 1,
         steps: [{ give: 'ga', at: [-8, 134], text: 'Lên xe tay ga của dì Tư' }, { drop: P, time: 210, text: 'Giao bánh cho khách' }]
@@ -619,8 +624,9 @@ export class Quest {
       }
     } else this.s.jobs++;
     this.gain(m.pay, m.xp);
-    this.banner(m.name, `Xong! +${vn(m.pay)} xu  ·  +${m.xp} kinh nghiệm`);
+    this.banner(m.name, `Xong! +${vnd(m.pay)}  ·  +${m.xp} kinh nghiệm`);
     G.snd?.('xong');
+    if (m.pay >= 1000) strip(0, 0, m.pay);
     if (m.final) this.ending();
   }
   fail(t) {
@@ -661,8 +667,8 @@ export class Quest {
     G.busy = true;
     if (h.st === 'foot') h.knock(1, true);
     G.snd?.('rot');
-    const lose = min(100, round(this.s.money * .1));
-    this.fade(lose ? `Xỉu rồi! Bà con đưa về bến, mất ${lose} xu` : 'Xỉu rồi! Bà con đưa về bến', () => {
+    const lose = min(500000, to(this.s.money * .1));
+    this.fade(lose ? `Xỉu rồi! Bà con đưa về bến, hết ${vnd(lose)} tiền thuốc` : 'Xỉu rồi! Bà con đưa về bến', () => {
       this.s.money -= lose;
       if (h.ride) {
         h.ride.rider = null;
@@ -686,11 +692,11 @@ export class Quest {
       h = G.hero,
       c = this.cur,
       i = c?.i,
-      fine = min(this.s.money, 40 * st + round(this.s.money * .04 * st));
+      fine = min(this.s.money, !h.ride ? 2500000 * st : h.ride.K.type === 'car' ? 19000000 + 3000000 * (st - 1) : 5000000 + 2000000 * (st - 1)); // about what running a red light costs since 2025
     if (c) c.ready = false;
     G.snd?.('rot');
     G.cops.safe = 6;
-    this.fade(fine ? `Bị công an giữ lại! Nộp phạt ${vn(fine)} xu` : 'Bị công an giữ lại! Lần này nhắc nhở thôi nghen', () => {
+    this.fade(fine ? `Bị công an giữ lại! Nộp phạt ${vnd(fine)}` : 'Bị công an giữ lại! Lần này nhắc nhở thôi nghen', () => {
       this.s.money -= fine;
       const r = h.ride;
       if (r) {
@@ -968,7 +974,7 @@ export class Quest {
         c.k++;
         G.snd?.('coin', 1.4);
         if (c.k >= s.dash.length) {
-          c.m = { ...c.m, pay: c.m.pay + round(c.left * 4) };
+          c.m = { ...c.m, pay: c.m.pay + round(c.left) * 1000 };
           this.next();
         } else this.bars(1);
       }
@@ -1125,7 +1131,7 @@ export class Quest {
           id: 'om',
           rep: 1,
           name: 'Chở khách tới ' + s.name,
-          pay: round(l / 9) + 30,
+          pay: to(12000 + l * 6),
           xp: 30,
           steps: [{ fare: { man: m, from: [m.x, m.z], to: [s.at[0], s.at[1]] }, text2: 'Chở khách tới ' + s.name, text: 'Đón khách' }]
         });
@@ -1182,8 +1188,8 @@ export class Quest {
       for (const p of SPOTS)
         if (p.at && !s.seen.includes(p.id) && hypot(p.m[0] - x, p.m[1] - z) < 26) {
           s.seen.push(p.id);
-          this.gain(20, 25);
-          this.banner(p.name, 'Địa điểm mới  ·  +20 xu', 1);
+          this.gain(20000, 25);
+          this.banner(p.name, 'Địa điểm mới  ·  +' + vnd(20000), 1);
           return;
         }
     }
@@ -1196,7 +1202,7 @@ export class Quest {
       if (d < q.r && (foot || q.fly) && !this.dl && !this.cur?.s?.time) {
         s.secrets.push(q.id);
         s.book |= 2;
-        this.gain(200, 120);
+        this.gain(500000, 120);
         this.banner(q.name, q.text);
         G.snd?.('tim');
         if (q.tunnel)
@@ -1216,7 +1222,7 @@ export class Quest {
       const p = this.lp(i);
       if (hypot(p[0] - h.x, p[2] - h.z) < (p[1] < -1 ? 4 : 1.7) && abs(p[1] - h.y) < 2.4) {
         s.lotus.push(i);
-        this.gain(100, 60);
+        this.gain(200000, 60);
         this.banner(`Bông sen thứ ${s.lotus.length} trên 7`, s.lotus.length === 7 ? 'Đủ bảy bông rồi. Đi kiếm Linh ở bến Ninh Kiều!' : pick(FOUND));
         G.snd?.('tim');
       }
@@ -1225,7 +1231,7 @@ export class Quest {
       if (s.coins.includes(i)) return;
       if (hypot(c[0] - h.x, c[1] - h.z) < 1.8 && abs((c[2] ?? 0) - h.y) < 3) {
         s.coins.push(i);
-        this.gain(25, 10, `Đồng xu cổ ${s.coins.length} trên ${COINS.length}`);
+        this.gain(50000, 10, `Đồng xu cổ ${s.coins.length} trên ${COINS.length}`);
       }
     });
   }
@@ -1248,7 +1254,7 @@ export class Quest {
   }
   drifted(m) {
     const n = min(60, round(m / 5));
-    this.gain(n, round(n / 3), m > 90 ? 'Drift quá đã!' : m > 45 ? 'Drift đẹp!' : 'Drift nhẹ');
+    this.gain(n * 1000, round(n / 3), m > 90 ? 'Drift quá đã!' : m > 45 ? 'Drift đẹp!' : 'Drift nhẹ');
   }
   // ---- buying
   buy(id) {
@@ -1267,15 +1273,16 @@ export class Quest {
     if (o.up && s.up[o.up] >= 1 + o.max) return false;
     const cost = this.price(o);
     if (s.money < cost) {
-      G.ui.toast(`Còn thiếu ${vn(cost - s.money)} xu nữa`, 2400);
+      G.ui.toast(`Còn thiếu ${vnd(cost - s.money)} nữa`, 2400);
       return false;
     }
     s.money -= cost;
     G.snd?.('money');
+    const t = G.hands.pay(cost);
     if (o.use === 'fire') this.boom = 10;
     else if (o.wear || o.leg || o.gear) {
       s.closet.push(id);
-      G.hands.put(id);
+      if (t) G.after(t, () => G.hands.put(id)); else G.hands.put(id);
     } else if (o.up) {
       s.up[o.up]++;
       G.ui.toast(o.name + ': lên bậc ' + (s.up[o.up] - 1), 2600);
@@ -1291,7 +1298,7 @@ export class Quest {
   // is he wearing it now
   on(o) { return o.gear ? this.s.gear?.[o.gear] === o.id : o.wear ? this.s.wear === o.id : !!o.leg && this.s.leg === o.id; }
   price(o) {
-    return o.up ? round(o.cost * (1 + (this.s.up[o.up] - 1) * .8)) : o.cost;
+    return o.up ? to(o.cost * (1 + (this.s.up[o.up] - 1) * .8), 10000) : o.cost;
   }
   bring(id) {
     const G = this.G, h = G.hero, own = this.s.own;
@@ -1472,7 +1479,7 @@ export class Quest {
           const m = G.town.near(h.x, h.z, 2.1, h, o => o.st !== 'flee' && o.st !== 'fight');
           if (this.rod) t = 'E|' + (this.rod.on ? 'Giật cần lẹ!' : 'Thu cần');
           else if (this.facing()) t = 'E|Câu cá';
-          else if (m && !m.foe && !m.cop) t = 'E|' + (m.job === 'vendor' ? (w => w ? `Mua ${w.sell[1]}  ·  ${w.sell[2]} xu` : 'Coi hàng')(G.hands.stall(m.x, m.z) || G.hands.stall(h.x, h.z)) : 'Nói chuyện');
+          else if (m && !m.foe && !m.cop) t = 'E|' + (m.job === 'vendor' ? (w => w ? `Mua ${w.sell[1]}  ·  ${vnd(w.sell[2])}` : 'Coi hàng')(G.hands.stall(m.x, m.z) || G.hands.stall(h.x, h.z)) : 'Nói chuyện');
           else {
             const p = G.pets.near(h.x, h.z);
             if (p) t = 'E|' + (p.cat ? 'Kêu mèo' : 'Vuốt chó');
@@ -1534,7 +1541,7 @@ export class Quest {
       k = [round(this.shown), s.lv, s.xp, c?.m.name, c?.i, c?.k, c?.n, c?.on, c ? Math.ceil(c.left) : 0, v ? round(abs(v.v) * 3.6) : -1].join();
     if (k !== this.bs) {
       this.bs = k;
-      $('#money').textContent = vn(this.shown) + ' xu';
+      $('#money').textContent = vnd(this.shown);
       $('#lv').textContent = 'Cấp ' + s.lv;
       $('#xp i').style.transform = `scaleX(${s.xp / this.need()})`;
       $('#speed').hidden = !v;
@@ -1670,7 +1677,7 @@ export class Quest {
       add('', got ? q.name : s.book & 2 ? q.name : 'Chưa biết', got ? q.text : s.book & 2 ? q.hint : 'Bắt chuyện với người đi đường, có người biết đó.', got ? 'ok' : 'dim');
     }
     head('Thành tích');
-    add('', `Cấp ${s.lv}, ${vn(s.money)} xu`, `Đồng xu cổ ${s.coins.length}/${COINS.length}, địa điểm ${s.seen.length}/${SPOTS.filter(p => p.at).length}, việc làm thêm ${s.jobs}, hình đẹp ${s.shots.length}, cá câu được ${s.fish}`);
+    add('', `Cấp ${s.lv}, ${vnd(s.money)}`, `Đồng xu cổ ${s.coins.length}/${COINS.length}, địa điểm ${s.seen.length}/${SPOTS.filter(p => p.at).length}, việc làm thêm ${s.jobs}, hình đẹp ${s.shots.length}, cá câu được ${s.fish}`);
   }
   // what the list shows: a showroom list, the wardrobe, or what is his plus lessons and the way to each shop
   goods(box) {
@@ -1702,7 +1709,7 @@ export class Quest {
     const s = this.s, box = $('#goods');
     box.textContent = '';
     const h = document.createElement('h2');
-    h.textContent = `Bạn có ${vn(s.money)} xu`;
+    h.textContent = `Bạn có ${vnd(s.money)}`;
     box.append(h);
     for (const o of this.goods(box)) {
       const own = o.own && s.own.includes(o.id) || (o.wear || o.leg || o.gear) && s.closet.includes(o.id),
@@ -1717,7 +1724,7 @@ export class Quest {
       else b.children[0].hidden = true;
       b.querySelector('b').textContent = o.name + (o.up ? ` (bậc ${s.up[o.up] - 1}/${o.max})` : '');
       b.querySelector('span').textContent = o.sub;
-      b.lastChild.textContent = full ? 'Đủ rồi' : own ? (o.wear || o.leg ? this.on(o) ? o.gear ? 'Cất đi' : 'Đang mặc' : o.gear ? 'Đeo' : 'Mặc' : 'Gọi xe') : vn(c) + ' xu';
+      b.lastChild.textContent = full ? 'Đủ rồi' : own ? (o.wear || o.leg ? this.on(o) ? o.gear ? 'Cất đi' : 'Đang mặc' : o.gear ? 'Đeo' : 'Mặc' : 'Gọi xe') : vnd(c);
       b.onclick = () => {
         if (this.buy(o.id)) { if (own && o.own || o.wear || o.leg || o.gear) this.G.ui.panel(null); else this.shop(); }
       };

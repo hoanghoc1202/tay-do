@@ -2,7 +2,7 @@
 
 Đi bộ tới cửa chính để vào. Đi lại qua cầu thang giữa hai tầng đầu, hoặc tới bảng thang máy và bấm **E** để chọn tầng (chuột, phím lên/xuống và Enter). Tới cửa tầng trệt để ra ngoài. Khi lưu trong nhà, điểm tiếp tục vẫn nằm ngoài cửa để tránh kẹt bản lưu.
 
-GO! có hai tầng. Tầng trệt là cửa vào, góc Tết, khu ẩm thực, các tiệm và tiNiWorld; tầng trên là đại siêu thị, rạp phim, khu trò chơi và vài tiệm lớn. Hai thang cuốn chạy thật và tự chở người đứng yên. **E** tại chỗ để xe lấy xe đẩy, tại quầy hàng mở bảng chọn món, tại quầy tính tiền mở hoá đơn trả bằng xu trong game, tại máy gắp thú chơi 10 xu một lần.
+GO! có hai tầng. Tầng trệt là cửa vào, góc Tết, khu ẩm thực, các tiệm và tiNiWorld; tầng trên là đại siêu thị, rạp phim, khu trò chơi và vài tiệm lớn. Hai thang cuốn chạy thật và tự chở người đứng yên. **E** tại chỗ để xe lấy xe đẩy, tại quầy hàng mở bảng chọn món, tại quầy tính tiền mở hoá đơn rồi bấm từng tờ tiền để đưa (hoặc Enter để đưa cho gọn), có thối lại; máy gắp thú 10.000 đ một lần. Mọi giá trong GO! lấy từ một bảng ở `src/godata.js`, nên giá treo, giá trên kệ và giá ở quầy luôn khớp nhau.
 
 Nam A Bank có tám quầy, ghế chờ, máy lấy số, khu giao dịch số và tầng tư vấn. Các tầng trên bố trí văn phòng và phòng họp, đi bằng thang máy.
 

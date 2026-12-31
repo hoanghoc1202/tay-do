@@ -154,6 +154,7 @@ export const gpu = (() => {
     return n;
   };
 })();
+export const weak = () => /Intel|Radeon(\(TM\))? (Vega|Graphics|\d{3}M)|SwiftShader|Basic Render/i.test(gpu()) && !strong(); // graphics built into the processor
 export const strong = () => /RTX|GTX 1[06]|GeForce [34]0|Radeon RX|Arc\(TM\) [AB]\d/i.test(gpu());
 const RAD = { tree: 9 }, FARP = [26, 70, 120]; // prop detail distances
 

@@ -1,6 +1,7 @@
 // What moves inside GO!: the escalators, the shoppers, the trolley in your hands, the basket and the till.
 import { MK } from './mallkit.js';
 import { GK } from './gokit.js';
+import { vnd, cash, tender, noteEl, NOTES } from './money.js';
 const { sin, cos, atan2, hypot, max, min, random, PI } = Math, pick = a => a[random() * a.length | 0];
 const KIND = ['nam1', 'nam1', 'nam3', 'tay', 'nu1', 'nu1', 'nu4', 'nu4', 'nu5', 'nu5'], STEP = .41, SPEED = .8;
 const CLERK = ['GO! xin chào!', 'Hàng Tết đang giảm giá đó nha', 'Mình cần tìm món gì ạ?', 'Trái cây mới về sáng nay', 'Quầy tự tính tiền ở bên kia, nhanh lắm'];
@@ -57,17 +58,35 @@ export class GoLive {
     if ((this.tk -= dt) < 0) { this.tk = 9; const m = G.town.men.find(o => o.clerk && hypot(o.x - h.x, o.z - h.z) < 4.2); if (m) G.town.say(m, pick(CLERK), 3); }
   }
   leave() { this.cart = 0; this.hands(this.V.G.hero.b, 0); if (this.bag.length) { this.bag = []; this.V.G.ui.toast('Bạn đã trả lại hàng chưa tính tiền', 2600); } }
+  // ---- paying: pick notes one by one, or let him hand over what fits
+  till(given = 0, at = 0) {
+    const V = this.V, G = V.G, q = G.quest.s, sum = this.cost, due = cash(sum), n = {};
+    for (const [a, c] of this.bag) (n[a] ||= [0, c])[0]++;
+    const lines = Object.entries(n).map(([a, [k, c]]) => `${k} × ${a} · ${vnd(k * c)}`);
+    if (due < sum) lines.push('Bớt tiền lẻ · −' + vnd(sum - due));
+    lines.push('Phải trả · ' + vnd(due), given ? 'Đã đưa · ' + vnd(given) : 'Bấm từng tờ để đưa tiền');
+    if (given) lines.push(given < due ? 'Còn thiếu · ' + vnd(due - given) : 'Thối lại · ' + vnd(given - due));
+    const pay = () => {
+      if (q.money < due) return G.ui.toast('Chưa đủ tiền, còn thiếu ' + vnd(due - q.money), 2400);
+      if (given && given < due) return G.ui.toast('Đưa còn thiếu ' + vnd(due - given), 2000);
+      const g = given || tender(due);
+      q.money -= due; G.hero.hp = min(G.hero.max, G.hero.hp + 15); this.bag = []; V.closeMenu(); G.quest.save(); G.snd?.('money'); G.hands.pay(due, g);
+      const [u, v] = V.site.uv(G.hero.x, G.hero.z), m = G.town.men.filter(o => o.clerk).map(o => { const [a, b] = V.site.uv(o.x, o.z); return [hypot(a - u, b - v), o]; }).sort((a, b) => a[0] - b[0])[0];
+      if (m && m[0] < 4) { m[1].b.play('give', 1.2); G.town.say(m[1], g > due ? 'Dạ em thối lại ' + vnd(g - due) + ' nha' : 'Dạ em nhận đủ, cảm ơn mình!', 3); }
+      G.ui.toast('Đã trả ' + vnd(due) + '. Cảm ơn bạn đã mua hàng!', 2800);
+    };
+    const add = v => { if (given + v > q.money) return G.ui.toast('Trong túi không còn tờ đó', 1800); G.snd?.('ui', .6); this.till(given + v, 1 + NOTES.indexOf(v)); };
+    V.list('Hoá đơn · ' + vnd(sum), [[given ? 'Đưa ' + vnd(given) : 'Đưa tiền cho gọn · ' + vnd(tender(due)), pay], ...NOTES.map(v => [vnd(v), () => add(v)]), ['Lấy tiền lại, đếm từ đầu', () => this.till()], ['Bỏ lại hết, không mua nữa', () => { this.bag = []; V.closeMenu(); }]], lines, at);
+    V.menu.classList.add('till'); V.menu.style.width = '330px';
+    NOTES.forEach((v, i) => { const b = V.buttons[1 + i]; b.style.width = b.style.padding = b.style.margin = ''; b.className = 'nb'; b.style.display = ''; b.textContent = ''; b.setAttribute('aria-label', 'Đưa tờ ' + vnd(v)); b.append(noteEl(v)); });
+  }
   // ---- things to do: true when handled here
   use(p) {
     const V = this.V, G = V.G, q = G.quest.s;
     if (p.id === 'cart') { this.cart = 1 - this.cart; G.ui.toast(this.cart ? 'Đã lấy xe đẩy. Bấm E ở bãi xe để trả' : 'Đã trả xe đẩy', 2200); return true; }
-    if (p.id === 'basket') { V.list('Chọn món · còn ' + q.money + ' xu', p.set.map(([n, c]) => [n + ' · ' + c + ' xu', () => { if (!this.cart && this.bag.length >= 6) return G.ui.toast('Tay cầm hết nổi rồi, lấy xe đẩy ở cổng nha', 2400); this.bag.push([n, c]); this.warned = 0; G.ui.toast('Đã lấy ' + n + ' · ' + this.bag.length + ' món, tạm tính ' + this.cost + ' xu', 2200); }])); return true; }
-    if (p.id === 'checkout') {
-      if (!this.bag.length) { G.ui.toast('Giỏ đang trống, chọn hàng trước nha', 2400); return true; }
-      const n = {}; for (const [a, c] of this.bag) (n[a] ||= [0, c])[0]++;
-      V.list('Hoá đơn · ' + this.cost + ' xu', [['Trả ' + this.cost + ' xu', () => { const c = this.cost; if (q.money < c) return G.ui.toast('Chưa đủ xu, cần ' + c + ' xu', 2400); q.money -= c; G.hero.hp = min(G.hero.max, G.hero.hp + 15); this.bag = []; V.closeMenu(); G.quest.save(); G.ui.toast('Đã trả ' + c + ' xu. Cảm ơn bạn đã mua hàng!', 2800); }], ['Bỏ lại hết, không mua nữa', () => { this.bag = []; V.closeMenu(); }]], Object.entries(n).map(([a, [k, c]]) => k + ' × ' + a + ' · ' + k * c + ' xu')); return true;
-    }
-    if (p.id === 'game') { if (q.money < 10) G.ui.toast('Cần 10 xu để gắp', 2000); else { q.money -= 10; const w = random() < .3; if (w) this.toys++; G.quest.save(); G.ui.toast(w ? 'Gắp trúng rồi! Bạn có ' + this.toys + ' con thú bông' : 'Hụt rồi, càng gắp tuột ra mất', 2600); } return true; }
+    if (p.id === 'basket') { V.list('Chọn món · còn ' + vnd(q.money), p.set.map(([n, c, u]) => [`${n} · ${vnd(c)}/${u}`, () => { if (!this.cart && this.bag.length >= 6) return G.ui.toast('Tay cầm hết nổi rồi, lấy xe đẩy ở cổng nha', 2400); this.bag.push([n, c]); this.warned = 0; G.ui.toast('Đã lấy ' + n + ' · ' + this.bag.length + ' món, tạm tính ' + vnd(this.cost), 2200); }])); return true; }
+    if (p.id === 'checkout') { if (this.bag.length) this.till(); else G.ui.toast('Giỏ đang trống, chọn hàng trước nha', 2400); return true; }
+    if (p.id === 'game') { if (q.money < 10000) G.ui.toast('Cần ' + vnd(10000) + ' để gắp', 2000); else { q.money -= 10000; G.hands.pay(10000); const w = random() < .3; if (w) this.toys++; G.quest.save(); G.ui.toast(w ? 'Gắp trúng rồi! Bạn có ' + this.toys + ' con thú bông' : 'Hụt rồi, càng gắp tuột ra mất', 2600); } return true; }
     if (p.id === 'phim') { G.ui.toast('Ở đây mới có sảnh rạp. Muốn ngồi xem phim thì qua rạp trên tầng cao Vincom', 3600); return true; }
     if (p.id === 'info') { G.ui.toast('Tầng trệt: tiệm và ẩm thực. Tầng trên: siêu thị, rạp phim, khu trò chơi. Thang cuốn ngay giữa sảnh', 4600); return true; }
   }

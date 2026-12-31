@@ -1,5 +1,6 @@
 // Things that are not nailed down: stools, bins, crates, pots, cones, balls... They can be kicked, bumped by a vehicle,
 // picked up, carried and thrown, and they roll, tip over and come to rest like real ones.
+import { vnd } from './money.js';
 import { M } from './models.js';
 import { lerp } from './util.js';
 import { memorialQuiet } from './ninhkieu.js';
@@ -239,7 +240,7 @@ export class Loose {
     if (this.hold) return 'E|Để xuống  ·  J hoặc chuột trái: quăng';
     const o = this.it;
     if (!o) return '';
-    if (o.buy) return `E|Mua ${o.buy.sell[1]}  ·  ${o.buy.sell[2]} xu`;
+    if (o.buy) return `E|Mua ${o.buy.sell[1]}  ·  ${vnd(o.buy.sell[2])}`;
     if (o.jet) return 'E|Mở vòi nước cứu hỏa';
     return 'E|' + (o.sit ? o.tea ? 'Ngồi uống trà đá' : 'Ngồi nghỉ' : o.dig != null ? 'Lục thùng rác' : 'Bưng ' + (K[o.id]?.n || 'chồng két'));
   }
@@ -288,8 +289,8 @@ export class Loose {
         const r = random();
         if (r < .4) {
           const n = 2 + random() * 9 | 0;
-          G.quest.gain(n, 0);
-          G.ui.toast(`Lượm được ${n} xu ve chai`, 2200);
+          G.quest.gain(n * 1000, 0);
+          G.ui.toast(`Lượm được ${vnd(n * 1000)} tiền ve chai`, 2200);
         } else if (r < .8) {
           const c = this.add(M.CAN, h.x + sin(h.yaw) * .5, h.y + .8, h.z + cos(h.yaw) * .5, 0, 1, pick(FC));
           this.push(c, rr(-1, 1), 1.8, rr(-1, 1));

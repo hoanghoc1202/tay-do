@@ -93,7 +93,7 @@ try {
   assert.equal(await page.$eval('#intro-story', e => e.children.length), 0);
   await page.click('#go-new');
   assert.equal((await saved()).playerName, literal);
-  assert.equal((await saved()).money, 10000);
+  assert.equal((await saved()).money, 2e9);
   assert.deepEqual((await saved()).done, {});
   assert.deepEqual(errors, []);
   console.log('Tên người chơi: nhập tên, kiểm tra lỗi, Enter, lưu/tải lại, bản lưu cũ, chơi lại và hiển thị văn bản đều ổn.');

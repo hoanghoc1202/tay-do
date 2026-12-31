@@ -1,4 +1,5 @@
 // Taking cars: locks, alarms, angry owners, orders to fill, and Ba Lốp's garage that buys, paints and tunes.
+import { vnd, to, strip } from './money.js';
 import { MOTO, AUTO } from './fleet.js';
 import { KINDS, waterAt } from './drive.js';
 import { SHOP } from './story.js';
@@ -11,8 +12,7 @@ import { clamp } from './util.js';
 const { sin, cos, abs, min, max, hypot, atan2, random, round, PI } = Math,
   $ = s => document.querySelector(s),
   pick = a => a[random() * a.length | 0],
-  rr = (a, b) => a + random() * (b - a),
-  vn = n => round(n).toLocaleString('vi-VN');
+  rr = (a, b) => a + random() * (b - a);
 export const GARA = { x: -292, z: -130.5, yaw: .72 };
 export const COLS = [
   ['đỏ', [.62, .02, .03]],
@@ -26,53 +26,15 @@ export const COLS = [
   ['bạc', [.42, .44, .47]],
   ['hồng', [.72, .12, .30]]
 ];
-export const WORTH = {
-  so: 90,
-  ga: 130,
-  copbike: 260,
-  hatch: 240,
-  taxi: 220,
-  sedan: 340,
-  suv: 420,
-  van: 300,
-  cop: 600,
-  pkl: 900,
-  roadster: 1500,
-  lux: 1700,
-  sport: 2400
+// new prices in đồng, near what dealers asked in late 2026; the garage pays about a sixth for one without papers
+const TR = 1e6, FULL = {
+  so: 18 * TR, sirius: 19 * TR, exciter: 48 * TR, winner: 46 * TR, ga: 32 * TR, sh: 95 * TR, ab: 42 * TR, lead: 40 * TR, grande: 46 * TR, vespa: 78 * TR, klara: 35 * TR, copbike: 160 * TR, pkl: 265 * TR,
+  sedan: 458 * TR, accent: 439 * TR, city: 539 * TR, k3: 549 * TR, mazda3: 579 * TR, camry: 1220 * TR, cclass: 1599 * TR, hatch: 349 * TR, vf3: 285 * TR, vf5: 529 * TR, taxi: 529 * TR,
+  seltos: 599 * TR, cx5: 749 * TR, crv: 1109 * TR, suv: 1055 * TR, glc: 2799 * TR, xpander: 560 * TR, van: 755 * TR, carnival: 1299 * TR, transit: 905 * TR, ranger: 669 * TR,
+  cop: 1200 * TR, roadster: 3100 * TR, lux: 5039 * TR, sport: 18000 * TR, cano: 650 * TR
 };
+export const WORTH = Object.fromEntries([...new Set([...Object.keys(FULL), ...Object.keys(MOTO), ...Object.keys(AUTO)])].map(k => [k, to((FULL[k] ??= FULL[MOTO[k]?.like || AUTO[k]?.base] || 30 * TR) * .17, 100000)]));
 export const FANCY = ['sport', 'roadster', 'lux', 'pkl'];
-for (const k of [...Object.keys(MOTO), ...Object.keys(AUTO)])
-  WORTH[k] ??= Math.round((WORTH[MOTO[k]?.like || AUTO[k]?.base] || 90) * ({
-    sh: 2.6,
-    exciter: 1.9,
-    winner: 1.8,
-    ab: 1.5,
-    vespa: 2.2,
-    vf3: .9,
-    cclass: 3.2,
-    glc: 3,
-    carnival: 2,
-    camry: 1.7,
-    crv: 1.4,
-    ranger: 1.3
-  }[k] || 1.1));
-const FULL = {
-  so: 500,
-  ga: 900,
-  sedan: 3000,
-  hatch: 2400,
-  taxi: 2400,
-  suv: 4500,
-  van: 3200,
-  pkl: 5200,
-  roadster: 8500,
-  lux: 9500,
-  sport: 14000,
-  cop: 6000,
-  copbike: 2000,
-  cano: 6000
-};
 const vivid = () => pick(COLS),
   colName = c => {
     let b = null, d = 9;
@@ -290,7 +252,7 @@ export class Heist {
         h = this.G.hero,
         S = SPOTS.filter(p => p.at && hypot(p.at[0] - h.x, p.at[1] - h.z) < 1500 && p.id !== 'cau'),
         p = pick(S.length ? S : SPOTS.filter(q => q.at));
-      L.push({ kind: k, cn, col, at: [p.at[0], p.at[1]], near: p.name, pay: round(WORTH[k] * rr(1.35, 1.7) / 10) * 10 });
+      L.push({ kind: k, cn, col, at: [p.at[0], p.at[1]], near: p.name, pay: to(WORTH[k] * rr(1.35, 1.7), 100000) });
     }
     return L;
   }
@@ -350,7 +312,7 @@ export class Heist {
         }
         return;
       }
-      c.m = { ...c.m, pay: round(c.m.pay * (.45 + .55 * r.hp / 100)) };
+      c.m = { ...c.m, pay: to(c.m.pay * (.45 + .55 * r.hp / 100), 100000) };
       this.drop(r);
       G.snd?.('money');
       Q.next();
@@ -394,7 +356,7 @@ export class Heist {
     return SHOP.find(q => q.id === id) || (s.kept || []).find(q => q.id === id);
   }
   worth(r) {
-    return round((WORTH[r.kind] || 100) * (.3 + .7 * r.hp / 100) / 10) * 10;
+    return to((WORTH[r.kind] || 5 * TR) * (.3 + .7 * r.hp / 100), 100000);
   }
   panel() {
     const G = this.G, Q = G.quest, s = Q.s, h = G.hero, r = h.st === 'ride' ? h.ride : null, B = $('#gara');
@@ -415,14 +377,15 @@ export class Heist {
         return e;
       },
       pay = (c, fn) => () => {
-        if (s.money < c) return G.ui.toast(`Còn thiếu ${vn(c - s.money)} xu nữa`, 2200);
+        if (s.money < c) return G.ui.toast(`Còn thiếu ${vnd(c - s.money)} nữa`, 2200);
         Q.gain(-c, 0);
         G.snd?.('money');
+        G.hands.pay(c);
         fn();
         this.keep(r);
         this.panel();
       };
-    head('Tiệm độ xe Ba Lốp  ·  ' + vn(s.money) + ' xu');
+    head('Tiệm độ xe Ba Lốp  ·  ' + vnd(s.money));
     if (!r) {
       row('Chạy xe vô đây', 'Lái xe vào giữa tiệm rồi bấm E để bán, sơn, độ máy, gắn nitro', '');
       row('Đơn đặt xe', 'Coi khách đang cần xe gì, trong điện thoại mục Săn xe', 'Coi', () => {
@@ -433,23 +396,25 @@ export class Heist {
       return;
     }
     const own = r === Q.mine && r.oid,
-      base = FULL[r.kind] || 1000,
+      base = FULL[r.kind] || 30 * TR,
       m = r.mod ||= { eng: 0, brk: 0, nos: 0 },
       st = G.cops.stars,
       seen = st && G.cops.seen,
-      c0 = max(20, round(base * .016 / 10) * 10);
+      c0 = min(40 * TR, max(600000, to(base * .016, 100000)));
     head(`${r.K.name}  ·  còn ${round(r.hp)}%`);
     if (r.stolen && !own) {
-      row('Bán cho Ba Lốp', st ? 'Đang bị công an tìm, Ba Lốp chưa dám nhận' : 'Trả tiền liền, xe càng lành càng được giá', '+' + vn(this.worth(r)) + ' xu', () => {
+      row('Bán cho Ba Lốp', st ? 'Đang bị công an tìm, Ba Lốp chưa dám nhận' : 'Trả tiền liền, xe càng lành càng được giá', '+' + vnd(this.worth(r)), () => {
         const w = this.worth(r);
         G.ui.panel(null);
         this.drop(r);
         Q.gain(w, 25 + this.tier(r) * 8, 'Bán xe cho Ba Lốp');
+        strip(0, 0, w);
       }, st || Q.cur?.car === r);
-      const c = round(base * .4 / 50) * 50;
-      row('Làm giấy, giữ luôn xe này', 'Thành xe của mình, bấm G gọi lúc nào cũng có', vn(c) + ' xu', () => {
-        if (s.money < c) return G.ui.toast(`Còn thiếu ${vn(c - s.money)} xu nữa`, 2200);
+      const c = to(base * .4, 100000);
+      row('Làm giấy, giữ luôn xe này', 'Thành xe của mình, bấm G gọi lúc nào cũng có', vnd(c), () => {
+        if (s.money < c) return G.ui.toast(`Còn thiếu ${vnd(c - s.money)} nữa`, 2200);
         Q.gain(-c, 30);
+        G.hands.pay(c);
         const id = 'k' + Date.now().toString(36);
         (s.kept ||= []).push({ id, name: `${r.K.name} ${colName(r.col)}`, own: r.kind, col: r.col.map(v => +v.toFixed(3)) });
         s.own.push(id);
@@ -465,24 +430,24 @@ export class Heist {
       }, st || Q.cur?.car === r);
     }
     if (r.hp < 99) {
-      const c = round((100 - r.hp) * base * .0011 / 10) * 10 + 20;
-      row('Sửa xe', 'Gò lại chỗ móp, thay bể', vn(c) + ' xu', pay(c, () => { r.hp = 100; }));
+      const c = to((100 - r.hp) * base * .0011, 10000) + 50000;
+      row('Sửa xe', 'Gò lại chỗ móp, thay bể', vnd(c), pay(c, () => { r.hp = 100; }));
     }
     if (st)
-      row('Đổi biển số, sơn lại', seen ? 'Công an còn đang ngó, chạy khuất mắt đã' : 'Công an khỏi nhận ra xe', vn(60 * st) + ' xu', pay(60 * st, () => {
+      row('Đổi biển số, sơn lại', seen ? 'Công an còn đang ngó, chạy khuất mắt đã' : 'Công an khỏi nhận ra xe', vnd(2 * TR * st), pay(2 * TR * st, () => {
         r.col = vivid()[1];
         G.cops.clear(1);
         G.ui.toast('Xe mới tinh, công an chịu thua', 2600);
       }), seen);
     const up = (k, n, sub, mx, f) => {
-      const lv = m[k] || 0, c = round(base * f * (lv + 1) / 10) * 10;
-      row(`${n}  ${'●'.repeat(lv)}${'○'.repeat(mx - lv)}`, sub, lv >= mx ? 'Tối đa' : vn(c) + ' xu', pay(c, () => { m[k] = lv + 1; }), lv >= mx);
+      const lv = m[k] || 0, c = to(base * f * (lv + 1), 10000);
+      row(`${n}  ${'●'.repeat(lv)}${'○'.repeat(mx - lv)}`, sub, lv >= mx ? 'Tối đa' : vnd(c), pay(c, () => { m[k] = lv + 1; }), lv >= mx);
     };
     head('Độ xe');
     up('eng', 'Máy', 'Bốc hơn, tốc độ cao hơn', 3, .07);
     up('nos', 'Bình nitro', 'Bung lâu hơn, nạp lại lẹ hơn', 3, .05);
     up('brk', 'Thắng và vỏ xe', 'Thắng ngắn, bám đường, đỡ hư khi tông', 3, .04);
-    head(`Sơn màu  ·  ${vn(c0)} xu`);
+    head(`Sơn màu  ·  ${vnd(c0)}`);
     const g = el('div', 'sw');
     for (const [n, col] of COLS) {
       const b = el('button');

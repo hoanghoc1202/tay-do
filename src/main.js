@@ -3,7 +3,7 @@ import CITY64 from 'virtual:city';
 import MEN64 from 'virtual:people';
 import WORKER from 'virtual:worker';
 import { City } from './city.js';
-import { Renderer, QUAL, strong } from './render.js';
+import { Renderer, QUAL, strong, weak } from './render.js';
 import { World } from './world.js';
 import { envAt } from './env.js';
 import { paintAll, noiseTex, waveTex, FONT_CSS } from './textures.js';
@@ -65,7 +65,9 @@ async function start() {
   G.city = city;
   const rtx = G.rtx = !touchy && strong(),
     qk = rtx ? 'qr' : 'q',
-    q = H.q || store.get(qk, touchy ? 'low' : rtx ? 'ultra' : 'high');
+    own = H.q || store.get(qk, null), // picked by the player; otherwise the game finds what the machine can carry
+    q = own || store.get(qk + 'a', touchy ? 'low' : rtx ? 'ultra' : weak() ? 'med' : 'high');
+  G.autoQ = !own;
   const R = G.R = new Renderer(cv, QUAL[q] ? q : 'high');
   R.w0 = [city.X0, city.Z0, 1 / (city.NX * city.T), 1 / (city.NZ * city.T)];
   const url = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })),
@@ -198,6 +200,7 @@ async function start() {
     R.setQuality(n);
     G.dyn = 1;
     G.bad = 0;
+    G.autoQ = false;
     store.set(qk, n);
     W.t0 = 0;
   };
@@ -582,7 +585,7 @@ async function start() {
     G.phone.take(cv);
     town.bubbles();
   };
-  // lower the inner resolution when the machine cannot keep up
+  // when the machine cannot keep up: a little less sharp, then fewer effects, and never down to a blur
   const tune = ms => {
     acc += ms;
     if (++n < 75) return;
@@ -592,10 +595,18 @@ async function start() {
     const top = R.q.hq ? 17.5 : 25, up = R.q.hq ? Math.max(G.hz * 1.15, 11.5) : 17.6;
     if (G.free || document.hidden || W.left > 6) return;
     G.slowN = a > top ? (G.slowN || 0) + 1 : 0;
-    if ((G.slowN > 1 || a > 38) && G.dyn > .56) {
+    const less = G.autoQ && { ultra: 'high', high: 'med', med: 'low' }[R.qn];
+    if ((G.slowN > 1 || a > 38) && G.dyn > (less ? .86 : .71)) {
       G.dyn = +(G.dyn - .15).toFixed(2);
       G.bad++;
       G.slowN = 0;
+    } else if (G.slowN > 1 && less && (less !== 'low' || a > 34)) { // the lightest look only when it really crawls
+      R.setQuality(less);
+      G.dyn = 1;
+      G.bad = G.slowN = 0;
+      store.set(qk + 'a', less);
+      W.t0 = 0;
+      ui.sync();
     } else if (a < up && G.dyn < 1 && G.bad < 3) G.dyn = Math.min(1, +(G.dyn + .12).toFixed(2));
   };
   const loop = now => {

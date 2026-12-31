@@ -599,8 +599,14 @@ void main(){vec3 c;vec2 vv=v;
 #else
  c=px(vv);
 #endif
+ vec3 sn=c;{vec2 e=uP.xy;vec3 a=px(vv+vec2(e.x,0.)),b=px(vv-vec2(e.x,0.)),d=px(vv+vec2(0.,e.y)),f=px(vv-vec2(0.,e.y));vec3 mn=min(c,min(min(a,b),min(d,f))),mx=max(c,max(max(a,b),max(d,f)));vec3 am=sqrt(clamp(min(mn,1./uMisc.x-min(mx,1./uMisc.x))/max(mx,vec3(1e-4)),0.,1.));
 #ifdef HQ
- vec3 sn=c;{vec2 e=uP.xy;vec3 a=px(vv+vec2(e.x,0.)),b=px(vv-vec2(e.x,0.)),d=px(vv+vec2(0.,e.y)),f=px(vv-vec2(0.,e.y));vec3 mn=min(c,min(min(a,b),min(d,f))),mx=max(c,max(max(a,b),max(d,f)));vec3 am=sqrt(clamp(min(mn,1./uMisc.x-min(mx,1./uMisc.x))/max(mx,vec3(1e-4)),0.,1.));vec3 w=-am*.165;sn=max((c+(a+b+d+f)*w)/(1.+4.*w),vec3(0.));}c=sn;
+ vec3 w=-am*.165;
+#else
+ vec3 w=-am*.11;
+#endif
+ sn=max((c+(a+b+d+f)*w)/(1.+4.*w),vec3(0.));}c=sn;
+#ifdef HQ
  // lens: what stands right against it, and what lies far off, falls a little out of focus
  {float z=min(uPj.w/(textureLod(uZ,v,0.).r*2.-1.+uPj.z),4000.),fr=smoothstep(110.,700.,z)*1.7,ne=uHor.w>.5?0.:smoothstep(1.25,.45,z)*11.,r=max(fr,ne)*uP.w;if(r>.25){float n=1.;vec3 s=c;for(int i=0;i<12;i++){float a=float(i)*2.39996,q=sqrt((float(i)+.6)/12.);vec2 u=v+vec2(cos(a),sin(a))*q*r*uP.xy;float zz=uPj.w/(textureLod(uZ,u,0.).r*2.-1.+uPj.z);float g=ne>fr?1.:step(80.,zz);s+=min(px(u),vec3(6.))*g;n+=g;}c=s/n;}}
  if(uMv.w>.001){float z=uPj.w/(textureLod(uZ,v,0.).r*2.-1.+uPj.z);z=min(z,2000.);bool bx=uBv.w>.5;vec3 p0=uVw*vec3((v*2.-1.)*uPj.xy*z,z);float k=bx?(onCar(p0)?0.:smoothstep(.6,2.2,z)):smoothstep(7.5,16.,z);if(k>0.){vec3 p=p0+uMv.xyz;vec4 q=uPV*vec4(p,1.);if(q.w>.1){vec2 d=(v-(q.xy/q.w*.5+.5))*uMv.w*k;float l=length(d);d*=min(1.,(bx?.055:.035)/max(l,1e-5));if(l>.0012){float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),n=1.;for(int i=1;i<9;i++){vec2 u=v-d*(float(i)-1.+j)/8.;float zz=uPj.w/(textureLod(uZ,u,0.).r*2.-1.+uPj.z);float g=bx?(onCar(uVw*vec3((u*2.-1.)*uPj.xy*zz,zz))?0.:1.):step(7.5,zz);c+=px(u)*g;n+=g;}c/=n;}}}}

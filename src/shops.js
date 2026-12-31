@@ -1,11 +1,11 @@
 // Going inside: shopkeepers, picking things off the shelf, and living at home.
+import { vnd } from './money.js';
 import { ROOMS, Y0, roomAt, furniture } from './rooms.js';
 import { SHOP } from './story.js';
 import { headM } from './anim.js';
 const { sin, cos, abs, hypot, atan2, min, random, round, PI } = Math,
   $ = s => document.querySelector(s),
-  pick = a => a[random() * a.length | 0],
-  vn = n => round(n).toLocaleString('vi-VN');
+  pick = a => a[random() * a.length | 0];
 const HOME = {
   giuong: ['Giường ngủ', 'Ngủ một giấc cho khỏe'],
   tudo: ['Tủ đồ', 'Thay áo, thay quần'],
@@ -40,7 +40,7 @@ const HOME = {
     catalog: 'Coi danh sách xe',
     ghe: 'Ngồi coi phim',
     thang: 'Gọi thang máy',
-    phim: 'Mua vé  ·  80 xu'
+    phim: 'Mua vé  ·  ' + vnd(80000)
   };
 export class Rooms {
   constructor(G) {
@@ -89,7 +89,7 @@ export class Rooms {
     if (!g) return '';
     if (this.owned(g))
       return 'E|' + (g.own ? 'Gọi ' + g.name.toLowerCase() : Q.on(g) ? g.gear ? 'Cất đi' : 'Đang mặc rồi' : g.gear ? 'Đeo vô' : 'Mặc vô');
-    return `E|Mua  ·  ${vn(Q.price(g))} xu`;
+    return `E|Mua  ·  ${vnd(Q.price(g))}`;
   }
   use() {
     const G = this.G, h = G.hero, Q = G.quest, o = this.it;
@@ -106,8 +106,7 @@ export class Rooms {
       if (had && Q.on(g) && !g.gear && !g.own) return true;
       if (Q.buy(g.id)) {
         const dress = g.wear || g.leg || g.gear;
-        if (!dress) h.b.play('give', .8, { in: .12 });
-        if (g.food) G.after(.7, () => G.hands.take(g.food));
+        if (g.food) G.after(.2 + G.hands.lock, () => G.hands.take(g.food));
         else if (!had && !g.up && !dress) G.ui.toast(g.use === 'fire' ? 'Đốt lên rồi, chạy ra ngoài ngó lên trời đi!' : 'Xe đậu sẵn ngoài lề rồi đó, ra lấy đi', 3200);
         else if (!had && dress) G.ui.toast('Mua rồi, bận liền: ' + g.name.toLowerCase(), 2600);
         const w = this.who[this.in.id];
@@ -258,7 +257,7 @@ export class Rooms {
       e.innerHTML = '<b></b><span></span><u></u>';
       e.children[0].textContent = n;
       e.children[1].textContent = s;
-      e.children[2].textContent = g ? this.owned(g) ? 'Của mình' : vn(Q.price(g)) + ' xu' : '';
+      e.children[2].textContent = g ? this.owned(g) ? 'Của mình' : vnd(Q.price(g)) : '';
       e.children[2].className = g && !this.owned(g) && Q.s.money < Q.price(g) ? 'no' : '';
     }
     const V = G.V,

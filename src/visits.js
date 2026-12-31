@@ -86,6 +86,7 @@ export class Visits {
     if (this.on) this.leave(true);
     if (this.mall.on) this.mall.quit();
     this.site = this.sites.find(s => s.id === id); if (!this.site) throw Error('Unknown interior ' + id);
+    document.querySelector('#ask').hidden = true; // the last word from the street
     const G = this.G, W = G.W, T = G.town;
     this.back = { men: T.men, rides: T.rides, talks: T.talks, marks: W.marks, shade: W.shade, still: W.still,
       lift: this.mall.lift, cine: this.mall.cine, room: this.mall.room };
