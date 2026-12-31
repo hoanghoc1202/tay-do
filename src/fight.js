@@ -6,6 +6,8 @@ const { sin, cos, atan2, hypot, min, max, abs, exp, PI, random } = Math,
   pick = a => a[random() * a.length | 0],
   $ = s => document.querySelector(s);
 import { SAY } from './say.js';
+import { memorialQuiet } from './ninhkieu.js';
+const quiet = o => memorialQuiet(o.x, o.z) < 0;
 // d = length, at = share of it when the blow lands, r = reach, p = power, push = shove, down = puts them on the floor
 const MV = {
   jab: { d: .34, at: .36, r: 1.0, p: .75, push: 1.4 },
@@ -47,6 +49,11 @@ export class Fight {
       this.near = this.G.town.men.filter(m => m.st === 'fight' && hypot(m.x - h.x, m.z - h.z) < 9);
     }
     return this.near.length > 0;
+  }
+  hush(t = 'Khu tượng đài là chỗ trang nghiêm, không đánh nhau ở đây') {
+    if (this.G.clock - (this.hs ?? -9) < 3) return;
+    this.hs = this.G.clock;
+    this.G.ui.toast(t, 2400);
   }
   // short freeze on contact, slow motion on a clean finish or a parry
   time(dt) {
@@ -99,6 +106,7 @@ export class Fight {
     }
   }
   hit(k) {
+    if (this.G.hero.st === 'foot' && quiet(this.G.hero)) return this.hush();
     if (this.G.loose.hold) return this.G.loose.throw();
     const h = this.G.hero, a = h.b.act;
     if (h.st !== 'foot') return;
@@ -122,7 +130,7 @@ export class Fight {
       yaw = d ? atan2(d[0], d[1]) : h.yaw;
     let b = null, q = 1e9;
     for (const m of G.town.men) {
-      if (m.ride || m.st === 'fall' || abs(m.y - h.y) > 1.3) continue;
+      if (m.ride || m.st === 'fall' || abs(m.y - h.y) > 1.3 || quiet(m)) continue;
       const l = hypot(m.x - h.x, m.z - h.z);
       if (l > R) continue;
       const a = abs(wrap(atan2(m.x - h.x, m.z - h.z) - yaw));
@@ -144,6 +152,7 @@ export class Fight {
   go(k) {
     const G = this.G, h = G.hero, b = h.b, c = G.clock;
     if (h.st !== 'foot') return;
+    if (quiet(h)) return this.hush();
     if (c - this.last > .95) this.n = 0;
     let n;
     if (h.air) {
@@ -204,7 +213,8 @@ export class Fight {
       M = MV[name] || MV.cross,
       R = name === 'spin' || name === 'sweep' ? 1.25 : M.r * .82;
     let hit = 0;
-    const L = T.men.filter(m => !m.ride && m.st !== 'fall' && abs(m.y - he.y) < 1.5 && hypot(m.x - x, m.z - z) < R).sort((a, b) => hypot(a.x - x, a.z - z) - hypot(b.x - x, b.z - z));
+    if (memorialQuiet(x, z) < 0) return false;
+    const L = T.men.filter(m => !m.ride && !quiet(m) && m.st !== 'fall' && abs(m.y - he.y) < 1.5 && hypot(m.x - x, m.z - z) < R).sort((a, b) => hypot(a.x - x, a.z - z) - hypot(b.x - x, b.z - z));
     const wide = name === 'spin' || name === 'sweep' || name === 'round';
     for (const m of wide ? L.filter((q, i) => !i || q.st === 'fight').slice(0, 3) : L.slice(0, 1)) {
       hit++;
@@ -343,6 +353,15 @@ export class Fight {
         if (hd > 22 && !m.foe) m.hp = 3;
       }
     }
+    if (quiet(he) || quiet(m)) { // no blows on the memorial square: passers-by calm down, mission foes wait outside
+      s.w = s.tk = 0;
+      if (!m.foe) {
+        m.st = m.plan ? 'walk' : 'stay';
+        m.hp = max(m.hp, 3);
+        return [null, 0];
+      }
+      return [ty, quiet(he) ? 0 : hd > 1.6 ? 2.2 : 0];
+    }
     if (s.w > 0) {
       s.w -= dt;
       if (s.w <= 0) this.blow(m, s.n, he);
@@ -384,7 +403,7 @@ export class Fight {
     m.px = sin(m.yaw) * 1.8;
     m.pz = cos(m.yaw) * 1.8;
     G.after(M.d * M.at, () => {
-      if (m.st !== 'fight' || s.stag > 0 || m.b.act?.name !== n) return;
+      if (m.st !== 'fight' || s.stag > 0 || m.b.act?.name !== n || quiet(m) || quiet(he)) return;
       const d = hypot(he.x - m.x, he.z - m.z);
       s.tk = random() < .45 ? 1 : 0;
       s.rest = rr(.4, 1.1);

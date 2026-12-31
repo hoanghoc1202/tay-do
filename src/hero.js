@@ -594,6 +594,13 @@ export class Hero {
     this.yaw = r.yaw;
     this.v = abs(r.v);
     let h = r.hit;
+    if (h?.p[4]) { // edge of the memorial square: a soft stop, no damage
+      r.vx *= .5;
+      r.vz *= .5;
+      r.v *= .5;
+      h = r.hit = null;
+      this.G.fight.hush('Khu tượng đài không cho xe vào, xuống đi bộ nghen');
+    }
     if (h && !h.p[3] && h.sp > 1.5 && K.type !== 'boat') {
       const q = this.G.town.crash(r, h);
       if (q) {

@@ -2,6 +2,7 @@
 // picked up, carried and thrown, and they roll, tip over and come to rest like real ones.
 import { M } from './models.js';
 import { lerp } from './util.js';
+import { memorialQuiet } from './ninhkieu.js';
 const { sin, cos, abs, min, max, hypot, sqrt, atan2, acos, floor, random, PI, exp } = Math,
   rr = (a, b) => a + random() * (b - a), pick = a => a[random() * a.length | 0],
   RED = 0xd8362c, BLU = 0x2460b4;
@@ -451,7 +452,7 @@ export class Loose {
     }
     if (o.y < -4) o.dead = 1;
     // somebody in the way of something thrown
-    if (o.hot > this.t && sp > 3.5) {
+    if (o.hot > this.t && sp > 3.5 && memorialQuiet(o.x, o.z) > 0) {
       const G = this.G;
       for (const m of G.town.men) {
         if (m.ride || m.st === 'fall' || hypot(m.x - o.x, m.z - o.z) > .34 + r || o.y < m.y || o.y > m.y + 1.85) continue;

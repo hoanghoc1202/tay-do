@@ -5,6 +5,7 @@ import { carStep, bikeStep } from './tire.js';
 import { AUTO, MOTO } from './fleet.js';
 import { PKL } from './rides2.js';
 import { clamp, lerp } from './util.js';
+import { memorialQuiet } from './ninhkieu.js';
 import { wheelAt, rim, shaft, gaugeAt, wiper, buildCabin } from './cabin.js';
 const { sin, cos, abs, min, max, hypot, atan2, atan, PI, exp, sign, tan } = Math,
   ss = (a, b, v) => {
@@ -178,6 +179,13 @@ export class Ride {
       }
       return null;
     }
+    // the memorial square is closed to vehicles: [.., 1, depth of the deepest part]
+    let in0 = null;
+    for (const [, b, r] of K.R) {
+      const px = x + s * b, pz = z + c * b, q = memorialQuiet(px, pz, r) - r;
+      if (q < 0 && !(in0?.[5] <= q)) in0 = [px, pz, r, undefined, 1, q];
+    }
+    if (in0) return in0;
     for (const [, b, r] of K.R) {
       const px = x + s * b, pz = z + c * b;
       if (W.hit(px, pz, r, this.y) || W.prop(px, pz, r) || W.floor(px, pz, this.y) == null && !this.wetOk) return [px, pz, r];
@@ -204,7 +212,7 @@ export class Ride {
     }
     for (let i = 0; i < 16; i++) {
       const a = i * PI / 8, c = cos(a), s = sin(a), px = p[0] + c * (boat ? 1.4 : .5), pz = p[1] + s * (boat ? 1.4 : .5);
-      if (boat ? !waterAt(W, px, pz) : W.hit(px, pz, r, this.y) || W.prop(px, pz, r) || W.floor(px, pz, this.y) == null) {
+      if (boat ? !waterAt(W, px, pz) : memorialQuiet(px, pz, r) < r || W.hit(px, pz, r, this.y) || W.prop(px, pz, r) || W.floor(px, pz, this.y) == null) {
         nx -= c;
         nz -= s;
       }
@@ -252,7 +260,8 @@ export class Ride {
     const stuck = this.free(W, x, z, this.yaw, others);
     for (let i = 0; i < n; i++) {
       const nx = x + vx * dt / n, nz = z + vz * dt / n, b = this.free(W, nx, nz, yaw, others);
-      if (!b || (stuck && !b[3])) {
+      // one that is already on the square may only move outwards
+      if (!b || (stuck && !b[3] && !(b[4] && !(stuck[4] && b[5] >= stuck[5] - .001)))) {
         x = nx;
         z = nz;
         continue;

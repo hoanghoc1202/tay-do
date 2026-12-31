@@ -42,6 +42,12 @@ export function memorialPaving(x, z) {
   const [u, v] = local(x, z);
   return Math.max(Math.abs(u) - COURT_W, -9.3 - v, v - memorialCourtEnd(u), -memorialStreetDistance(x, z));
 }
+// Quiet ground: nobody fights here and no vehicle comes in. Negative = metres inside, positive = outside.
+export function memorialQuiet(x, z, pad = 0) {
+  const B = MEMORIAL_BOUNDS;
+  if (x < B[0] - pad || z < B[1] - pad || x > B[2] + pad || z > B[3] + pad) return 99;
+  return memorialPaving(x, z);
+}
 export function memorialAccess(x, z, y = 0, pad = 0) {
   if (!nearMemorial(x, z)) return null;
   if (memorialStreetDistance(x, z) < pad) return null;
@@ -263,6 +269,22 @@ export function memorialMesh({ solid, lamp }) {
     m.cyl(H.X(u, v), y, H.Z(u, v), .53, y + .68, .85, 16, true);
     m.mat(L.HEDGE, [180, 198, 137]); ellipsoid(H, u, y + 1.3, v, 1.1, .85, 1.1);
     solid(H, u - .72, u + .72, v - .72, v + .72);
+  }
+  // Low stone posts mark the edge that vehicles may not cross; people walk between them.
+  const post = (u, v) => {
+    if (streetLocal(u, v) < .3) return;
+    m.mat(L.STONE, [186, 160, 146], F.WET);
+    m.cyl(H.X(u, v), .15, H.Z(u, v), .15, .78, .12, 12, true);
+    ellipsoid(H, u, .84, v, .15, .13, .15, 12, 8);
+    solid(H, u - .13, u + .13, v - .13, v + .13);
+  };
+  for (let i = 0; i < 8; i++) for (const s of [-1, 1]) {
+    const u = s * (1.3 + i * 1.8);
+    post(u, memorialCourtEnd(u) - .45);
+  }
+  for (const s of [-1, 1]) {
+    const end = memorialCourtEnd(s * COURT_W);
+    for (let v = 12; v < end - 1.4; v += 1.9) post(s * (COURT_W - .4), v);
   }
   lamp(H.X(0, 6), 4, H.Z(0, 6), 17, [1, .82, .47]);
   return m;

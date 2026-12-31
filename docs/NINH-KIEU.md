@@ -10,4 +10,6 @@ Mô hình trong `src/ninhkieu.js` dựng bằng hình học, không đưa ảnh 
 
 Kiểm tra riêng: `node test/play.mjs tuong-dai test/tuong-dai.json`. Bài kiểm tra chụp nắng, mây, mưa, chiều và đêm; kiểm tra xoay đúng 180°, sân chạm mép vỉa hè Thủ Khoa Huân, đường đi lên sân và va chạm bệ tượng.
 
+Khu trang nghiêm: trong sân tượng đài không đánh, đá, quăng đồ được; người khác cũng không đánh lại, và xe không vào được (hàng trụ đá thấp đánh dấu ranh). Ranh lấy từ `memorialQuiet` trong `src/ninhkieu.js`, dùng ở `fight.js`, `drive.js`, `hero.js`, `loose.js`. Kiểm tra: `node test/khu-tuong-dai.mjs`.
+
 Cập nhật căn trục: toàn bộ sân và bậc tượng đài song song đoạn Hai Bà Trưng từ (74.75,-88.1) tới (38.25,-18), khối lùi 6.2 m về phía công viên để giữ đủ bề ngang mà không lấn đường. `test/tuong-dai.json` kiểm tra trục và đường đi bộ lên bậc; `test/noi-that.mjs` kiểm tra toàn bộ đỉnh mesh không vượt mép vỉa hè.
