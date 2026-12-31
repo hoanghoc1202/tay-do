@@ -451,8 +451,8 @@ export class Renderer {
     this.W = 0;
   }
   // ---- data
-  initTextures(n) {
-    const gl = this.gl, S = this.ts = this.q.tex || 512;
+  initTextures(n, limit = Infinity) {
+    const gl = this.gl, S = this.ts = Math.min(this.q.tex || 512, limit);
     this.texA = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.texA);
     gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(S) + 1, gl.SRGB8_ALPHA8, S, S, n);

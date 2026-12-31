@@ -3,40 +3,69 @@
 // node build.mjs --canh   canh thư mục src, hễ lưu tệp là dựng lại
 import fs from 'node:fs';
 import zlib from 'node:zlib';
+import { createHash } from 'node:crypto';
 import * as es from 'esbuild';
 
 const minify = process.argv.includes('--nen');
 const base = { bundle: true, minify, write: false, format: 'iife', target: 'es2022', charset: 'utf8' };
-const b64 = f => fs.readFileSync(f).toString('base64');
 const data = {
-  city: b64('data/city.gz'),
-  people: zlib.gzipSync(fs.readFileSync('data/people.bin'), { level: 9 }).toString('base64'),
-  film: b64('data/phim.mp4'),
-  sound: fs.readFileSync('data/sound.json', 'utf8'),
+  city: fs.readFileSync('data/city.gz'),
+  people: zlib.gzipSync(fs.readFileSync('data/people.bin'), { level: 9 }),
+  film: fs.readFileSync('data/phim.mp4'),
+  sound: JSON.parse(fs.readFileSync('data/sound.json', 'utf8')),
   fonts: fs.readFileSync('data/fonts.css', 'utf8')
 };
+const publicDir = 'build/vercel-online/public';
 
-async function build() {
-  const t = Date.now();
-  const worker = (await es.build({ ...base, entryPoints: ['src/worker.js'] })).outputFiles[0].text;
+async function bundle(assets) {
   const virtual = {
     name: 'virtual',
     setup(b) {
       b.onResolve({ filter: /^virtual:/ }, a => ({ path: a.path, namespace: 'v' }));
       b.onLoad({ filter: /.*/, namespace: 'v' }, a => {
         const k = a.path.slice(8);
-        const text = k === 'city' || k === 'people' || k === 'film' ? '"' + data[k] + '"' : k === 'sound' ? data.sound : JSON.stringify(worker);
-        return { contents: 'export default ' + text, loader: 'js' };
+        return { contents: 'export default ' + JSON.stringify(assets[k]), loader: 'js' };
       });
     }
   };
-  const app = (await es.build({ ...base, entryPoints: ['src/main.js'], plugins: [virtual] })).outputFiles[0].text;
+  return (await es.build({ ...base, entryPoints: ['src/main.js'], plugins: [virtual] })).outputFiles[0].text;
+}
+
+async function build() {
+  const t = Date.now();
+  const worker = (await es.build({ ...base, entryPoints: ['src/worker.js'] })).outputFiles[0].text;
   const html = fs.readFileSync('index.html', 'utf8')
-    .replace('__FONTS__', () => data.fonts)
-    .replace('__APP__', () => app.replace(/<\/script/g, '<\\/script'));
+    .replace('__FONTS__', () => data.fonts);
+  const app = await bundle({
+    worker, sound: data.sound, city: data.city.toString('base64'),
+    people: data.people.toString('base64'), film: data.film.toString('base64')
+  });
+  const standalone = html.replace('__APP__', () => `<script>${app.replace(/<\/script/g, '<\\/script')}</script>`);
   fs.mkdirSync('build/shots', { recursive: true });
-  fs.writeFileSync('build/game.html', html);
-  console.log(`build/game.html  ${(html.length / 1e6).toFixed(1)} MB  ${((Date.now() - t) / 1000).toFixed(1)} giây`);
+  fs.writeFileSync('build/game.html', standalone);
+  console.log(`build/game.html  ${(standalone.length / 1e6).toFixed(1)} MB  ${((Date.now() - t) / 1000).toFixed(1)} giây`);
+
+  if (!process.argv.includes('--online')) return;
+  const filenames = new Set();
+  fs.mkdirSync(`${publicDir}/assets`, { recursive: true });
+  const asset = (name, ext, bytes) => {
+    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+    const filename = `${name}-${hash}.${ext}`;
+    filenames.add(filename);
+    fs.writeFileSync(`${publicDir}/assets/${filename}`, bytes);
+    return `/assets/${filename}`;
+  };
+  const onlineApp = await bundle({
+    worker: asset('worker', 'js', worker), city: asset('city', 'gz', data.city),
+    people: asset('people', 'gz', data.people), film: asset('film', 'mp4', data.film),
+    sound: Object.fromEntries(Object.entries(data.sound).map(([key, clip]) => [key, asset('sound', 'bin', Buffer.from(clip, 'base64'))]))
+  });
+  const script = asset('game', 'js', onlineApp);
+  fs.writeFileSync(`${publicDir}/index.html`, html.replace('__APP__', `<script defer src="${script}" onerror="gameLoadFailed('Không tải được game. Kiểm tra kết nối rồi thử lại.')"></script>`));
+  for (const filename of fs.readdirSync(`${publicDir}/assets`)) {
+    if (/^(city|people|worker|film|sound|game)-[0-9a-f]{16}\.(gz|js|mp4|bin)$/.test(filename) && !filenames.has(filename))
+      fs.unlinkSync(`${publicDir}/assets/${filename}`);
+  }
 }
 
 await build();

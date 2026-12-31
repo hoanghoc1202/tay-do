@@ -99,7 +99,7 @@ export class Actors {
     gl.bindVertexArray(null);
     this.kind = Object.fromEntries(this.men.map((m, i) => [m.name, i]));
     const N = J.tex.length,
-      S = this.R.qn === 'low' ? 512 : 1024,
+      S = this.R.ts < 512 ? 256 : this.R.qn === 'low' ? 512 : 1024,
       mk = (unit, f) => {
         const t = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0 + unit);
@@ -121,9 +121,22 @@ export class Actors {
       return x;
     }),
       pic = async (x, r) => {
-        const im = await createImageBitmap(new Blob([new Uint8Array(ab, base + r[0], r[1])], { type: 'image/webp' }), { colorSpaceConversion: 'none' });
-        x.drawImage(im, 0, 0, S, S);
-        im.close();
+        const blob = new Blob([new Uint8Array(ab, base + r[0], r[1])], { type: 'image/webp' });
+        let bitmap;
+        if (typeof createImageBitmap === 'function') {
+          try { bitmap = await createImageBitmap(blob, { colorSpaceConversion: 'none' }); } catch { }
+        }
+        if (bitmap) {
+          x.drawImage(bitmap, 0, 0, S, S);
+          bitmap.close();
+        } else {
+          const image = new Image(), url = URL.createObjectURL(blob);
+          try {
+            image.src = url;
+            await image.decode();
+            x.drawImage(image, 0, 0, S, S);
+          } finally { URL.revokeObjectURL(url); }
+        }
         return x.getImageData(0, 0, S, S).data;
       };
     for (let i = 0; i < N; i++) {

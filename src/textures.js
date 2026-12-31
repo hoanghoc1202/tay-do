@@ -11,8 +11,23 @@ import { paintGo } from './gotex.js';
 import { HANG_DUA_SIGNS } from './hangdua.js';
 const S = 512, TAU = Math.PI * 2;
 const ctx2 = (w = S, h = S) => {
-  const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
-  return c.getContext('2d', { willReadFrequently: true });
+  const options = { willReadFrequently: true };
+  let ctx;
+  if (typeof OffscreenCanvas === 'function') {
+    try { ctx = new OffscreenCanvas(w, h).getContext('2d', options); } catch { }
+  }
+  ctx ||= Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', options);
+  if (!ctx.roundRect) ctx.roundRect = (x, y, width, height, radius) => {
+    const max = Math.min(width, height) / 2;
+    const [tl, tr, br, bl] = (Array.isArray(radius) ? radius : [radius, radius, radius, radius]).map(r => Math.min(r, max));
+    ctx.moveTo(x + tl, y);
+    ctx.arcTo(x + width, y, x + width, y + height, tr);
+    ctx.arcTo(x + width, y + height, x, y + height, br);
+    ctx.arcTo(x, y + height, x, y, bl);
+    ctx.arcTo(x, y, x + width, y, tl);
+    ctx.closePath();
+  };
+  return ctx;
 };
 export function fbm(seed, fx, fy, oct, gain = .5, n = S) {
   const o = new Float32Array(n * n), R = new Rng(seed);

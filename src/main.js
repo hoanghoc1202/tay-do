@@ -1,7 +1,8 @@
 import { nearRoad } from './route.js';
-import CITY64 from 'virtual:city';
-import MEN64 from 'virtual:people';
+import CITY from 'virtual:city';
+import PEOPLE from 'virtual:people';
 import WORKER from 'virtual:worker';
+import { inflateAsset, remoteAsset } from './assets.js';
 import { City } from './city.js';
 import { Renderer, QUAL, strong, weak } from './render.js';
 import { World } from './world.js';
@@ -41,9 +42,16 @@ const $ = s => document.querySelector(s),
   G = window.GAME = { ready: false, flow: true },
   cv = $('#view'),
   H = Object.fromEntries(new URLSearchParams(location.hash.slice(1))),
+  safe = H.safe === '1',
   D = Math.PI / 180;
 G.touchy = touchy;
 G.store = store;
+let graphicsLost = false;
+cv.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  graphicsLost = true;
+  $('#sorry').hidden = false;
+});
 // a worker, or the same code on the page when the browser refuses workers
 const maker = url => local => {
   if (!local) try { return new Worker(url); } catch { }
@@ -58,25 +66,24 @@ async function start() {
     return new Promise(r => setTimeout(r, 0));
   };
   await say('Mở bản đồ Cần Thơ', .05);
-  const bin = Uint8Array.from(atob(CITY64), c => c.charCodeAt(0)),
-    buf = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const buf = await inflateAsset(CITY);
   const city = new City(buf);
   adorn(city);
   G.city = city;
-  const rtx = G.rtx = !touchy && strong(),
+  const rtx = G.rtx = !touchy && !safe && strong(),
     qk = rtx ? 'qr' : 'q',
     own = H.q || store.get(qk, null), // picked by the player; otherwise the game finds what the machine can carry
-    q = own || store.get(qk + 'a', touchy ? 'low' : rtx ? 'ultra' : weak() ? 'med' : 'high');
-  G.autoQ = !own;
+    q = safe ? 'low' : own || store.get(qk + 'a', touchy ? 'low' : rtx ? 'ultra' : weak() ? 'med' : 'high');
+  G.autoQ = !own && !safe;
   const R = G.R = new Renderer(cv, QUAL[q] ? q : 'high');
   R.w0 = [city.X0, city.Z0, 1 / (city.NX * city.T), 1 / (city.NZ * city.T)];
-  const url = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })),
-    nw = clamp((navigator.hardwareConcurrency || 4) - 2, 1, 3);
+  const url = remoteAsset(WORKER) ? WORKER : URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })),
+    nw = touchy || safe ? 1 : clamp((navigator.hardwareConcurrency || 4) - 2, 1, 3);
   const W = G.W = new World(city, R, maker(url), nw, buf);
   await say('Sơn nhà, treo bảng hiệu', .2);
   const F = ['900 40px "Be Vietnam Pro"', '700 40px "Be Vietnam Pro"', '400 40px "Paytone One"', '400 40px "Lobster"', '700 40px "Oswald"', '800 40px "Baloo 2"', '400 40px "Bungee"'];
   await Promise.race([Promise.all(F.map(f => document.fonts.load(f, 'Phở Ạ Ế Ữ Đ ơ ư'))).catch(() => 0), new Promise(r => setTimeout(r, 3500))]);
-  R.initTextures(LN.length);
+  R.initTextures(LN.length, safe ? 128 : touchy ? 256 : Infinity);
   let k = 0;
   await paintAll(plateList(city), (i, b) => {
     R.putLayer(i, b);
@@ -97,8 +104,7 @@ async function start() {
   R.impostors();
   await say('Gọi mọi người ra phố', .78);
   {
-    const b = Uint8Array.from(atob(MEN64), c => c.charCodeAt(0));
-    await R.act.load(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    await R.act.load(await inflateAsset(PEOPLE));
     const RD = buildRides();
     for (const r of RD) R.act.addRide(r.name, r.outs, r.r);
     for (const [n, id, car] of PARKED) {
@@ -420,10 +426,6 @@ async function start() {
     else if (P.mode === 'walk') hero.ck = clamp(hero.ck * Math.exp(e.deltaY * .0008), .3, 2.4);
     else if (!G.intro) V.fov = clamp(V.fov * Math.exp(e.deltaY * .0007), 22 * D, 78 * D);
   }, { passive: true });
-  cv.addEventListener('webglcontextlost', e => {
-    e.preventDefault();
-    $('#sorry').hidden = false;
-  });
   // a game controller, when one is plugged in
   const was = {},
     NOPAD = { x: 0, y: 0 },
@@ -610,6 +612,7 @@ async function start() {
     } else if (a < up && G.dyn < 1 && G.bad < 3) G.dyn = Math.min(1, +(G.dyn + .12).toFixed(2));
   };
   const loop = now => {
+    if (graphicsLost) return;
     const raw = now - last;
     let dt = Math.min(.1, raw / 1000);
     {
@@ -643,11 +646,13 @@ async function start() {
   requestAnimationFrame(loop);
   if (!G.free) {
     const t0 = performance.now();
-    while (performance.now() - t0 < 14000 && !(W.marksReady && W.T.size > 60 && (W.left < 60 || performance.now() - t0 > 6000))) {
+    const tileTarget = touchy || safe ? 24 : 60;
+    while (!graphicsLost && performance.now() - t0 < 14000 && !(W.marksReady && W.T.size > tileTarget && (W.left < 60 || performance.now() - t0 > 6000))) {
       await say('Dựng phố, thả ghe xuống sông', .8 + .19 * clamp(W.T.size / 340, 0, 1));
       await new Promise(r => setTimeout(r, 60));
     }
   }
+  if (graphicsLost) return;
   $('#load').classList.add('gone');
   setTimeout(() => $('#load')?.remove(), 900);
   G.ready = true;
@@ -655,7 +660,6 @@ async function start() {
 }
 start().catch(e => {
   console.error(e);
-  const m = $('#msg');
-  if (m)
-    m.textContent = e.message === 'nogl' ? 'Máy hoặc trình duyệt này chưa bật WebGL 2. Bạn thử mở bằng Chrome hoặc Edge mới nhất.' : 'Có lỗi khi mở: ' + e.message;
+  if (!graphicsLost)
+    window.gameLoadFailed(e.message === 'nogl' ? 'Game cần WebGL 2. Hãy thử mở bằng Safari hoặc Chrome đã cập nhật.' : `Có lỗi khi mở game. ${e.message}`);
 });

@@ -1,5 +1,6 @@
-// Music, effects, engines, the river, the street, and voices. Everything is inside the page.
+// Music, effects, engines, the river, the street, and voices.
 import DATA from 'virtual:sound';
+import { readAsset } from './assets.js';
 import { RADIO } from './say.js';
 import { clamp, lerp } from './util.js';
 const { sin, cos, abs, min, max, hypot, exp, random } = Math, pick = a => a[random() * a.length | 0];
@@ -80,7 +81,10 @@ export class Sound {
     this.duck = g(this.mus, 1);
     this.amb = g(this.sfx, .8);
     const first = Object.keys(DATA).filter(k => !/^v|^j-|-/.test(k));
-    await Promise.all([...first, 'j-xong', 'j-tim', 'j-rot', 'j-tien'].map(k => this.load(k)));
+    first.push('j-xong', 'j-tim', 'j-rot', 'j-tien');
+    const batch = this.G.touchy ? 6 : first.length;
+    for (let i = 0; i < first.length; i += batch)
+      await Promise.all(first.slice(i, i + batch).map(k => this.load(k)));
     {
       const n = C.sampleRate * 1.3 | 0, b = C.createBuffer(1, n, C.sampleRate), d = b.getChannelData(0);
       let p = 0;
@@ -262,8 +266,10 @@ export class Sound {
     const s = DATA[k];
     if (!s) return null;
     return this.wait[k] ||= (async () => {
-      const b = Uint8Array.from(atob(s), c => c.charCodeAt(0));
-      try { return this.B[k] = await this.ctx.decodeAudioData(b.buffer); } catch { return null; } finally { delete this.wait[k]; }
+      try {
+        const bytes = await readAsset(s);
+        return this.B[k] = await this.ctx.decodeAudioData(bytes.buffer);
+      } catch { return null; } finally { delete this.wait[k]; }
     })();
   }
   loop(k, to, v = 0) {

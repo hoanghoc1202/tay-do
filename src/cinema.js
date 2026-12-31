@@ -6,6 +6,7 @@ import { Frame, F, G as MG } from './mesh.js';
 import { L } from './layers.js';
 import { MK } from './mallkit.js';
 import FILM from 'virtual:film';
+import { inlineAsset, remoteAsset } from './assets.js';
 const { sin, cos, abs, min, max, hypot, atan2, PI, exp, random } = Math,
   $ = s => document.querySelector(s),
   mix = (a, b, t) => a + (b - a) * t,
@@ -280,7 +281,7 @@ export class Cinema {
     v.preload = 'auto';
     if (id === 'own') v.src = this.own;
     else {
-      this.url ||= URL.createObjectURL(new Blob([Uint8Array.from(atob(FILM), c => c.charCodeAt(0))], { type: 'video/mp4' }));
+      this.url ||= remoteAsset(FILM) ? FILM : URL.createObjectURL(new Blob([inlineAsset(FILM)], { type: 'video/mp4' }));
       v.src = this.url;
     }
     if (S.ctx) { // a big room: the straight sound and two soft echoes
