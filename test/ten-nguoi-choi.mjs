@@ -54,7 +54,7 @@ try {
 
   await load();
   assert.equal(await page.$eval('#name-entry', e => e.hidden), true);
-  assert.equal(await page.$eval('#go-in', e => e.textContent), 'Chơi tiếp');
+  assert.equal(await page.$eval('#go-in', e => e.textContent), 'Chơi đơn · Chơi tiếp');
   await page.evaluate(() => { GAME.quest.s.money = 1234; GAME.quest.save(); });
   await page.click('#go-in');
   assert.equal((await saved()).money, 1234);

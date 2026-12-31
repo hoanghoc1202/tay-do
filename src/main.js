@@ -35,6 +35,7 @@ import { Fight } from './fight.js';
 import { Rooms } from './shops.js';
 import { Loose } from './loose.js';
 import { Hands } from './hands.js';
+import { Online } from './online.js';
 import { route, smooth } from './route.js';
 const $ = s => document.querySelector(s),
   G = window.GAME = { ready: false, flow: true },
@@ -124,7 +125,8 @@ async function start() {
   G.after = (s, f) => Q.push([G.clock + s, f]);
   P.hero = hero;
   G.use = () => {
-    if (P.mode !== 'walk' || ui.open || G.busy) return;
+    if (G.intro || P.mode !== 'walk' || ui.open || G.busy) return;
+    if (G.heist.pk) return G.heist.hit();
     if (hero.st === 'ride') {
       if (Math.abs(hero.ride.v) < 7) hero.leave();
       else
@@ -132,9 +134,12 @@ async function start() {
       return;
     }
     if (hero.st !== 'foot' && hero.st !== 'swim' || hero.air) return;
-    const r = town.ride(hero.x, hero.z);
-    if (!r) return;
-    if (G.heist.locked(r)) {
+    const r = G.rideNearby();
+    if (!r) {
+      if (touchy) ui.toast('Đến gần xe đang đỗ hoặc chạy chậm để lên xe.', 1600);
+      return;
+    }
+    if (!G.online.active && G.heist.locked(r)) {
       if (hero.st === 'foot') G.heist.begin(r);
       return;
     }
@@ -144,7 +149,15 @@ async function start() {
       hero.board(v);
     }
   };
+  G.rideNearby = () => town.ride(hero.x, hero.z, G.online?.active ? r => r.K.type !== 'boat' : undefined);
+  G.interact = () => {
+    if (G.intro || ui.open || G.busy || G.online?.active || P.mode !== 'walk') return;
+    if (G.heist.pk) return G.heist.smash();
+    if (G.mall.visits.key('KeyE')) return;
+    if (G.quest.dl || !G.rooms.use() && (G.mall.on || !G.heist.enter())) G.talk?.();
+  };
   G.go = s => {
+    if (G.online?.active && !s.at) return;
     G.mall.quit();
     if (s.fly) P.fly(...s.fly.slice(0, 3), s.fly[3] * D, s.fly[4] * D);
     else if (s.ride) {
@@ -169,6 +182,7 @@ async function start() {
     W.t0 = 0;
   };
   G.toggleFly = () => {
+    if (G.online?.active) return;
     if (G.mall.on) return ui.toast('Ra ngoài trời rồi mới bay được', 2000);
     if (P.mode === 'walk') P.fly();
     else if (P.mode === 'boat') {
@@ -210,6 +224,18 @@ async function start() {
     G.quest.save();
     G.quest.had = true;
   };
+  G.startOnline = (name, [x, z]) => {
+    const pier = SPOTS.find(spot => spot.id === 'ben');
+    G.quest.s.playerName = name;
+    G.quest.reset();
+    document.body.classList.remove('intro');
+    document.body.classList.add('online');
+    G.intro = false;
+    G.sound.open();
+    G.go({ at: [x, z, ...pier.at.slice(2)] });
+    V.hour = 16.4;
+    ui.toast('Đã vào phòng chung. Bấm P để chọn địa điểm.', 4000);
+  };
   const ui = G.ui = new UI(G);
   G.sound = new Sound(G);
   G.quest = new Quest(G);
@@ -225,6 +251,7 @@ async function start() {
   G.mall = new Mall(G);
   G.loose = new Loose(G);
   G.hands = new Hands(G);
+  G.online = new Online(G);
   W.grass = (x, z) => {
     const t = W.city.landAt(x, z);
     if (t !== 0 && t !== 2 && t !== 4) return false;
@@ -277,7 +304,7 @@ async function start() {
       else if (c === 'KeyR') G.sound.next();
       else if (c === 'KeyB') ui.act('fly');
       else if (c === 'KeyF') G.use?.();
-      else if (c === 'KeyE') { if (!G.rooms.use() && (G.mall.on || !G.heist.enter())) G.talk?.(); } else if (c === 'KeyV') {
+      else if (c === 'KeyE') { if (!G.online.active && !G.rooms.use() && (G.mall.on || !G.heist.enter())) G.talk?.(); } else if (c === 'KeyV') {
         if (hero.st === 'ride' && hero.ride.K.type !== 'boat' && (hero.hood || hero.ck > 1.3)) { // far, driver's seat, bonnet, near
           hero.hood = !hero.hood ? 2 : hero.hood === 2 ? 1 : 0;
           if (!hero.hood) hero.ck = .62;
@@ -293,7 +320,7 @@ async function start() {
         e.preventDefault();
         ui.act('job');
       } else if (c === 'KeyN') ui.act('shop');
-      else if (c === 'KeyG') G.quest.bring();
+      else if (c === 'KeyG' && !G.online.active) G.quest.bring();
       else if (c === 'Enter' && G.quest.dl) G.quest.talk();
       else if (c === 'KeyH') ui.act('hide');
       else if (c === 'KeyZ') {
@@ -415,6 +442,7 @@ async function start() {
       press(2, () => {
         if (ride) return;
         if (G.mall.visits.key('KeyE')) return;
+        if (G.online.active) return;
         if (G.quest.dl) G.quest.talk(); else if (!G.rooms.use() && (G.mall.on || !G.heist.enter())) G.talk?.();
       });
       press(8, () => ui.act('map'));
@@ -443,15 +471,15 @@ async function start() {
         I.f = clamp((K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) + I.jf, -1, 1);
         const wheel = hero.st === 'ride' && P.mode === 'walk', pad = gamepad(dt);
         I.r = clamp((K.KeyD || wheel && K.ArrowRight ? 1 : 0) - (K.KeyA || wheel && K.ArrowLeft ? 1 : 0) + I.jr + pad.x, -1, 1);
-        I.f = clamp(I.f + pad.y, -1, 1);
+        I.f = clamp(I.f + pad.y + (wheel ? I.jgas || 0 : 0), -1, 1);
         I.up = (K.Space || K.KeyE ? 1 : 0) - (K.KeyC || K.KeyQ ? 1 : 0) + I.ju;
-        I.jump = !!K.Space || I.ju > 0 || !!pad.a;
+        I.jump = !!K.Space || (wheel ? I.jbrake === true : I.ju > 0) || !!pad.a;
         I.run = !!(K.ShiftLeft || pad.b || K.ShiftRight || I.jrun || G.always && hero.st !== 'ride');
         I.bolt = !!K.KeyX;
         const t = wheel ? 0 : (K.ArrowRight ? 1 : 0) - (K.ArrowLeft ? 1 : 0);
         if (t) look(t * dt * 1.9, 0);
-        I.hit = !!K.hit || !!K.KeyJ || !!pad.hit;
-        I.kick = !!K.KeyK || !!K.mid;
+        I.hit = !G.online.active && (!!K.hit || !!K.KeyJ || !!pad.hit);
+        I.kick = !G.online.active && (!!K.KeyK || !!K.mid);
         I.block = !!K.guard || !!K.KeyL;
         I.dodge = !!K.KeyQ;
         I.back = !!K.KeyC;
@@ -490,13 +518,14 @@ async function start() {
     }
     if (!G.free && !G.intro && !ind) G.cops.step(dt);
     town.step(dt, now / 1000);
-    if (!ind) {
+    if (!ind && !G.online.active) {
       G.quest.step(dt);
       G.heist.step(dt);
     }
-    G.rooms.step(dt);
+    if (!G.online.active) G.rooms.step(dt);
     G.hands.step(dt);
-    G.mall.step(dt);
+    if (!G.online.active) G.mall.step(dt);
+    G.online.send(now);
     if (!ind && !G.mall.on) {
       G.loose.step(dt);
       G.sig.step(dt, V.pos, town.traffic.near);
@@ -522,15 +551,16 @@ async function start() {
       env.exp *= 1.14;
     }
     G.rooms.light(env);
-    const pr = G.dpr || Math.min(devicePixelRatio || 1, touchy ? 1.6 : 1.5);
+    const pr = G.dpr || Math.min(devicePixelRatio || 1, touchy ? (R.qn === 'low' ? 1.2 : 1.35) : 1.5);
     R.size(innerWidth * pr | 0, innerHeight * pr | 0, R.q.scale * G.dyn);
     const A = R.act, aim = R.aim(V);
     A.begin(V.pos, aim.P);
     A.focus = P.mode === 'walk' && !G.free ? [hero.x + f[0] * 8, hero.y + 1, hero.z + f[1] * 8] : [V.pos[0] + f[0] * 14, 1, V.pos[2] + f[1] * 14];
     if (!G.intro && P.mode === 'walk' && !(G.phone.cam && !G.phone.self)) hero.draw(A, dt);
+    if (G.online.active) G.online.draw(A, dt, aim, env.night);
     town.draw(A, dt, env);
     G.hands.draw(A);
-    if (!G.mall.on) {
+    if (!G.mall.on && !G.online.active) {
       G.quest.draw(A, env);
       G.cops.draw(A, env);
       G.heist.draw(A, env);
@@ -609,6 +639,7 @@ async function start() {
   $('#load').classList.add('gone');
   setTimeout(() => $('#load')?.remove(), 900);
   G.ready = true;
+  if (H.online === '1') G.online.join();
 }
 start().catch(e => {
   console.error(e);

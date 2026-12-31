@@ -115,6 +115,7 @@ export class UI {
   }
   act(a) {
     const G = this.G;
+    if (G.online?.active && ['phone', 'job', 'shop'].includes(a)) return;
     if (a === 'phone') {
       if (G.busy || G.quest.dl) return;
       if (this.open !== 'phone') {
@@ -194,7 +195,7 @@ export class UI {
   }
   first(had) {
     this.extra();
-    $('#go-in').textContent = had ? 'Chơi tiếp' : 'Vào bến Ninh Kiều';
+    $('#go-in').textContent = had ? 'Chơi đơn · Chơi tiếp' : 'Chơi đơn';
     $('#go-new').hidden = !had;
     const name = this.G.quest.s.playerName;
     $('#name-entry').hidden = !!name;
@@ -288,6 +289,10 @@ export class UI {
       if (document.activeElement !== $('#time')) $('#time').value = h;
     }
     if (document.body.classList.contains('bare')) return;
+    if (touchy && now - (this.touchAt || 0) >= 140) {
+      this.touchAt = now;
+      this.updateTouch();
+    }
     if (now - (this.pt || 0) > 350) {
       this.pt = now;
       let n = '';
@@ -339,9 +344,9 @@ export class UI {
     this.mini(now);
   }
   mini(now) {
-    if (now - (this.mt || 0) < 33) return;
+    if (now - (this.mt || 0) < (touchy ? 80 : 33)) return;
     this.mt = now;
-    const V = this.G.V, cv = $('#mini'), r = Math.min(2, devicePixelRatio || 1), S = Math.round(cv.clientWidth * r);
+    const V = this.G.V, cv = $('#mini'), r = Math.min(touchy ? 1.35 : 2, devicePixelRatio || 1), S = Math.round(cv.clientWidth * r);
     if (!S) return;
     if (cv.width !== S) {
       cv.width = cv.height = S;
@@ -625,6 +630,10 @@ export class UI {
   }
   touch() {
     const s = $('#stick'), n = $('#stick i'), I = this.G.I;
+    this.touchPad = $('#lift');
+    this.touchUse = $('#touch-use');
+    this.touchUse.onclick = () => this.G.use();
+    $('#touch-interact').onclick = () => this.G.interact();
     let id = null;
     const mv = e => {
       const b = s.getBoundingClientRect(), r = b.width / 2;
@@ -640,21 +649,58 @@ export class UI {
       n.style.transform = `translate(${x * r * .55}px,${y * r * .55}px)`;
     };
     s.onpointerdown = e => {
+      if (id !== null) return;
       id = e.pointerId;
       s.setPointerCapture(id);
       mv(e);
     };
     s.onpointermove = e => { if (e.pointerId === id) mv(e); };
-    s.onpointerup = s.onpointercancel = () => {
+    const releaseStick = e => {
+      if (e && id !== e.pointerId) return;
       id = null;
       I.jr = I.jf = 0;
       I.jrun = false;
       n.style.transform = '';
     };
-    for (const [q, v] of [['#up', 1], ['#down', -1]]) {
+    s.onpointerup = s.onpointercancel = s.onlostpointercapture = releaseStick;
+    addEventListener('blur', () => releaseStick());
+    for (const [q, field, value, released] of [
+      ['#up', 'ju', 1, 0], ['#down', 'ju', -1, 0],
+      ['#touch-gas', 'jgas', 1, 0], ['#touch-brake', 'jbrake', true, false]
+    ]) {
       const b = $(q);
-      b.onpointerdown = () => I.ju = v;
-      b.onpointerup = b.onpointercancel = b.onpointerleave = () => I.ju = 0;
+      let pointer = null;
+      b.onpointerdown = event => {
+        if (pointer !== null) return;
+        pointer = event.pointerId;
+        b.setPointerCapture(pointer);
+        I[field] = value;
+      };
+      const release = event => {
+        if (pointer === null || event && event.pointerId !== pointer) return;
+        pointer = null;
+        if (I[field] === value) I[field] = released;
+      };
+      b.onpointerup = b.onpointercancel = b.onlostpointercapture = release;
+      addEventListener('blur', () => release());
     }
+  }
+  updateTouch() {
+    if (!this.touchPad) return;
+    const G = this.G, hero = G.hero;
+    const driving = hero.st === 'ride', flying = G.P.mode !== 'walk', lock = !!G.heist.pk;
+    const mode = flying ? 'fly' : driving ? 'drive' : lock ? 'lock' : 'foot';
+    if (this.touchPad.dataset.mode !== mode) {
+      this.touchPad.dataset.mode = mode;
+      $('#up').textContent = flying ? 'Lên' : 'Nhảy';
+      if (!driving) { G.I.jgas = 0; G.I.jbrake = false; }
+    }
+    const vehicle = mode === 'foot' && (hero.st === 'foot' || hero.st === 'swim') && !hero.air ? G.rideNearby() : null;
+    const label = driving ? (hero.ride?.K.type === 'boat' ? 'Xuống ghe' : 'Xuống xe')
+      : lock ? 'Bẻ khóa' : vehicle?.K.type === 'boat' ? 'Lên ghe'
+        : vehicle && (G.heist.locked(vehicle) || vehicle.ai) ? 'Cướp xe' : 'Lên xe';
+    if (this.touchUse.textContent !== label) this.touchUse.textContent = label;
+    const interact = $('#touch-interact'), action = lock ? 'Đập kính' : 'Tương tác';
+    if (interact.textContent !== action) interact.textContent = action;
   }
 }

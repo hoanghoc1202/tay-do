@@ -787,7 +787,7 @@ export class Hero {
       b.solve(null, 0, this.M, dt);
       return;
     }
-    const at = A.put(0, this.x + ox, this.y + oy, this.z + oz);
+    const at = A.put(A.kind?.[this.onlineMesh] ?? 0, this.x + ox, this.y + oy, this.z + oz);
     if (at < 0) return;
     b.solve(A.D, at, this.M, dt);
     if (this.inCab) { // looking out of his own eyes: fold the head away into the neck

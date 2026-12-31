@@ -8,10 +8,19 @@
     "dung": "node build.mjs",
     "canh": "node build.mjs --canh",
     "nen": "node build.mjs --nen",
+    "dung-online": "node tools/prepare-online.mjs",
     "thu-lai": "node test/lai-thu.mjs",
     "thu-nhiem-vu": "node test/nhiem-vu.mjs"
   },
-  "engines": { "node": ">=20" },
-  "dependencies": { "esbuild": "0.28.1" },
-  "optionalDependencies": { "puppeteer-core": "26.3.0" }
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "esbuild": "0.28.1",
+    "redis": "^6.4.0",
+    "ws": "^8.23.4"
+  },
+  "optionalDependencies": {
+    "puppeteer-core": "26.3.0"
+  }
 }

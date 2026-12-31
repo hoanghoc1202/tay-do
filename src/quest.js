@@ -75,6 +75,7 @@ export class Quest {
     this.bars(1);
   }
   save() {
+    if (this.G.online?.active) return;
     const h = this.G.hero;
     if (h.st === 'foot' && !h.air && this.G.P.mode === 'walk' && !this.G.intro)
       this.s.pos = this.G.mall?.on ? this.G.mall.out() : [+h.x.toFixed(1), +h.z.toFixed(1), +h.yaw.toFixed(2), +h.y.toFixed(1)];
@@ -112,7 +113,7 @@ export class Quest {
     this.shown = 60;
     this.cur = null;
     this.apply();
-    this.G.store.set('save', this.s);
+    if (!this.G.online?.active) this.G.store.set('save', this.s);
   }
   get name() { return this.s.playerName || 'Học'; }
   text(t) { return playerText(t, this.name); }

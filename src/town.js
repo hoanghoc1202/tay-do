@@ -510,11 +510,11 @@ export class Town {
     }
   }
   // ---- getting a vehicle: free ones, parked ones, or someone else's
-  ride(x, z) {
+  ride(x, z, allowed = () => true) {
     if (this.W.indoor) return null;
     let b = null, d = 3.4;
     for (const r of this.rides) {
-      if (r.gone || r.rider || r.sunk || r.show) continue;
+      if (r.gone || r.rider || r.sunk || r.show || !allowed(r)) continue;
       const q = r.K.type === 'boat' ? max(0, hypot(r.x - x, r.z - z) - 2.6) : max(0, hypot(r.x - x, r.z - z) - (r.K.type === 'car' ? 1.2 : .2));
       if (q < d && (abs(r.v) < 4)) {
         d = q;
@@ -531,8 +531,11 @@ export class Town {
         if (!CARID[id] && !BIKEID[id]) continue;
         const q = max(0, hypot(I[i + 1] - x, I[i + 3] - z) - (CARID[id] ? 1.2 : .2));
         if (q < d - .2) {
+          const kind = CARID[id] || BIKEID[id];
+          const candidate = { parked: 1, t, i, I, kind, x: I[i + 1], z: I[i + 3], K: KINDS[kind] };
+          if (!allowed(candidate)) continue;
           d = q;
-          b = { parked: 1, t, i, I, kind: CARID[id] || BIKEID[id], x: I[i + 1], z: I[i + 3], K: KINDS[CARID[id] || BIKEID[id]] };
+          b = candidate;
         }
       }
     }
