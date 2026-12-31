@@ -20,7 +20,7 @@ try {
     loaded = true;
     await page.waitForFunction(() => window.GAME?.ready, { timeout: 90000 });
     await page.waitForSelector('#load', { hidden: true });
-    await page.evaluate(() => { GAME.pause = true; GAME.sound.open = () => {}; });
+    await page.evaluate(() => { GAME.pause = true; GAME.sound.open = async () => {}; });
   };
   const field = text => page.$eval('#player-name', (input, value) => {
     input.value = value;
@@ -62,7 +62,7 @@ try {
   await page.evaluate(() => { GAME.ui.panel('set'); GAME.quest.s.money = 1400; });
   await page.click('#return-title');
   await page.waitForFunction(() => window.GAME?.ready && GAME.intro, { timeout: 90000 });
-  await page.evaluate(() => { GAME.pause = true; GAME.sound.open = () => {}; });
+  await page.evaluate(() => { GAME.pause = true; GAME.sound.open = async () => {}; });
   assert.equal(await page.$eval('#go-online', button => button.disabled), false);
   assert.equal((await saved()).money, 1400, 'Về menu chính phải lưu bàn chơi đơn');
   await page.click('#go-in');

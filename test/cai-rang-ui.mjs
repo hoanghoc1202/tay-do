@@ -14,7 +14,7 @@ try {
   await page.goto(pathToFileURL(path.resolve('build/game.html')).href + '#q=low');
   await page.waitForFunction(() => window.GAME?.ready, { timeout: 90000 });
   await page.waitForSelector('#load', { hidden: true });
-  await page.evaluate(() => { GAME.sound.open = () => {}; GAME.start(false, 'Người kiểm tra'); GAME.ui.act('spots'); });
+  await page.evaluate(() => { GAME.sound.open = async () => {}; GAME.start(false, 'Người kiểm tra'); GAME.ui.act('spots'); });
   const names = await page.$$eval('#spots button b', elements => elements.map(e => e.textContent));
   for (const name of ['Chợ nổi Cái Răng', 'Cảng Cái Cui', 'Ba Láng', 'Thường Thạnh', 'Cầu Cái Chanh', 'Nam A Bank Cần Thơ']) assert.ok(names.includes(name));
   await page.evaluate(() => {
