@@ -1,8 +1,9 @@
 // Pictures printed inside GO!: red bands with outline drawings, aisle boards, price cards, table skirts, floor tiles.
 // All drawn here from scratch in our own type.
-import { BANDS, BOARDS, POSTERS, GONAMES, GR } from './godata.js';
+import { BANDS, BOARDS, POSTERS, GONAMES, GR, STANDS, GOODS_GO, TAGS } from './godata.js';
+import { NOTES, paintNote, vn } from './money.js';
 const S = 512, TAU = Math.PI * 2, RED = '#d5202b';
-export const GOLAYERS = ['GOA0', 'GOA1', 'GOB0', 'GOB1', 'GOB2', 'GOP0', 'GOS', 'GOD', 'GOF', 'GOT', 'GON0', 'GON1', 'GON2', 'GON3', 'GON4'];
+export const GOLAYERS = ['GOA0', 'GOA1', 'GOB0', 'GOB1', 'GOB2', 'GOP0', 'GOS', 'GOD', 'GOF', 'GOT', 'GON0', 'GON1', 'GON2', 'GON3', 'GON4', 'GOT1'];
 const dood = (c, k, x, y, r) => { // outline drawings, about r wide
   c.save(); c.translate(x, y); c.scale(r / 50, r / 50); c.lineCap = c.lineJoin = 'round'; c.beginPath();
   if (k === 'carot') { c.moveTo(-34, -8); c.quadraticCurveTo(10, -30, 40, 34); c.quadraticCurveTo(-24, 24, -34, -8); for (const [a, b] of [[-10, -4], [2, 8], [16, 12]]) { c.moveTo(a, b - 6); c.lineTo(a - 8, b + 8); } for (const q of [-22, 0, 20]) { c.moveTo(-30, -10); c.quadraticCurveTo(-46 + q * .3, -22, -44 + q, -42); } }
@@ -106,15 +107,25 @@ export async function paintGo(layer, { c, a, fill, rc, gr, fit, FONTS, R }) {
       for (let q = 0; q < 26; q++) rc(i * 64 + 3 + R().r(0, 57), j * 64 + 3 + R().r(0, 57), R().r(1, 3), R().r(1, 2), `rgba(${q & 1 ? '255,252,244' : '150,140,126'},.28)`);
     }
   });
-  await layer('GOT', 486, () => { // price strips for the shelf edges
+  await layer('GOT', 486, () => { // price strips for the shelf edges, one row to a trade
     fill('#ffd21e', G5);
-    for (let r = 0; r < 8; r++) for (let i = 0; i < 8; i++) {
-      const x = i * 64, y = r * 64, w = (i + r) % 3;
-      rc(x, y, 64, 64, w === 1 ? RED : w ? '#fff' : '#ffd21e'); rc(x, y, 2, 64, 'rgba(0,0,0,.25)');
-      const p = `${5 + (i * 17 + r * 29) % 94}.${(i + r) % 2 ? '900' : '500'}`; mid();
-      c.fillStyle = w === 1 ? '#fff' : '#c4161f'; fit(p, 56, 26, FONTS[3], 700); c.fillText(p, x + 32, y + 26);
-      c.fillStyle = w === 1 ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.45)'; c.fillRect(x + 8, y + 46, 40, 4); c.fillRect(x + 8, y + 53, 26, 3);
-    }
+    TAGS.forEach((k, r) => { for (let i = 0; i < 8; i++) {
+      const x = i * 64, y = r * 32, w = (i + r) % 3, g = GOODS_GO[k];
+      rc(x, y, 64, 32, w === 1 ? RED : w ? '#fff' : '#ffd21e'); rc(x, y, 2, 32, 'rgba(0,0,0,.25)');
+      const p = vn(g[i % g.length][1]); mid();
+      c.fillStyle = w === 1 ? '#fff' : '#c4161f'; fit(p, 56, 20, FONTS[3], 700); c.fillText(p, x + 33, y + 14);
+      c.fillStyle = w === 1 ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.45)'; c.fillRect(x + 8, y + 26, 36, 2);
+    } });
+  });
+  await layer('GOT1', 487, () => { // slates of the stands with the goods on them, two counter cards, and the bank notes
+    fill('#ffd21e', G5);
+    [...STANDS, GOODS_GO.thit[0], GOODS_GO.ca[0]].forEach(([n, p, u], i) => {
+      const x = i % 4 * 128, y = (i >> 2) * 64; rc(x, y, 128, 64, '#ffd21e'); rc(x, y, 128, 21, '#c4161f'); mid();
+      c.fillStyle = '#fff'; fit(n, 118, 17, FONTS[0], 800); c.fillText(n, x + 64, y + 11.5);
+      c.fillStyle = '#c4161f'; fit(vn(p), 84, 34, FONTS[3], 700); c.fillText(vn(p), x + 46, y + 44);
+      c.font = '700 13px "Be Vietnam Pro",Arial'; c.fillText('đ/' + u, x + 108, y + 50);
+    });
+    NOTES.forEach((v, k) => paintNote(c, v, (22 + k) % 4 * 128, (22 + k >> 2) * 64, 128, 64));
   });
   for (let q = 0; q < 5; q++) await layer('GON' + q, 488 + q, () => {
     fill('#222', G5);

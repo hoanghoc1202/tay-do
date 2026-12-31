@@ -24,17 +24,25 @@ export const BOARDS = [
   ['9  Điện máy · Đồ chơi', 0], ['Rau củ quả các loại   ·   Nấm   ·   Đậu hũ', 1], ['Thịt viên   ·   Đóng vỉ các loại   ·   Xúc xích', 2], ['Sữa tươi   ·   Sữa chua   ·   Phô mai', 1], ['Tôm   ·   Cá   ·   Mực   ·   Nghêu sò', 2], ['Tính tiền', 0], ['Tự tính tiền', 3], ['Chăm sóc khách hàng', 3],
   ['Tết trọn vị nhà', 4], ['Giá luôn luôn rẻ hơn', 5], ['Siêu thị ↑ Tầng trên', 3], ['Khu ẩm thực ←', 3], ['Thang máy · Nhà vệ sinh', 3], ['Rạp phim · Khu trò chơi', 3], ['Tủ gửi đồ miễn phí', 0], ['Lối ra', 6]
 ];
-// hanging price cards: goods, price, colour of the goods, shape
-export const POSTERS = [
-  ['Cải thảo', '9.900', '#bfe08a', 'la'], ['Dưa hấu', '12.900', '#3f8f3a', 'to'], ['Thanh long', '22.500', '#e23a7a', 'tron'], ['Cam sành', '25.900', '#f08a1e', 'tron'],
-  ['Ba rọi heo', '119.000', '#e88a8a', 'thit'], ['Cá lóc', '69.000', '#6a7f8c', 'ca'], ['Gạo ST25', '185.000', '#f2e2a8', 'bao'], ['Mứt dừa', '59.000', '#f6d7dd', 'la']
+// what can be bought: [name, price in đồng, sold by]. Every price seen in GO! is read from here, so tag, card and till agree
+export const STANDS = [ // the fruit and vegetable stands, in the order gobuild.js sets them out
+  ['Cải thảo', 9900, 'ký'], ['Cải ngọt', 14900, 'ký'], ['Cà chua', 19900, 'ký'], ['Dưa leo', 15900, 'ký'], ['Cà rốt', 17900, 'ký'], ['Rau muống', 12900, 'ký'],
+  ['Thanh long', 22500, 'ký', 1], ['Cam sành', 25900, 'ký', 1], ['Chuối già', 16900, 'ký', 1], ['Dưa hấu', 12900, 'ký', 1], ['Táo đỏ', 49900, 'ký', 1], ['Quýt đường', 39900, 'ký', 1],
+  ['Cà tím', 17900, 'ký'], ['Khoai tây', 22900, 'ký'], ['Bí đỏ', 16900, 'ký'], ['Củ cải trắng', 13900, 'ký'], ['Rau dền', 12500, 'ký'], ['Ổi xanh', 19500, 'ký', 1], ['Dưa lưới', 45900, 'ký', 1], ['Bắp Mỹ', 9500, 'trái']
 ];
-export const PRINTS = { FRUIT: 0, WAVE: 1, TET: 2, LUON: 3 };
-// what can be put in the basket: [name, coins]
 export const GOODS_GO = {
-  rau: [['Cải thảo', 10], ['Cà chua', 12], ['Dưa leo', 9], ['Cà rốt', 11], ['Bầu, bí', 10]], trai: [['Thanh long', 22], ['Cam sành', 26], ['Chuối cau', 15], ['Dưa hấu', 25], ['Xoài cát', 35]],
-  thit: [['Ba rọi heo', 60], ['Sườn non', 75], ['Đùi gà', 40]], ca: [['Cá lóc', 45], ['Tôm sú', 90], ['Mực ống', 80]], banh: [['Bánh mì đặc ruột', 8], ['Bánh bông lan', 25], ['Bánh sừng bò', 18]],
-  chin: [['Gà quay', 95], ['Cơm chiên', 30], ['Chả giò', 25]], sua: [['Sữa tươi', 30], ['Sữa chua', 22], ['Trứng gà', 32]], lanh: [['Kem hộp', 45], ['Há cảo', 38]], tet: [['Hạt điều', 85], ['Mứt dừa', 40], ['Kẹo dẻo', 30], ['Giỏ quà Tết', 300]],
-  mi: [['Thùng mì gói', 95], ['Phở gói', 12]], gao: [['Gạo ST25 5 ký', 180], ['Nước mắm', 38], ['Dầu ăn', 45]], snack: [['Bánh snack', 12], ['Bánh quy hộp', 60]], nuoc: [['Nước suối', 6], ['Lốc nước ngọt', 55]],
-  tra: [['Cà phê gói', 55], ['Trà lài', 30]], giat: [['Bột giặt', 90], ['Nước xả vải', 75]], goi: [['Dầu gội', 85], ['Kem đánh răng', 32]], nha: [['Chảo chống dính', 160], ['Bộ ly thủy tinh', 90]], may: [['Quạt để bàn', 280], ['Nồi cơm điện', 450]]
+  rau: STANDS.filter(q => !q[3]), trai: STANDS.filter(q => q[3]),
+  thit: [['Ba rọi heo', 119000, 'ký'], ['Sườn non', 159000, 'ký'], ['Đùi gà', 62900, 'ký']], ca: [['Cá lóc', 69000, 'ký'], ['Tôm sú', 245000, 'ký'], ['Mực ống', 189000, 'ký']], banh: [['Bánh mì đặc ruột', 6500, 'ổ'], ['Bánh bông lan', 35000, 'hộp'], ['Bánh sừng bò', 12000, 'cái']],
+  chin: [['Gà quay', 119000, 'con'], ['Cơm chiên', 35000, 'hộp'], ['Chả giò', 45000, 'hộp']], sua: [['Sữa tươi', 33500, 'lốc 4'], ['Sữa chua', 28900, 'lốc 4'], ['Trứng gà', 33900, 'hộp 10']], lanh: [['Kem hộp', 79000, 'hộp'], ['Há cảo', 58900, 'gói']],
+  tet: [['Hạt điều', 159000, 'hũ'], ['Mứt dừa', 59000, 'hộp'], ['Kẹo dẻo', 35900, 'gói'], ['Giỏ quà Tết', 499000, 'giỏ']],
+  mi: [['Thùng mì gói', 118000, 'thùng 30'], ['Phở gói', 9500, 'gói']], gao: [['Gạo ST25', 185000, 'bao 5 ký'], ['Nước mắm', 45900, 'chai'], ['Dầu ăn', 52900, 'chai 1 lít']], snack: [['Bánh snack', 11900, 'gói'], ['Bánh quy hộp', 89000, 'hộp']], nuoc: [['Nước suối', 5500, 'chai'], ['Nước ngọt', 62900, 'lốc 6']],
+  tra: [['Cà phê gói', 64900, 'bịch'], ['Trà lài', 32500, 'hộp']], giat: [['Bột giặt', 139000, 'bịch'], ['Nước xả vải', 98500, 'túi']], goi: [['Dầu gội', 129000, 'chai'], ['Kem đánh răng', 36900, 'tuýp']], nha: [['Chảo chống dính', 199000, 'cái'], ['Bộ ly thủy tinh', 119000, 'bộ 6']], may: [['Quạt để bàn', 389000, 'cái'], ['Nồi cơm điện', 690000, 'cái']]
 };
+export const PRICE_GO = Object.fromEntries(Object.values(GOODS_GO).flat().map(q => [q[0], q[1]]));
+export const TAGS = ['mi', 'gao', 'snack', 'nuoc', 'tra', 'giat', 'goi', 'nha', 'sua', 'lanh', 'chin', 'banh', 'thit', 'ca', 'tet', 'rau']; // rows of shelf-edge tags
+// hanging price cards: goods, colour of the goods, shape
+export const POSTERS = [
+  ['Cải thảo', '#bfe08a', 'la'], ['Dưa hấu', '#3f8f3a', 'to'], ['Thanh long', '#e23a7a', 'tron'], ['Cam sành', '#f08a1e', 'tron'],
+  ['Ba rọi heo', '#e88a8a', 'thit'], ['Cá lóc', '#6a7f8c', 'ca'], ['Gạo ST25', '#f2e2a8', 'bao'], ['Mứt dừa', '#f6d7dd', 'la']
+].map(([n, c, k]) => [n, PRICE_GO[n].toLocaleString('vi-VN'), c, k]);
+export const PRINTS = { FRUIT: 0, WAVE: 1, TET: 2, LUON: 3 };

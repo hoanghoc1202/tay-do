@@ -1,5 +1,6 @@
 // What Học does with his hands: eating and drinking, changing clothes, and the things at home and on the street that work
 // when E is pressed (fridge, tap, stove, incense, fan, sofa, food carts, hydrant).
+import { vnd, split, tender, strip, NOTES } from './money.js';
 import { gear, STAGES, srgb } from './gear.js';
 import { ROOMS, Y0, roomAt } from './rooms.js';
 import { SHOP } from './story.js';
@@ -21,7 +22,7 @@ const FOOD = {
   com: { a: 'bowl', n: 6, p: .95, s: 'nhai', hp: 100, st: 100, t: 'Cơm nguội với cá kho, ngon hết sẩy. Đầy máu' },
   mi: { a: 'bowl', n: 6, p: 1.0, s: 'hut', hp: 100, st: 100, t: 'Tô mì nóng hổi có trứng. Đầy máu' }
 };
-const SELL = { [MD.CART]: ['pia', 'cái bánh pía', 15], [MD.CAFE]: ['cafe', 'ly cà phê đá', 15], [MD.FRUITS]: ['trai', 'trái mận', 8] };
+const SELL = { [MD.CART]: ['pia', 'cái bánh pía', 15000], [MD.CAFE]: ['cafe', 'ly cà phê đá', 15000], [MD.FRUITS]: ['trai', 'trái mận', 5000] };
 const NHA = ROOMS.find(r => r.id === 'nha');
 const rm = (r, u, y, v, a = 0) => { // place in a room, turned by a
   const p = r.P(u, v), c = cos(r.yaw + a), s = sin(r.yaw + a);
@@ -42,6 +43,16 @@ export class Hands {
     this.inc = 0;
     this.jets = [];
     this.pt = 0;
+  }
+  // ---- money. The sum is already off the purse; this is the hand going out with the notes, and the change coming back
+  pay(cost, given = tender(cost)) {
+    const h = this.G.hero, back = given - cost, t = back > 0 ? 1.9 : .85;
+    strip(cost, given);
+    if (h.st !== 'foot' && h.st !== 'sit' || this.food || this.wear) return 0;
+    this.cash = { t: 0, d: t, given: split(given), back: split(back) };
+    this.lock = max(this.lock, t);
+    h.b.play('give', .85, { in: .12 });
+    return t;
   }
   // ---- food and drink
   take(id, done) {
@@ -221,14 +232,13 @@ export class Hands {
     G.quest.s.money -= cost;
     G.quest.save();
     G.snd?.('money', .8);
-    this.lock = .8;
-    h.b.play('give', .8, { in: .12 });
+    const t = this.pay(cost);
     if (m) {
       m.talk = 2.6;
       m.b.play('give', 1.2);
       G.town.say(m, pick(['Của anh đây, ăn ngon nghen!', 'Cảm ơn nghen, bữa sau ghé nữa.', 'Dạ em gửi anh.', 'Mở hàng lấy hên nè!']), 2.6);
     }
-    G.after(.85, () => this.take(id));
+    G.after(t + .05, () => this.take(id));
     return true;
   }
   jet(o) {
@@ -249,6 +259,13 @@ export class Hands {
     this.lock = max(0, this.lock - dt);
     this.chew(dt);
     this.dress(dt);
+    const K = this.cash;
+    if (K) {
+      const t = K.t;
+      K.t += dt;
+      if (t < 1.05 && K.t >= 1.05 && K.back.length && this.G.hero.st !== 'ride') this.G.hero.b.play('give', .85, { in: .12 });
+      if (K.t > K.d) this.cash = null;
+    }
     const G = this.G, h = G.hero, near = !G.mall.on && hypot(h.x - NHA.at[0], h.z - NHA.at[1]) < 32;
     for (const k in this.open) this.open[k] += (this.want[k] - this.open[k]) * (1 - exp(-dt * 5));
     // the wardrobe shuts once he is done and has walked off
@@ -301,6 +318,7 @@ export class Hands {
     A.D.set([1, 1, 1, 1], at + 79 * 4);
   }
   // called by the hero right after his own row was filled. at = his row
+  // the notes are flat pictures, see money.js
   onBody(A, at, h, ox, oy, oz) {
     const D = A.D, x = h.x + ox, y = h.y + oy, z = h.z + oz, g = this.G.quest.s.gear || {}, W = this.wear, u = W ? W.t / W.d : 0, helmet = h.ride?.K.type === 'bike' && h.st === 'ride';
     const bone = (b, id, c, w = 1) => { // w: made narrower, his face is slim
@@ -320,6 +338,15 @@ export class Hands {
         const M = h.M, k = 1 - .35 * s, b = h.b.bone(B.CHE), dy = .80 * s + 1.2 * (1 - k), O = [1 - .25 * s, 0, 0, b[0], 0, k, 0, dy, 0, 0, 1 - .15 * s, b[2] + .012];
         this.one(A, 'ao', 0, x, y, z, mm(M, O), off ? W.old : W.now);
       }
+    }
+    const K = this.cash;
+    if (K && h.b.last && K.t > .12) { // a fan of notes between the fingers
+      const L = K.t < .62 ? K.given : K.t > 1.15 ? K.back : [], p = h.b.bone(B.PRP), V = [];
+      for (const [v, k] of L) for (let i = 0; i < min(k, 3) && V.length < 6; i++) V.push(v);
+      V.forEach((v, i) => {
+        const a = (i - (V.length - 1) / 2) * .24 + .5, k = 1.25, c = cos(a) * k, s = sin(a) * k; // a shade larger than life, or nobody sees it
+        this.one(A, 'tien', NOTES.indexOf(v), x, y, z, mm(h.M, [c, -s, 0, p[0] + .02, s * .92, c * .92, -.39, p[1] + .025, s * .39, c * .39, .92, p[2] + .075 + i * .0015]));
+      });
     }
     const e = this.food;
     if (!e || !h.b.act || !h.b.last) return;

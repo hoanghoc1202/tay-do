@@ -1,4 +1,5 @@
 // Học's phone: own vehicles, side jobs, camera and album, radio, contacts.
+import { vnd, to } from './money.js';
 import { SPOTS } from './spots.js';
 import { RADIO, CALL } from './say.js';
 import { SHOP } from './story.js';
@@ -9,7 +10,7 @@ const $ = s => document.querySelector(s),
   { sin, cos, abs, min, max, hypot, atan2, PI, random, round } = Math,
   rr = (a, b) => a + random() * (b - a),
   pick = a => a[random() * a.length | 0],
-  vn = n => round(n).toLocaleString('vi-VN');
+  JOB = { mon: 55000, taxi: 20000, chup: 300000, gio: 200000, rac: 250000 };
 const IC = {
   san: 'M14.5 4a5.5 5.5 0 1 0 .1 0M10.5 13.5L4 20v-3M6.5 17.5l2 2M15.5 8.5h.1',
   xe: 'M3 15h18v-4l-2.5-5h-13L3 11zM6 15v3M18 15v3M4 11h16',
@@ -126,11 +127,11 @@ export class Phone {
         Q.cabT = .5;
         this.show('viec');
       });
-      this.row('Giao đồ ăn', 'Lấy món ở quán, chạy ba nhà trước khi nguội', '130 xu', go(() => this.food()), c);
-      this.row('Chạy taxi', 'Hãng giao xe, đón khách rồi đưa tới nơi', '150 xu', go(() => this.taxi()), c);
-      this.row('Chụp hình thuê', 'Báo cần hình một địa điểm nổi tiếng', '120 xu', go(() => this.photo()), c);
-      this.row('Chạy tính giờ', 'Qua hết cột sáng, còn dư giờ thì thêm tiền', '100 xu+', go(() => this.dash()), c);
-      this.row('Vớt rác trên sông', 'Lái vỏ lãi gom mười bao rác trôi', '160 xu', go(() => this.trash()), c);
+      this.row('Giao đồ ăn', 'Lấy món ở quán, chạy ba nhà trước khi nguội', vnd(JOB.mon), go(() => this.food()), c);
+      this.row('Chạy taxi', 'Hãng giao xe, đón khách rồi đưa tới nơi', 'từ ' + vnd(JOB.taxi), go(() => this.taxi()), c);
+      this.row('Chụp hình thuê', 'Báo cần hình một địa điểm nổi tiếng', vnd(JOB.chup), go(() => this.photo()), c);
+      this.row('Chạy tính giờ', 'Qua hết cột sáng, còn dư giờ thì thêm tiền', 'từ ' + vnd(JOB.gio), go(() => this.dash()), c);
+      this.row('Vớt rác trên sông', 'Lái vỏ lãi gom mười bao rác trôi', vnd(JOB.rac), go(() => this.trash()), c);
       this.row('Câu cá', 'Ra sát mép sông, bấm E để thả câu. Cá ngon bán được giá.', '');
     }
     if (at === 'san') {
@@ -140,7 +141,7 @@ export class Phone {
           Q.drop();
           this.show('san');
         });
-      G.heist.orders().forEach((o, i) => this.row(`${KINDS[o.kind].name} màu ${o.cn}`, 'Hay đậu gần ' + o.near, vn(o.pay) + ' xu', () => {
+      G.heist.orders().forEach((o, i) => this.row(`${KINDS[o.kind].name} màu ${o.cn}`, 'Hay đậu gần ' + o.near, vnd(o.pay), () => {
         if (Q.cur) return G.ui.toast('Đang dở một việc rồi, làm xong đã nghen', 2400);
         G.ui.panel(null);
         Q.start(G.heist.take(i));
@@ -173,23 +174,24 @@ export class Phone {
     if (at === 'goi') {
       const st = G.cops.stars;
       this.row('Linh', 'Hướng dẫn viên', 'Gọi', () => this.say('L', pick(CALL.L)));
-      this.row('Dì Tư', 'Kêu đồ ăn, đầy máu liền', '25 xu', () => {
-        if (s.money < 25) return G.ui.toast('Không đủ xu rồi', 2000);
-        Q.gain(-25, 0);
+      this.row('Dì Tư', 'Kêu đồ ăn, đầy máu liền', vnd(40000), () => {
+        if (s.money < 40000) return G.ui.toast('Không đủ tiền rồi', 2000);
+        Q.gain(-40000, 0);
         this.say('T', CALL.T[0]);
         G.after(4, () => {
           G.hero.hp = G.hero.max;
           G.snd?.('coin');
+          G.hands.pay(40000);
           G.ui.toast('Bánh cống tới rồi. Ăn xong khỏe re!', 2600);
         });
       });
       this.row('Chú Bảy', 'Mượn vỏ lãi, phải đứng gần sông', 'Gọi', () => this.boat());
-      this.row('Khang Đen', st ? 'Nhờ dụ công an đi chỗ khác' : 'Bạn đua xe, nhiều chiêu', st ? vn(st * 90) + ' xu' : 'Gọi', () => {
+      this.row('Khang Đen', st ? 'Nhờ dụ công an đi chỗ khác' : 'Bạn đua xe, nhiều chiêu', st ? vnd(st * 2000000) : 'Gọi', () => {
         if (!st) return this.say('K', CALL.K[1]);
         if (!s.done.dua)
           return G.ui.toast('Khang chưa thân tới mức đó. Thắng cuộc đua với Khang trước đã.', 3000);
-        if (s.money < st * 90) return G.ui.toast('Không đủ xu rồi', 2000);
-        Q.gain(-st * 90, 0);
+        if (s.money < st * 2000000) return G.ui.toast('Không đủ tiền rồi', 2000);
+        Q.gain(-st * 2000000, 0);
         this.say('K', CALL.K[0]);
         G.after(3.5, () => { if (G.cops.stars) G.cops.clear(); });
       });
@@ -267,7 +269,7 @@ export class Phone {
       id: 'mon',
       rep: 1,
       name: 'Giao đồ ăn',
-      pay: 130,
+      pay: JOB.mon,
       xp: 50,
       steps: [{ go: a, r: 5, text: 'Ghé quán lấy đồ ăn' }, { drop: D, time: t, text: 'Giao trước khi nguội' }]
     };
@@ -280,7 +282,7 @@ export class Phone {
       id: 'taxi',
       rep: 1,
       name: 'Chạy taxi',
-      pay: 150 + round(hypot(s.at[0] - a[0], s.at[1] - a[1]) / 12),
+      pay: to(JOB.taxi + hypot(s.at[0] - a[0], s.at[1] - a[1]) * 17),
       xp: 60,
       steps: [
         { give: 'taxi', at: [h.x, h.z], text: 'Lên chiếc taxi hãng giao' },
@@ -301,7 +303,7 @@ export class Phone {
       id: 'chup',
       rep: 1,
       name: 'Chụp hình thuê',
-      pay: 120,
+      pay: JOB.chup,
       xp: 50,
       steps: [{ photo: p.id, text: `Tới ${p.name}, bấm T mở điện thoại, chọn Máy ảnh rồi chụp` }]
     };
@@ -322,7 +324,7 @@ export class Phone {
       id: 'gio',
       rep: 1,
       name: 'Chạy tính giờ',
-      pay: 100,
+      pay: JOB.gio,
       xp: 60,
       steps: [{ dash: D, time: round(this.len([[h.x, h.z], ...D]) / 9 + 22), text: 'Chạy qua các cột sáng' }]
     };
@@ -339,7 +341,7 @@ export class Phone {
       id: 'rac',
       rep: 1,
       name: 'Vớt rác trên sông',
-      pay: 160,
+      pay: JOB.rac,
       xp: 80,
       steps: [{ ride: 'volai', text: 'Xuống vỏ lãi ở bến tàu' }, { ring: P, by: 'boat', trash: 1, text: 'Gom bao rác trôi trên sông' }]
     };
@@ -449,7 +451,7 @@ export class Phone {
       Q.next();
     } else if (sp && !s.shots.includes(sp.id)) {
       s.shots.push(sp.id);
-      Q.gain(40, 30, `Tấm đẹp! ${sp.name} vô album`);
+      Q.gain(50000, 30, `Tấm đẹp! ${sp.name} vô album`);
     } else G.ui.toast('Đã lưu vào album', 1500);
   }
   look(i) {

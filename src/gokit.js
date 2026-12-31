@@ -2,6 +2,7 @@
 // tills, trolleys, New Year stands, arcade machines. Same rules as shopkit.js: back at z = 0, facing +z.
 import { L } from './layers.js';
 import { F, G, Frame } from './mesh.js';
+import { TAGS } from './godata.js';
 import { lit, sh, bottle, can, pack, pouch } from './shopkit.js';
 const W = [255, 255, 255], { sin, cos, PI, min, max, sqrt } = Math, TAU = PI * 2, IT = F.ATLAS;
 const ids = ['G_MI', 'G_GAO', 'G_SNACK', 'G_NUOC', 'G_TRA', 'G_GIAT', 'G_GOI', 'G_NHA', 'END', 'ROUND', 'BIG', 'LONG', 'LEAFY', 'DRAGON', 'BANANA', 'MEAT', 'FISH', 'C_VEG', 'C_MEAT', 'C_MILK', 'C_COLD', 'FREEZE', 'BREAD', 'LOAF', 'OVEN', 'TROLLEY', 'DELI', 'CHECK', 'SELF', 'CART', 'CARTS', 'BASKETS', 'JARS', 'CANDY', 'GIFT', 'MAI', 'GOAT', 'LANT', 'CLAW', 'ARC', 'RACE', 'WASH', 'TVS', 'LUGG', 'BED', 'BOOKS', 'LOCK', 'SCALE', 'TANK', 'BAR', 'RIDE', 'BALE'];
@@ -9,10 +10,10 @@ export const GK = Object.fromEntries(ids.map((n, i) => [n, 171 + i]));
 const P = {};
 const fr = m => new Frame(m, 0, 0, 0, 1);
 const steel = m => m.mat(L.WHITE, [198, 202, 208], F.SHINY), black = m => m.mat(L.WHITE, [34, 35, 38], F.SHINY);
-const strip = (H, x0, x1, y, z, R, h = .036) => { // price tags along a shelf edge
-  const r = R.i(8), a = R.i(4) / 8, n = (x1 - x0) / .11 / 8;
+const strip = (H, x0, x1, y, z, R, k, h = .036) => { // price tags along a shelf edge, k: whose prices
+  const r = (R.i(8), TAGS.indexOf(k)), a = R.i(4) / 8, n = (x1 - x0) / .11 / 8;
   H.m.mat(L.GOT, W, F.SIGN, 60);
-  H.front(x0, x1, y - h, y + .008, z, a, r / 8, a + n, (r + 1) / 8);
+  H.front(x0, x1, y - h, y + .008, z, a, 1 - (r + 1) / 16, a + n, 1 - r / 16);
 };
 const print = (H, k, x0, x1, y0, y1, z, e = 46) => { // one of the four printed skirts
   H.m.mat(L.GOS, W, F.SIGN, e);
@@ -70,7 +71,7 @@ function face(H, R, x0, x1, y, z, top, kind, C, lod) {
     x += n * w + .012;
   }
 }
-const gondola = (C, K, seed) => (m, R, lod) => {
+const gondola = (C, K, seed) => (m, R, lod) => { // seed: also the number of its aisle
   const H = fr(m), w = 1.35, d = .44, h = 1.86, Y = [.14, .50, .84, 1.16, 1.48];
   for (let i = 0; i < seed * 11; i++) R.n();
   m.g = G.SOLID;
@@ -84,7 +85,7 @@ const gondola = (C, K, seed) => (m, R, lod) => {
   Y.forEach((y, i) => {
     const dd = i ? d - .04 : d;
     if (i) { m.mat(L.WHITE, [226, 228, 230]); H.box(-w / 2 + .01, w / 2 - .01, y - .02, y, .012, dd, 'ftu', .5, 200, 200); }
-    strip(H, -w / 2 + .01, w / 2 - .01, y, dd + .004, R);
+    strip(H, -w / 2 + .01, w / 2 - .01, y, dd + .004, R, TAGS[seed - 1]);
     face(H, R, -w / 2 + .03, w / 2 - .02, y, dd - .02, (Y[i + 1] ?? 1.9) - y - .03, K[i], C, lod);
   });
 };
@@ -103,7 +104,7 @@ P[GK.END] = (m, R, lod) => { // end of an aisle: a stack of one offer under a bi
   print(H, 3, -w / 2, w / 2, 0, .25, .562); m.mat(L.WHITE, [190, 26, 34]); H.box(-w / 2, w / 2, 0, .25, .06, .56, 'lrt');
   for (let k = 0; k < 4; k++) {
     const y = .25 + k * .33;
-    if (k) { m.mat(L.WHITE, [230, 230, 228]); H.box(-w / 2, w / 2, y - .02, y, .06, .5, 'fltru'); strip(H, -w / 2, w / 2, y, .504, R); }
+    if (k) { m.mat(L.WHITE, [230, 230, 228]); H.box(-w / 2, w / 2, y - .02, y, .06, .5, 'fltru'); strip(H, -w / 2, w / 2, y, .504, R, 'snack'); }
     face(H, R, -w / 2 + .03, w / 2 - .02, y, .48, .3, k & 1 ? 'tub' : 'box', [c, [250, 190, 30], [240, 240, 236]], lod);
   }
   lit(m, [255, 212, 30], 0, L.WHITE, 90); H.box(-w / 2, w / 2, 1.62, 1.95, .05, .1, 'flrtu');
@@ -123,10 +124,9 @@ const stand = (m, H, R, lod, k = 0) => {
   for (const s of [-1, 1]) H.q([s * w - (s > 0 ? .03 : 0), .84, 1], [s * w + (s < 0 ? .03 : 0), .84, 1], [s * w + (s < 0 ? .03 : 0), 1.24, 0], [s * w - (s > 0 ? .03 : 0), 1.24, 0], 0, 0, 1, 1);
   H.box(-w, w, .64, 1.24, 0, .03, 'fbt', .8);
   m.mat(L.WHITE, [58, 46, 34]); H.q([-w + .03, .70, .97], [w - .03, .70, .97], [w - .03, 1.04, .03], [-w + .03, 1.04, .03]);
-  if (!lod) { // black slate with the price in chalk
+  if (!lod) { // slate on a stem; the price on it is hung by gobuild.js, which knows what lies here
     m.mat(L.METAL, [40, 40, 42]); H.box(.3, .312, 1.2, 1.42, .02, .032, 'flr');
     lit(m, [255, 214, 40], 0, L.WHITE, 80); H.box(.16, .45, 1.40, 1.60, .02, .034, 'fblrt');
-    m.mat(L.GOT, W, F.SIGN, 80); H.front(.17, .44, 1.415, 1.585, .037, .003, .505, .122, .622);
   }
 };
 const bed = z => .73 + (1 - z) * .345; // height of the slope
@@ -183,7 +183,7 @@ P[GK.MEAT] = (m, R, lod) => {
   for (let i = 0; i < (lod ? 8 : 34); i++) { const x = R.r(-w + .03, w - .03), z = i & 1 ? .96 : R.r(.08, .9), y = .99 - z * .16; lit(m, sh([92, 168, 52], R.r(.75, 1.2))); m.ball(x, y, z, lod ? .05 : .028, 5, 3); }
  
   m.mat(L.WHITE, [196, 226, 222], F.SHINY); H.box(-w, w, 1.115, 1.125, 1.075, 1.09, 'fblrt');
-  if (!lod) { m.mat(L.WHITE, [30, 30, 32]); H.box(-.3, -.1, 1.0, 1.13, .5, .51, 'fbt'); m.mat(L.GOT, W, F.SIGN, 80); H.front(-.29, -.11, 1.01, 1.12, .513, .253, .5, .372, .62); }
+  if (!lod) { m.mat(L.WHITE, [30, 30, 32]); H.box(-.3, -.1, 1.0, 1.13, .5, .51, 'fbt'); m.mat(L.GOT1, W, F.SIGN, 80); H.front(-.29, -.11, 1.01, 1.12, .513, .002, .252, .248, .373); }
 };
 P[GK.FISH] = (m, R, lod) => {
   const H = fr(m), w = .7; tub(m, H, w, 1);
@@ -211,7 +211,7 @@ const chill = (kind, C) => (m, R, lod) => { // open multideck chiller
   Y.forEach((y, i) => {
     const dd = i ? d - .16 - i * .05 : d;
     m.mat(L.WHITE, [226, 230, 232]); H.box(-w + .01, w - .01, y - .02, y, .08, dd, 'ftu');
-    strip(H, -w + .01, w - .01, y, dd + .004, R);
+    strip(H, -w + .01, w - .01, y, dd + .004, R, { veg: 'rau', meat: 'thit', milk: 'sua', cold: 'nuoc' }[kind]);
     if (kind === 'milk') return face(H, R, -w + .04, w - .03, y, dd - .02, .28, i > 3 ? 'tub' : i & 1 ? 'box' : 'bottle', C, lod);
     if (kind === 'cold') return face(H, R, -w + .04, w - .03, y, dd - .02, .28, i < 2 ? 'bottle' : 'can', C, lod);
     for (let r = 0; r < 2; r++) for (let x = -w + .1; x < w - .06; x += .166) { // wrapped trays
@@ -258,7 +258,7 @@ P[GK.BREAD] = (m, R, lod) => { // black wire rack, sloping, on a steel base; eve
   for (let k = 0; k < 4; k++) {
     const y = .84 + k * .27, z = .82 - k * .19;
     black(m); H.q([-w, y, z], [w, y, z], [w, y + .05, z - .26], [-w, y + .05, z - .26]); H.box(-w, w, y - .01, y + .06, z, z + .012, 'fbt');
-    strip(H, -w, w, y + .035, z + .014, R);
+    strip(H, -w, w, y + .035, z + .014, R, 'banh');
     const t = R.i(4), n = lod ? 8 : 11;
     for (let i = 0; i < n; i++) for (let j = 0; j < (lod ? 1 : 2); j++) bun(m, R, -w + .08 + i * (1.36 / (n - 1)), y + .015 + j * .03, z - .08 - j * .11, (t + (i / 4 | 0)) % 4, lod);
   }
@@ -358,7 +358,7 @@ P[GK.JARS] = (m, R, lod) => { // stepped timber stand, jars of nuts below, round
   const H = fr(m), w = .75; m.g = G.SOLID;
   print(H, 2, -w, w, 0, .42, 1.0, 60); m.mat(L.WHITE, [170, 20, 28]); H.box(-w, w, 0, .42, 0, .998, 'lrt');
   for (let k = 0; k < 4; k++) {
-    const y = .42 + k * .27, z = .98 - k * .24; m.mat(L.WOOD, [150, 96, 54]); H.box(-w, w, y - .03, y, 0, z, 'flrt', .8); strip(H, -w, w, y - .004, z + .003, R, .03);
+    const y = .42 + k * .27, z = .98 - k * .24; m.mat(L.WOOD, [150, 96, 54]); H.box(-w, w, y - .03, y, 0, z, 'flrt', .8); strip(H, -w, w, y - .004, z + .003, R, 'tet', .03);
     const n = lod ? 6 : 9, t = k > 1;
     for (let i = 0; i < n; i++) { const x = -w + .09 + i * (1.32 / (n - 1)), c = R.pick([[226, 180, 110], [196, 140, 80], [150, 100, 56], [236, 206, 150]]);
       if (t) { lit(m, c, F.SHINY); m.cyl(x, y, z - .11, .062, y + .16, .062, lod ? 7 : 12, false); if (!lod) for (let q = 0; q < 8; q++) { lit(m, sh(c, R.r(.8, 1.2))); const a = q * .7 - .6; m.ball(x + sin(a) * .058, y + .03 + (q * 37 % 11) * .011, z - .11 + cos(a) * .058, .014, 5, 3); } lit(m, [206, 24, 32], F.SHINY); m.cyl(x, y + .16, z - .11, .066, y + .20, .066, lod ? 7 : 12, true); lit(m, [240, 226, 190]); H.front(x - .03, x + .03, y + .04, y + .10, z - .045); }

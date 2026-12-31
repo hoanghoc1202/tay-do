@@ -1,6 +1,7 @@
 // Screening room one, on the top floor behind the ticket hall: raked velvet seats, a wide screen that really plays,
 // house lights that go down, and the light of the picture on every face.
 // In shopping centre coordinates (u along the street, v out towards it) the screen stands at u = SU and everybody looks towards -u.
+import { vnd } from './money.js';
 import { Frame, F, G as MG } from './mesh.js';
 import { L } from './layers.js';
 import { MK } from './mallkit.js';
@@ -17,7 +18,7 @@ export const rake = u => clamp((u - R0) / PITCH, 0, ROWS - 1) * RISE;
 const deck = u => clamp(Math.floor((u - R0) / PITCH), 0, ROWS - 1) * RISE;
 const inside = (u, v) => u > HALL.u0 - .1 && u < HALL.u1 && v > HALL.v0 && v < HALL.v1;
 const LET = 'ABCDEFGHIJKL';
-const PRICE = 80;
+const PRICE = 80000;
 
 // ---- the room itself
 export function buildHall(b) {
@@ -172,7 +173,7 @@ export class Cinema {
     const e = this.box = document.createElement('div');
     e.className = 'choose';
     e.hidden = true;
-    e.innerHTML = `<b>Mua vé coi phim</b><div></div><button class="out">Thôi, để sau</button><small>Vé ${PRICE} xu. Phim trong máy chỉ chiếu trên máy bạn, không gửi đi đâu hết</small><input type="file" accept="video/*" hidden>`;
+    e.innerHTML = `<b>Mua vé coi phim</b><div></div><button class="out">Thôi, để sau</button><small>Vé ${vnd(PRICE)}. Phim trong máy chỉ chiếu trên máy bạn, không gửi đi đâu hết</small><input type="file" accept="video/*" hidden>`;
     [['Chuyến đò cuối năm', 'Phim ngắn của Tây Đô', () => this.buy('tet')], ['Phim trong máy của bạn', 'Chọn một tệp video để chiếu', () => this.box.querySelector('input').click()]].forEach(([a, c, f], i) => {
       const b = document.createElement('button');
       b.innerHTML = '<i></i><span><u></u><em></em></span>';
@@ -217,12 +218,13 @@ export class Cinema {
     const G = this.mall.G, Q = G.quest, s = Q.s;
     if (s.money < PRICE && !this.ticket) {
       this.menu(false);
-      return G.ui.toast(`Còn thiếu ${PRICE - s.money} xu nữa`, 2400);
+      return G.ui.toast(`Còn thiếu ${vnd(PRICE - s.money)} nữa`, 2400);
     }
-    if (!this.ticket) s.money -= PRICE; // changing one's mind costs nothing
+    const fresh = !this.ticket; // changing one's mind costs nothing
+    if (fresh) s.money -= PRICE;
     this.menu(false);
     G.snd?.('money');
-    G.hero.b.play('give', .8, { in: .12 });
+    if (fresh) G.hands.pay(PRICE);
     Q.bars(1);
     Q.save();
     const i = 5 + (random() * 3 | 0), j = 6 + (random() * 4 | 0);

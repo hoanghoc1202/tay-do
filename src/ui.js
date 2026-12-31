@@ -348,12 +348,21 @@ export class UI {
       this.mx = 1e9;
     }
     const alt = V.pos[1], k = (alt > 25 ? .42 : .72) * r, B = Math.ceil(S * 1.9);
-    if (Math.hypot(V.pos[0] - this.mx, V.pos[2] - this.mz) * k > S * .2 || this.mkk !== k) {
-      this.mx = V.pos[0];
-      this.mz = V.pos[2];
-      this.mkk = k;
-      if (this.mk.width !== B) this.mk.width = this.mk.height = B;
-      this.map.draw(this.mk.getContext('2d'), B, B, this.mx, this.mz, k, { dpr: r });
+    const off = Math.hypot(V.pos[0] - this.mx, V.pos[2] - this.mz) * k, now1 = off > S * .42 || this.mkk !== k;
+    if (now1 || off > S * .16 && !this.mj) { // the next sheet is painted behind the one on show, a millisecond at a time
+      const c = this.mk2 ||= document.createElement('canvas'), x = V.pos[0], z = V.pos[2];
+      if (c.width !== B) c.width = c.height = B;
+      this.mj = { x, z, k, it: this.map.paint(c.getContext('2d'), B, B, x, z, k, { dpr: r }) };
+    }
+    if (this.mj) {
+      const j = this.mj, t = performance.now();
+      let end = false;
+      while (!end && (now1 || performance.now() - t < .8)) end = j.it.next().done;
+      if (end) {
+        [this.mk, this.mk2] = [this.mk2, this.mk];
+        [this.mx, this.mz, this.mkk] = [j.x, j.z, j.k];
+        this.mj = null;
+      }
     }
     const g = cv.getContext('2d'), a = V.yaw - Math.PI;
     g.setTransform(1, 0, 0, 1, 0, 0);

@@ -26,7 +26,9 @@ export class MapView {
     q.putImageData(im, 0, 0);
   }
   // k = pixels per metre, (cx, cz) = middle of the picture
-  draw(g, W, H, cx, cz, k, o = {}) {
+  draw(...a) { for (const _ of this.paint(...a)); }
+  // the same picture in small steps, so that a moving map never costs a whole frame
+  *paint(g, W, H, cx, cz, k, o = {}) {
     const c = this.city,
       x0 = cx - W / 2 / k,
       z0 = cz - H / 2 / k,
@@ -51,15 +53,19 @@ export class MapView {
         g.closePath();
       }
       g.fill('evenodd');
+      yield;
     }
     g.lineCap = g.lineJoin = 'round';
     g.strokeStyle = '#1f6a78';
     for (const w of c.C) {
+      const b = w.mb ||= w.p.reduce((q, v, i) => (q[i & 1] = Math.min(q[i & 1], v), q[(i & 1) + 2] = Math.max(q[(i & 1) + 2], v), q), [1e9, 1e9, -1e9, -1e9]), m = w.hw + 2 / k;
+      if (b[0] - m > x1 || b[2] + m < x0 || b[1] - m > z1 || b[3] + m < z0) continue;
       g.lineWidth = Math.max(1, w.hw * 2 * k);
       g.beginPath();
       for (let i = 0; i < w.p.length; i += 2)
         i ? g.lineTo(X(w.p[i]), Z(w.p[i + 1])) : g.moveTo(X(w.p[0]), Z(w.p[1]));
       g.stroke();
+      yield;
     }
     const T = c.T,
       i0 = Math.max(0, Math.floor((x0 - c.X0) / T)),
@@ -74,8 +80,8 @@ export class MapView {
         for (let i = i0; i <= i1; i++) for (const e of c.tE[j * c.NX + i] || []) E.add(e);
     if (k / r > .42) {
       g.fillStyle = '#4a5557';
-      g.beginPath();
-      for (let j = j0; j <= j1; j++)
+      for (let j = j0; j <= j1; j++) {
+        g.beginPath();
         for (let i = i0; i <= i1; i++) {
           const t = j * c.NX + i;
           for (const b of c.tB[t] || []) {
@@ -98,7 +104,9 @@ export class MapView {
             g.closePath();
           }
         }
-      g.fill();
+        g.fill();
+        yield;
+      }
     }
     const L = {};
     for (const e of E) (L[klass(e.cls)] ||= []).push(e);
@@ -113,10 +121,12 @@ export class MapView {
       if (!L[q] || (q > 6 && k / r < .16)) continue;
       if (k / r > .22) {
         g.strokeStyle = ROAD[q][1];
-        for (const e of L[q]) line(e, wide(e, q) + 2 * r);
+        let n = 0;
+        for (const e of L[q]) { line(e, wide(e, q) + 2 * r); if (!(++n & 15)) yield; }
       }
       g.strokeStyle = ROAD[q][0];
-      for (const e of L[q]) line(e, wide(e, q));
+      let n = 0;
+      for (const e of L[q]) { line(e, wide(e, q)); if (!(++n & 15)) yield; }
     }
     {
       const f = c.places.foot;

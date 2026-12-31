@@ -61,8 +61,8 @@ try {
       V.setLevel(s.id === 'go' ? 1 : 0, true);
       const use = action => { const q = V.current.poi.find(p => p.id === action); check(q, 'thiếu ' + action); h.place(...s.P(q.u, q.v), 0, s.y(V.k)); check(V.key('KeyE'), 'E không nhận'); };
       if (s.id === 'go') { const money = G.quest.s.money; use('cart'); check(V.go.cart === 1, 'không lấy được xe đẩy');
-        G.quest.s.money = 500; use('basket'); check(V.menu && V.buttons.length > 1, 'không mở bảng chọn món'); V.key('Enter'); V.key('ArrowDown'); V.key('Enter'); V.closeMenu(); check(V.basket === 2, 'không thêm hàng');
-        const cost = V.go.cost; check(cost > 0, 'món không có giá'); use('checkout'); V.key('Enter'); check(V.basket === 0 && G.quest.s.money === 500 - cost, 'sai thanh toán'); G.quest.s.money = money;
+        G.quest.s.money = 5e6; use('basket'); check(V.menu && V.buttons.length > 1, 'không mở bảng chọn món'); V.key('Enter'); V.key('ArrowDown'); V.key('Enter'); V.closeMenu(); check(V.basket === 2, 'không thêm hàng');
+        const cost = V.go.cost; check(cost > 0, 'món không có giá'); use('checkout'); V.key('Enter'); check(V.basket === 0 && G.quest.s.money === 5e6 - Math.floor(cost / 500) * 500, 'sai thanh toán'); G.quest.s.money = money;
         // every counter, till and door point can be walked up to, and the escalator carries a man who stands still
         for (let k = 0; k < 2; k++) { V.setLevel(k, true); for (const q of V.current.poi) { let ok = false; for (let i = 0; i < 24 && !ok; i++) { const d = .4 + (i / 8 | 0) * .5; ok = !V.hit(...s.P(q.u + Math.cos(i * .785) * d, q.v + Math.sin(i * .785) * d), .3, s.y(k)); } check(ok || !V.hit(...s.P(q.u, q.v), .3, s.y(k)), 'không tới được ' + q.label + ' ' + [k, q.u, q.v]); } }
         V.setLevel(0, true); h.place(...s.P(-4.14, va - .8), 0, s.y(0)); for (let i = 0; i < 2400 && V.k === 0; i++) { G.free = false; V.go.carry(h, 1 / 60); V.k = V.level(h.y); } check(V.k === 1, 'thang cuốn không chở người'); G.free = true; V.setLevel(1, true); }
