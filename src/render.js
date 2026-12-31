@@ -159,11 +159,12 @@ export const strong = () => /RTX|GTX 1[06]|GeForce [34]0|Radeon RX|Arc\(TM\) [AB
 const RAD = { tree: 9 }, FARP = [26, 70, 120]; // prop detail distances
 
 export class Renderer {
-  constructor(canvas, q) {
+  constructor(canvas, q, compact = false) {
     const gl = this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('nogl');
     this.cv = canvas;
-    this.q = { ...QUAL[q] };
+    this.compact = compact;
+    this.q = this.quality(q);
     this.qn = q;
     this.fl = !!gl.getExtension('EXT_color_buffer_float');
     gl.getExtension('OES_texture_float_linear');
@@ -191,14 +192,15 @@ export class Renderer {
     this.lr = { x: 1e9, z: 1e9, S: 512, ver: -1 };
     this.mk();
     // the view from above is kept twice: one is shown while the other is being painted
+    const topSize = this.topSize = compact ? 512 : 1024;
     this.tops = [0, 1].map(() => {
-      const lampT = this.tex2(1024, 1024, ...this.HDR, gl.LINEAR, gl.CLAMP_TO_EDGE),
+      const lampT = this.tex2(topSize, topSize, ...this.HDR, gl.LINEAR, gl.CLAMP_TO_EDGE),
         lampF = this.fbo(lampT),
-        hgtT = this.tex2(1024, 1024, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE),
+        hgtT = this.tex2(topSize, topSize, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE),
         hgtF = this.fbo(hgtT),
         rb = gl.createRenderbuffer();
       gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
-      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, 1024, 1024);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, topSize, topSize);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
       return { lampT, lampF, hgtT, hgtF };
     });
@@ -437,9 +439,14 @@ export class Renderer {
     P('aob', S.VS_FULL, S.FS_AOB, q.hq ? 'HQ' : '');
     P('post', S.VS_FULL, S.FS_POST, q.hq ? 'HQ' : q.msaa ? '' : 'FXAA');
   }
+  quality(name) {
+    const q = { ...QUAL[name] };
+    if (this.compact) Object.assign(q, { sm: 512, r0: 150, r1: 600 });
+    return q;
+  }
   setQuality(name) {
     const old = this.q;
-    this.q = { ...QUAL[name] };
+    this.q = this.quality(name);
     this.qn = name;
     for (const k in this.progs) this.gl.deleteProgram(this.progs[k].p);
     this.progs = {};
@@ -600,7 +607,7 @@ export class Renderer {
     }
   }
   impostors() {
-    const gl = this.gl, N = this.ts > 512 ? 512 : 256;
+    const gl = this.gl, N = this.compact ? 128 : this.ts > 512 ? 512 : 256;
     this.impT = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.impT);
     gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(N) + 1, gl.SRGB8_ALPHA8, N, N, 16);
@@ -645,8 +652,8 @@ export class Renderer {
   }
   size(w, h, scale) {
     const gl = this.gl, q = this.q;
-    this.cv.width = w;
-    this.cv.height = h;
+    if (this.cv.width !== w) this.cv.width = w;
+    if (this.cv.height !== h) this.cv.height = h;
     const W = Math.max(16, Math.round(w * scale)), H = Math.max(16, Math.round(h * scale));
     if (this.W === W && this.H === H) return;
     this.W = W;
@@ -1046,7 +1053,7 @@ export class Renderer {
     const on = n => {
       this.frame(2, m, C, env);
       gl.bindFramebuffer(gl.FRAMEBUFFER, to.hgtF);
-      gl.viewport(0, 0, 1024, 1024);
+      gl.viewport(0, 0, this.topSize, this.topSize);
       gl.depthMask(true);
       gl.disable(gl.CULL_FACE);
       const U = this.use(n);
@@ -1075,7 +1082,7 @@ export class Renderer {
     gl.bindTexture(gl.TEXTURE_2D, to.hgtT);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.bindFramebuffer(gl.FRAMEBUFFER, to.lampF);
-    gl.viewport(0, 0, 1024, 1024);
+    gl.viewport(0, 0, this.topSize, this.topSize);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.disable(gl.DEPTH_TEST);

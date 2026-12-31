@@ -4,6 +4,7 @@ import { readAsset } from './assets.js';
 import { RADIO } from './say.js';
 import { clamp, lerp } from './util.js';
 const { sin, cos, abs, min, max, hypot, exp, random } = Math, pick = a => a[random() * a.length | 0];
+const MUSIC = ['ben-chieu', 'doc-song', 'cho-dem', 'nuoc-rong', 'bolero', 'khuya'];
 export const key = s => {
   let h = 5381;
   for (const c of s) h = (h * 33 ^ c.codePointAt(0)) >>> 0;
@@ -54,15 +55,17 @@ export class Sound {
     this.st = G.store.get('radio', 1);
     this.ear = false;
     this.djT = 40;
-    G.snd = (n, v = 1, src, text) => this.ctx && this.event(n, v, src, text);
+    G.snd = (n, v = 1, src, text) => this.sfx && this.event(n, v, src, text);
   }
   // must be called from a click or a key
   async open() {
     if (this.ctx) {
-      this.ctx.resume();
+      await this.ctx.resume();
       return;
     }
-    const C = this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }),
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    const C = this.ctx = new Audio({ latencyHint: 'interactive' }),
       g = (to, v) => {
         const n = C.createGain();
         n.gain.value = v;
@@ -80,7 +83,7 @@ export class Sound {
     this.sfx = g(this.main, this.vol.sfx);
     this.duck = g(this.mus, 1);
     this.amb = g(this.sfx, .8);
-    const first = Object.keys(DATA).filter(k => !/^v|^j-|-/.test(k));
+    const first = Object.keys(DATA).filter(k => !/^v|^j-|-/.test(k) && !MUSIC.includes(k));
     first.push('j-xong', 'j-tim', 'j-rot', 'j-tien');
     const batch = this.G.touchy ? 6 : first.length;
     for (let i = 0; i < first.length; i += batch)
@@ -286,6 +289,7 @@ export class Sound {
     return o;
   }
   set(o, v, rate, pan) {
+    if (!o) return;
     const t = this.ctx.currentTime;
     o.g.gain.setTargetAtTime(v, t, .08);
     if (rate) o.s.playbackRate.setTargetAtTime(rate, t, .06);
@@ -386,7 +390,7 @@ export class Sound {
     s.start();
     g.gain.setTargetAtTime(.42, C.currentTime, 1.1);
     this.mo = { s, g };
-    for (const k of ['ben-chieu', 'doc-song', 'cho-dem', 'nuoc-rong', 'bolero', 'khuya'])
+    for (const k of MUSIC)
       if (k !== n && k !== old?.n) delete this.B[k];
     this.mo.n = n;
   }

@@ -7,7 +7,8 @@ import puppeteer from 'puppeteer-core';
 const types = { html: 'text/html; charset=utf-8', js: 'text/javascript', gz: 'application/gzip' };
 const stage = new URL('../build/vercel-online/public/', import.meta.url);
 let server;
-const origin = process.argv[2]?.replace(/\/$/, '') || await (async () => {
+const iphone = process.argv.includes('--iphone');
+const origin = process.argv.slice(2).find(arg => arg.startsWith('http'))?.replace(/\/$/, '') || await (async () => {
   server = createServer(async (req, res) => {
     const file = req.url === '/' ? 'index.html' : req.url.slice(1);
     if (file !== 'index.html' && !/^assets\/[\w-]+\.(js|gz|bin|mp4)$/.test(file)) return res.writeHead(404).end();
@@ -32,12 +33,22 @@ try {
   const waitReady = () => page.waitForFunction(() => window.GAME?.ready, { timeout: 120000 });
   let mapRequests = 0;
   page.on('pageerror', error => errors.push(error.message));
-  await page.setViewport({ width: 390, height: 800, isMobile: true, hasTouch: true, deviceScaleFactor: 2.5 });
+  await page.setViewport(iphone
+    ? { width: 430, height: 932, isMobile: true, hasTouch: true, deviceScaleFactor: 3 }
+    : { width: 390, height: 800, isMobile: true, hasTouch: true, deviceScaleFactor: 2.5 });
+  if (iphone) await page.setUserAgent({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1' });
   await page.evaluateOnNewDocument(() => {
     window.DecompressionStream = undefined;
     window.createImageBitmap = undefined;
     window.OffscreenCanvas = undefined;
     CanvasRenderingContext2D.prototype.roundRect = undefined;
+  });
+  if (iphone) await page.evaluateOnNewDocument(() => {
+    const proto = AudioContext.prototype, decode = proto.decodeAudioData;
+    proto.decodeAudioData = function (bytes, ...args) {
+      if (new DataView(bytes).getUint32(0) === 0x4f676753) return Promise.reject(new DOMException('Ogg is not supported', 'EncodingError'));
+      return decode.call(this, bytes, ...args);
+    };
   });
   await page.setRequestInterception(true);
   page.on('request', request => {
@@ -50,7 +61,8 @@ try {
   assert.ok((await response.buffer()).length < 600_000, 'The entry page should not contain embedded game assets');
   await waitReady();
   assert.equal(mapRequests, 2, 'The first failed map request should be retried');
-  assert.deepEqual(await page.evaluate(() => [GAME.touchy, GAME.R.qn, GAME.R.ts, GAME.W.w.length]), [true, 'low', 256, 1]);
+  assert.deepEqual(await page.evaluate(() => [GAME.touchy, GAME.R.qn, GAME.R.ts, GAME.W.w.length]), [true, 'low', iphone ? 128 : 256, 1]);
+  if (iphone) assert.deepEqual(await page.evaluate(() => [GAME.R.q.sm, GAME.R.q.r1, GAME.R.topSize]), [512, 600, 512]);
   assert.ok(requests.some(path => path.startsWith('/assets/people-')));
   assert.ok(requests.every(path => !/^\/assets\/(sound|film)-/.test(path)), 'Media should wait until play');
   await page.waitForSelector('#load', { hidden: true });
@@ -59,11 +71,26 @@ try {
   await page.waitForSelector('#stick', { visible: true });
   await page.waitForFunction(() => !GAME.intro && GAME.sound.ready, { timeout: 60000 });
   assert.ok(requests.some(path => path.startsWith('/assets/sound-')));
+  if (iphone) {
+    assert.equal(await page.evaluate(() => GAME.sound.L.song === undefined), true);
+    await page.evaluate(() => {
+      window.sizes = 0;
+      const canvas = document.querySelector('#view');
+      new MutationObserver(entries => { window.sizes += entries.length; }).observe(canvas, { attributeFilter: ['width', 'height'] });
+    });
+  }
+  await page.waitForFunction(clock => GAME.clock > clock + 1, {}, await page.evaluate(() => GAME.clock));
+  assert.deepEqual(errors.slice(0, 3), []);
+  if (iphone) assert.equal(await page.evaluate(() => window.sizes), 0, 'Canvas should keep its backing size between frames');
 
   await page.$eval('#view', canvas => canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })));
   await page.waitForSelector('#sorry', { visible: true });
   await page.tap('#sorry button');
   await page.waitForFunction(() => location.hash.includes('safe=1') && window.GAME?.ready && GAME.R.ts === 128, { timeout: 120000 });
+  await page.waitForSelector('#load', { hidden: true });
+  await page.tap('#go-in');
+  await page.waitForSelector('#stick', { visible: true });
+  assert.equal(await page.evaluate(() => GAME.sound.ctx), undefined, 'Safe mode should start without audio');
   assert.deepEqual(errors, []);
   console.log('Mobile startup: download retry, browser fallbacks, touch play, delayed audio, and light graphics recovery passed.');
 } finally {

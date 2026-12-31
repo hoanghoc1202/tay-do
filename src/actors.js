@@ -99,7 +99,7 @@ export class Actors {
     gl.bindVertexArray(null);
     this.kind = Object.fromEntries(this.men.map((m, i) => [m.name, i]));
     const N = J.tex.length,
-      S = this.R.ts < 512 ? 256 : this.R.qn === 'low' ? 512 : 1024,
+      S = this.R.ts < 512 ? this.R.ts : this.R.qn === 'low' ? 512 : 1024,
       mk = (unit, f) => {
         const t = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0 + unit);

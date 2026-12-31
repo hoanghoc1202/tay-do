@@ -43,6 +43,8 @@ const $ = s => document.querySelector(s),
   cv = $('#view'),
   H = Object.fromEntries(new URLSearchParams(location.hash.slice(1))),
   safe = H.safe === '1',
+  ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
+  compact = ios || safe,
   D = Math.PI / 180;
 G.touchy = touchy;
 G.store = store;
@@ -70,27 +72,27 @@ async function start() {
   const city = new City(buf);
   adorn(city);
   G.city = city;
-  const rtx = G.rtx = !touchy && !safe && strong(),
-    qk = rtx ? 'qr' : 'q',
+  const rtx = G.rtx = !touchy && !compact && strong(),
+    qk = ios ? 'qios' : rtx ? 'qr' : 'q',
     own = H.q || store.get(qk, null), // picked by the player; otherwise the game finds what the machine can carry
-    q = safe ? 'low' : own || store.get(qk + 'a', touchy ? 'low' : rtx ? 'ultra' : weak() ? 'med' : 'high');
+    q = safe ? 'low' : own || store.get(qk + 'a', touchy || ios ? 'low' : rtx ? 'ultra' : weak() ? 'med' : 'high');
   G.autoQ = !own && !safe;
-  const R = G.R = new Renderer(cv, QUAL[q] ? q : 'high');
+  const R = G.R = new Renderer(cv, QUAL[q] ? q : 'high', compact);
   R.w0 = [city.X0, city.Z0, 1 / (city.NX * city.T), 1 / (city.NZ * city.T)];
   const url = remoteAsset(WORKER) ? WORKER : URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })),
-    nw = touchy || safe ? 1 : clamp((navigator.hardwareConcurrency || 4) - 2, 1, 3);
+    nw = touchy || compact ? 1 : clamp((navigator.hardwareConcurrency || 4) - 2, 1, 3);
   const W = G.W = new World(city, R, maker(url), nw, buf);
   await say('Sơn nhà, treo bảng hiệu', .2);
   const F = ['900 40px "Be Vietnam Pro"', '700 40px "Be Vietnam Pro"', '400 40px "Paytone One"', '400 40px "Lobster"', '700 40px "Oswald"', '800 40px "Baloo 2"', '400 40px "Bungee"'];
   await Promise.race([Promise.all(F.map(f => document.fonts.load(f, 'Phở Ạ Ế Ữ Đ ơ ư'))).catch(() => 0), new Promise(r => setTimeout(r, 3500))]);
-  R.initTextures(LN.length, safe ? 128 : touchy ? 256 : Infinity);
+  R.initTextures(LN.length, compact ? 128 : touchy ? 256 : Infinity);
   let k = 0;
   await paintAll(plateList(city), (i, b) => {
     R.putLayer(i, b);
     k++;
   }, () => say('Sơn nhà, treo bảng hiệu', .2 + .5 * k / LN.length), R.ts / 512);
   await say('Trồng cây, thắp đèn', .75);
-  const fm = farMap(city);
+  const fm = farMap(city, compact ? 1024 : 2048);
   G.map = fm;
   R.finishTextures(noiseTex(), waveTex(), city.land, city.h.LW, city.h.LH, fm.c);
   let CAR_, BIKE_;
@@ -210,10 +212,13 @@ async function start() {
     store.set(qk, n);
     W.t0 = 0;
   };
+  const startSound = () => {
+    if (!safe) G.sound.open().catch(error => console.warn('Âm thanh:', error));
+  };
   G.start = (fresh, name) => {
     document.body.classList.remove('intro');
     G.intro = false;
-    G.sound.open();
+    startSound();
     if (name) G.quest.s.playerName = name;
     if (fresh) G.quest.reset();
     const s = G.quest.s;
@@ -241,7 +246,7 @@ async function start() {
     document.body.classList.remove('intro');
     document.body.classList.add('online');
     G.intro = false;
-    G.sound.open();
+    startSound();
     G.go({ at: [x, z, ...pier.at.slice(2)] });
     V.hour = 16.4;
     ui.toast('Đã vào phòng chung. Bấm P để chọn địa điểm.', 4000);
@@ -557,7 +562,7 @@ async function start() {
       env.exp *= 1.14;
     }
     G.rooms.light(env);
-    const pr = G.dpr || Math.min(devicePixelRatio || 1, touchy ? (R.qn === 'low' ? 1.2 : 1.35) : 1.5);
+    const pr = G.dpr || Math.min(devicePixelRatio || 1, compact ? 1 : touchy ? (R.qn === 'low' ? 1.2 : 1.35) : 1.5);
     R.size(innerWidth * pr | 0, innerHeight * pr | 0, R.q.scale * G.dyn);
     const A = R.act, aim = R.aim(V);
     A.begin(V.pos, aim.P);
@@ -646,7 +651,7 @@ async function start() {
   requestAnimationFrame(loop);
   if (!G.free) {
     const t0 = performance.now();
-    const tileTarget = touchy || safe ? 24 : 60;
+    const tileTarget = touchy || compact ? 24 : 60;
     while (!graphicsLost && performance.now() - t0 < 14000 && !(W.marksReady && W.T.size > tileTarget && (W.left < 60 || performance.now() - t0 > 6000))) {
       await say('Dựng phố, thả ghe xuống sông', .8 + .19 * clamp(W.T.size / 340, 0, 1));
       await new Promise(r => setTimeout(r, 60));
