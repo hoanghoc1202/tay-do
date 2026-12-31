@@ -153,7 +153,7 @@ export class UI {
     const G = this.G,
       n = gpu(),
       nm = (n.match(/(GeForce [RG]TX? ?\d+\w*( Ti)?|Radeon[^,(/]*|Iris[^,(/]*|UHD[^,(/]*|Arc[^,/]*)/i) || [])[0];
-    $('#gpu').textContent = (nm ? 'Đang vẽ bằng card ' + nm.replace(/\(R\)|\(TM\)/g, '').trim() + '. ' : '') + (G.rtx ? 'Giật thì chọn Đẹp.' : 'Máy có card RTX thì mở game bằng tệp Choi-Tay-Do để chạy nhanh hơn nhiều. Giật thì chọn Vừa hoặc Nhẹ.');
+    $('#gpu').textContent = (nm ? 'Đang vẽ bằng card ' + nm.replace(/\(R\)|\(TM\)/g, '').trim() + '. ' : '') + (G.rtx ? 'Giật thì chọn Đẹp.' : 'Máy có card rời mà ở đây hiện card khác: vào Cài đặt Windows, Màn hình, Đồ họa, thêm trình duyệt này, chọn Hiệu suất cao rồi mở lại trình duyệt. Giật thì chọn Vừa hoặc Nhẹ.');
     const b = $('#blur'), sh = () => b.classList.toggle('on', !!G.R.blur);
     sh();
     b.onclick = () => {
