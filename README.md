@@ -27,11 +27,18 @@ Nhân vật bắt đầu với 100 máu. Đòn đánh và tốc độ xe tông q
 
 ## Các lệnh hay dùng
 
+Để cập nhật bản web, chạy **`npm run deploy`** hoặc bấm đúp **`3-Deploy-web.bat`** trên Windows. Script tự build, kiểm tra dữ liệu, đăng nhập Vercel nếu cần, deploy vào dự án `tay-do` của `thien1pro1s-projects`, rồi kiểm tra trang [tay-do.vercel.app](https://tay-do.vercel.app) trả đúng bản mới. Lần đầu cần mở liên kết đăng nhập mà CLI hiển thị và duyệt bằng tài khoản có quyền vào dự án.
+
+Dùng **`npm run deploy:check`** để chỉ build và kiểm tra, chưa xuất bản. Script lấy mã đang có trong thư mục làm việc; không tự pull, merge, commit hay push. Nó không ghi token vào mã nguồn hoặc đổi các biến môi trường của dự án. Chi tiết: [docs/DEPLOY.md](docs/DEPLOY.md).
+
 | Lệnh | Để làm gì |
 |---|---|
 | `npm run dung` | Dựng bản thử vào `build/game.html` |
 | `npm run canh` | Canh mã, lưu tệp nào là dựng lại liền |
 | `npm run nen` | Dựng bản nén để gửi cho người chơi |
+| `npm run choi-local` | Chạy bản đã build tại `http://127.0.0.1:4173` |
+| `npm run deploy` | Build và deploy bản web lên Vercel |
+| `npm run deploy:check` | Chỉ build và kiểm tra dữ liệu web |
 | `npm run thu-lai` | Đo tăng tốc, thắng, ôm cua, drift của từng loại xe |
 | `npm run thu-nhiem-vu` | Tự chơi lại các nhiệm vụ để tìm lỗi, cần có Chrome |
 
