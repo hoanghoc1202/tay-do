@@ -20,7 +20,8 @@ export const TERMINAL = [-370, 1570];
 export const terminalPoint = (u, v) => airfieldPoint(TERMINAL[0] - v, TERMINAL[1] + u);
 export const TOWER = [-401, 1430];
 const TERMINAL_PLAN = [-100, 0, 100, 0, 100, 55, 49, 55, 49, 80, -44, 80, -44, 55, -100, 55];
-export const STANDS = [1506, 1610, 1658].map(v => airfieldPoint(-302, v));
+const standAlong = [1506, 1610, 1658];
+export const STANDS = standAlong.map(v => airfieldPoint(-302, v));
 export const STAND_YAW = runwayYaw + Math.PI / 2;
 export const APRON_Y = .08;
 export const AIRFIELD_BOUNDS = [-10160, -6510, -7050, -4600];
@@ -28,7 +29,7 @@ const inBounds = (x, z) => x >= AIRFIELD_BOUNDS[0] && x <= AIRFIELD_BOUNDS[2] &&
 
 export const AIRPORT_SPOT = {
   id: 'san-bay', name: 'Sân bay Cần Thơ', sub: 'Bình Thủy · Sân đỗ và máy bay',
-  at: [...airfieldPoint(-305.6, 1615.8), ...STANDS[1], 2], m: STANDS[1]
+  at: [...airfieldPoint(-305.6, standAlong[0] + 5.8), ...STANDS[0], 2], m: STANDS[0]
 };
 export const TERMINAL_SPOT = {
   id: 'san-bay-nha-ga', name: 'Nhà ga sân bay Cần Thơ', sub: 'Bình Thủy · Sảnh đến và sảnh đi',

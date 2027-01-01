@@ -1,5 +1,5 @@
 // Vehicles you can ride: motorbikes, cars, boats. Parts: 0 body, 1.. wheels, fork, door, each turned by the game.
-import { airplaneMesh, airplaneCabin, AIRCRAFT_MODELS, AIRCRAFT_RADIUS } from './aircraftmodel.js';
+import { a350Meshes, vietjetMesh, airplaneCabin, AIRCRAFT_RADIUS } from './aircraftmodel.js';
 import { L } from './layers.js';
 import { F, G, MB, Frame } from './mesh.js';
 import { loft, hull, bike as bikeFar, car as carFar } from './models.js';
@@ -596,15 +596,15 @@ function tidy(o, keep = []) {
       for (let k = 8; k < 11; k++) N[v * 24 + k] = max(-127, -N[v * 24 + k]);
   return o;
 }
-export function buildRides() {
-  const O = [],
+export function buildRides(a350) {
+  const O = [{ name: 'vietnam-airlines', r: AIRCRAFT_RADIUS, outs: a350Meshes(a350) }],
     mk = (name, sc, f, r) => O.push({ name, r, outs: [0, 1].map(l => {
       const m = new MB(0, 0, sc, 2048);
       f(m, l);
       m.orient();
       return tidy(m.out(), m.keep);
     }) });
-  AIRCRAFT_MODELS.forEach((name, i) => mk(name, 1250, (m, lod) => airplaneMesh(m, lod, { pod, loft }, i), AIRCRAFT_RADIUS));
+  mk('vietjet-air', 1250, (m, lod) => vietjetMesh(m, lod, { pod, loft }), AIRCRAFT_RADIUS);
   mk('airplane-cabin', 1450, airplaneCabin, 15);
   mk('airport-bag', 12000, m => {
     const H = new Frame(m, 0, 0, 0, 1);

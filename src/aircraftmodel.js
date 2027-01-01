@@ -1,8 +1,44 @@
 import { F, Frame } from './mesh.js';
 import { L } from './layers.js';
 
-export const AIRCRAFT_RADIUS = 25;
+export const AIRCRAFT_RADIUS = 26;
 export const AIRCRAFT_MODELS = ['vietnam-airlines', 'vietjet-air'];
+// Engine collision in game coordinates: side offset, radius, trailing and forward extents.
+export const ENGINE_BOUNDS = {
+  'vietnam-airlines': [6.48, 1.35, 2.47, 7.10],
+  'vietjet-air': [5.45, 1.16, -1.8, 4]
+};
+
+// Blender export contains the same packed vertices as MB.out(), with 16-bit
+// indices on disk. Renderer.mesh() expects the indices in a 32-bit buffer.
+export function a350Meshes(buffer) {
+  const header = new DataView(buffer);
+  const invalid = () => new Error('Dữ liệu mô hình Airbus A350 không hợp lệ.');
+  if (buffer.byteLength < 8 || header.getUint32(0) !== 0x41333530) throw invalid(); // 'A350'
+  const scale = header.getUint16(4, true);
+  const levels = header.getUint16(6, true);
+  if (!scale || levels !== 3) throw invalid();
+  const meshes = [];
+  let offset = 8;
+  for (let level = 0; level < levels; level++) {
+    if (offset + 12 > buffer.byteLength) throw invalid();
+    const nv = header.getUint32(offset, true);
+    const ni = header.getUint32(offset + 4, true);
+    const y0 = header.getInt16(offset + 8, true) / scale;
+    const y1 = header.getInt16(offset + 10, true) / scale;
+    offset += 12;
+    const indexStart = offset + nv * 24;
+    const end = indexStart + ni * 2;
+    if (!nv || nv >= 65536 || !ni || ni % 3 || end > buffer.byteLength) throw invalid();
+    const vb = buffer.slice(offset, indexStart);
+    const ib = Uint32Array.from(new Uint16Array(buffer, indexStart, ni)).buffer;
+    meshes.push({ vb, ib, cnt: [ni, 0, 0, 0], nv, cx: 0, cz: 0, sc: 1 / scale, y0, y1 });
+    offset = end;
+  }
+  if (offset !== buffer.byteLength) throw invalid();
+  return meshes;
+}
+
 const body = [
   [-22.25, 3.95, .16, .18], [-21, 3.9, .39, .38], [-19, 3.55, .73, .88],
   [-16, 3.29, 1.31, 1.48], [-12.5, 3.33, 1.94, 2.0], [12.7, 3.34, 1.99, 2.05],
@@ -30,10 +66,10 @@ function fuselage(m, n, layer) {
   }
 }
 
-export function airplaneMesh(m, lod, { pod, loft }, airline) {
+export function vietjetMesh(m, lod, { pod, loft }) {
   const H = new Frame(m, 0, 0, 0, 1);
-  const layer = airline ? L.VIETJET : L.VNAJET;
-  const accent = airline ? [208, 32, 47] : [20, 104, 143];
+  const layer = L.VIETJET;
+  const accent = [208, 32, 47];
   const mat = (rgb, flags = F.SHINY) => m.mat(L.WHITE, rgb, flags);
   fuselage(m, lod ? 20 : 32, layer);
 

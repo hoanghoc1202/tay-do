@@ -1,7 +1,7 @@
 // Flyable airframe state. Positive local z points to the nose.
 import { headM } from './anim.js';
 import { STANDS, STAND_YAW, APRON_Y } from './airfield.js';
-import { AIRCRAFT_MODELS, AIRCRAFT_RADIUS } from './aircraftmodel.js';
+import { AIRCRAFT_MODELS, AIRCRAFT_RADIUS, ENGINE_BOUNDS } from './aircraftmodel.js';
 import { MEMORIAL, memorialQuiet } from './ninhkieu.js';
 import { clamp, lerp } from './util.js';
 
@@ -33,8 +33,9 @@ export class Airplane {
     if (Math.abs(dx) > AIRCRAFT_RADIUS || Math.abs(dz) > AIRCRAFT_RADIUS) return false;
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     const across = Math.abs(dx * c - dz * s), along = dx * s + dz * c;
+    const [engine, radius, back, front] = ENGINE_BOUNDS[this.model];
     return across < 1.95 + r && Math.abs(along) < 20 + r ||
-      Math.abs(across - 5.45) < 1.16 + r && along > -1.8 - r && along < 4 + r;
+      Math.abs(across - engine) < radius + r && along > back - r && along < front + r;
   }
   nearby(h) {
     return this.grounded && this.v < 1 && Math.abs(h.y - this.y) < 1.5 && Math.hypot(h.x - this.x, h.z - this.z) < 8;
