@@ -1,5 +1,6 @@
 // Streams map tiles from the workers and answers "what is around here" questions.
-import { airfieldContains } from './airport.js';
+import { airportPavementFloor } from './airfield.js';
+import { terminalFloor, terminalBlocked, terminalFlightBlocked } from './airportterminal.js';
 import { PARKED, AUTO } from './fleet.js';
 import { segDist } from './util.js';
 import { bridgeShoulder, roadSample } from './bridges.js';
@@ -303,7 +304,8 @@ export class World {
   }
   floor(x, z, y) {
     if (this.indoor) return this.indoor.floor(x, z, y);
-    if (x < -7100 && airfieldContains(x, z)) return .08;
+    const airport = terminalFloor(x, z, y) ?? airportPavementFloor(x, z);
+    if (airport != null) return airport;
     const access = pdpAccess(x, z, y) || memorialAccess(x, z, y);
     if (access && !access.blocked) return access.floor;
     if (roomAt(x, z)) return Y0;
@@ -376,6 +378,7 @@ export class World {
   }
   flightBlocked(x, y, z) {
     if (y > 170) return false;
+    if (terminalFlightBlocked(x, z, y)) return true;
     const building = houseAt(this.city, x, z, 1);
     if (building >= 0) return y < 2 + 3.6 * this.city.bk[building * 4 + 1];
     if (building === -2 && y < 14) return true;
@@ -383,6 +386,7 @@ export class World {
   }
   hit(x, z, r, y) {
     if (this.indoor) return this.indoor.hit(x, z, r, y);
+    if (terminalBlocked(x, z, r, y)) return true;
     if (y > .55) {
       const deck = this.bridgeFloor(x, z, y);
       if (deck > .55 && Math.abs(deck - y) < 1.55) return false;

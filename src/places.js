@@ -1,5 +1,5 @@
 // Hand-made layout of the Ninh Kieu waterfront: smooth quay, promenade, lawns, plazas. Shared by the workers and the page.
-import { airfieldContains } from './airport.js';
+import { airfieldClear, AIRFIELD_BOUNDS, airportReplacesBuilding } from './airfield.js';
 import { PLOTS } from './famous.js';
 import { openRooms } from './rooms.js';
 import { segDist, clamp, sstep, hash } from './util.js';
@@ -232,7 +232,7 @@ export function adorn(city) {
     return [d, sstep(0, 9, Math.min(s, q.L - s))];
   };
   city.special = [
-    { bb: [-9600, -6500, -7100, -4900], bare: true, fn: airfieldContains },
+    { bb: AIRFIELD_BOUNDS, bare: true, fn: airfieldClear },
     { bb: MEMORIAL_BOUNDS, bare: true, fn: memorialClear },
     { bb, bare: true, fn: (x, z) => {
       const [d, s] = q.near(x, z);
@@ -278,6 +278,7 @@ export function adorn(city) {
   city.skipG = new Set([...(city.h.caiRang?.replacedShapes || []), 3040, 3200]); // old market and cathedral are hand-made
   for (let i = 0; i < city.nb; i++) {
     const x = city.bx[i], z = city.bz[i];
+    if (airportReplacesBuilding(x, z)) skip.add(i);
     if (x < -490 || x > 300 || z < -330 || z > 170) continue;
     const [qd, qs] = x > -45 ? q.near(x, z) : [99, 0];
     if (qd > -5 && qd < 24 && qs > 112 && qs < q.L - 12 || Math.hypot(x - 63.6, z - 12.2) < 3 || K && pip2(x, z, K) || (Math.abs(x - 44.6) < 5 && Math.abs(z + 60) < 4.2)) skip.add(i);
@@ -287,6 +288,7 @@ export function adorn(city) {
     }
   }
   for (const i of [129876, 129877, 129878, 129879, 38260, 40211]) skip.add(i);
+  for (const g of city.G) if (airportReplacesBuilding(g.x, g.z)) city.skipG.add(g.i);
   city.clear = [[54, -55, 9], [-433, -6, 10], [-424, 20, 11], [-328, 734, 13], [12, 192, 7]];
   // thinly built blocks are gardens, not bare concrete
   {

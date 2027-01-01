@@ -22,6 +22,7 @@ Khu Cái Răng đã được mở rộng theo OpenStreetMap, có chợ nổi, Ba
 Nhân vật bắt đầu với 100 máu. Đòn đánh và tốc độ xe tông quyết định lượng máu mất. Hết máu, bạn hồi đầy máu tại nhà trong chế độ chơi đơn hoặc tại điểm vào phòng ở bến Ninh Kiều khi chơi online.
 
 - **J** đấm, **K** đá, **L** đỡ, **Q** né. Trên điện thoại, chạm **Đấm**. Người đi đường trưởng thành có thể đánh trả khi bị đánh. Trong phòng chung, đánh người đang bình thường sẽ khiến bạn bị đánh dấu 20 giây. Bất kỳ ai đánh trả người đang có dấu đều được tính là tự vệ.
+- Mở **P → Bình Thủy → Nhà ga sân bay Cần Thơ** để đi bộ qua sảnh đến và lên sảnh đi. Xem [bố cục và nguồn tham khảo](docs/SAN-BAY-CAN-THO.md).
 - Mở **P → Bình Thủy → Sân bay Cần Thơ**. Đi đến cạnh một máy bay đang đậu và nhấn **F**. **W/S** tăng hoặc giảm tốc, **A/D** bẻ lái. Từ khoảng 87 km/h, giữ **Space** để cất cánh. Thả phím để giữ độ cao khi đủ tốc độ.
 - Giữ **C** để hạ độ cao. Giảm tốc và giữ cánh ngang, nhả **C** ngay trước khi chạm đường băng để tiếp đất nhẹ. Dùng **S** đến khi dừng rồi nhấn **F** để xuống. Trên điện thoại, dùng cần trái để rẽ và các nút **Ga**, **Phanh**, **Lên**, **Xuống**.
 

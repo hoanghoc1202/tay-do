@@ -1,5 +1,5 @@
 // Vehicles you can ride: motorbikes, cars, boats. Parts: 0 body, 1.. wheels, fork, door, each turned by the game.
-import { airplaneMesh } from './airplane.js';
+import { airplaneMesh, AIRCRAFT_MODELS, AIRCRAFT_RADIUS } from './aircraftmodel.js';
 import { L } from './layers.js';
 import { F, G, MB, Frame } from './mesh.js';
 import { loft, hull, bike as bikeFar, car as carFar } from './models.js';
@@ -604,7 +604,7 @@ export function buildRides() {
       m.orient();
       return tidy(m.out(), m.keep);
     }) });
-  mk('airplane', 2800, (m, lod) => airplaneMesh(m, lod, { pod, loft }), 11);
+  AIRCRAFT_MODELS.forEach((name, i) => mk(name, 1250, (m, lod) => airplaneMesh(m, lod, { pod, loft }, i), AIRCRAFT_RADIUS));
   for (const k in MOTO) mk(k, 8000, (m, l) => moto(m, k, l, { pod, tyre, fender, loft }), 1.15);
   mk('tiem', 3000, (m, l) => tiem(m, l, { L, F, G, Frame, W }), 6.5);
   mk('pkl', 8000, (m, l) => pkl(m, l, { pod, tyre, fender }), 1.2);

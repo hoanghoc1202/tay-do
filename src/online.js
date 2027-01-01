@@ -3,7 +3,7 @@ import { KINDS, Ride, seat } from './drive.js';
 import { cleanName, validName } from './profile.js';
 import { appearanceColors, DEFAULT_LOOK, LOOK_FIELDS, MODELS, randomLook, validLook } from './appearance.js';
 import { Airplane } from './airplane.js';
-import { STANDS } from './airport.js';
+import { STANDS } from './airfield.js';
 import { MOVES } from './combatmoves.js';
 import { memorialQuiet } from './ninhkieu.js';
 
@@ -57,7 +57,7 @@ class Visitor {
       if (this.plane?.stand !== stand) this.plane = new Airplane(stand);
       const [, speed, grounded, pitch, roll] = ride;
       Object.assign(this.plane, { x: this.x, y: this.y, z: this.z, yaw: this.yaw, grounded: !!grounded, v: speed, pitch, roll });
-      this.plane.draw(actors, dt, true);
+      this.plane.draw(actors);
     } else this.plane = null;
     if (kind && Object.hasOwn(KINDS, kind) && KINDS[kind].type !== 'boat' && Object.hasOwn(actors.rides, kind)) {
       if (this.ride?.kind !== kind) this.ride = new Ride(kind, this.x, this.z, this.yaw, ride.slice(5));

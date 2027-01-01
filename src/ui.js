@@ -1,5 +1,5 @@
 // Everything drawn over the 3D picture: start screen, clock, small map, places, big map, settings, touch controls.
-import { airfieldContains } from './airport.js';
+import { airfieldContains } from './airfield.js';
 import { MapView } from './mapview.js';
 import { SPOTS } from './spots.js';
 import { clamp } from './util.js';

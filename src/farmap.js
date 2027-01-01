@@ -1,5 +1,5 @@
 // Paints the whole city from above once: far ground, big map and minimap all reuse it.
-import { airfieldPoint, RUNWAY_LENGTH } from './airport.js';
+import { drawAirportMap } from './airport.js';
 import { hash } from './util.js';
 export function farMap(city, W = 2048) {
   const h = city.h,
@@ -65,10 +65,6 @@ export function farMap(city, W = 2048) {
       for (let i = 0; i < e.n; i++) g.lineTo(X(e.x[i]), Z(e.z[i]));
       g.stroke();
     }
-  g.strokeStyle = '#656968';
-  g.lineWidth = 45 * k;
-  g.lineCap = 'butt';
-  const [rx, rz] = airfieldPoint(0, 0), [ex, ez] = airfieldPoint(0, RUNWAY_LENGTH);
-  g.beginPath(); g.moveTo(X(rx), Z(rz)); g.lineTo(X(ex), Z(ez)); g.stroke();
+  drawAirportMap(g, X, Z);
   return { c, k };
 }

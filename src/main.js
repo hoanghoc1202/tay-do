@@ -17,7 +17,7 @@ import { makeCore } from './core.js';
 import { Life } from './life.js';
 import { Hero } from './hero.js';
 import { Airplane } from './airplane.js';
-import { STANDS } from './airport.js';
+import { STANDS } from './airfield.js';
 import { Town } from './town.js';
 import { buildRides, parked, PARKED } from './rides.js';
 import { Player } from './player.js';
@@ -602,7 +602,7 @@ async function start() {
     A.focus = P.mode === 'walk' && !G.free ? [hero.x + f[0] * 8, hero.y + 1, hero.z + f[1] * 8] : [V.pos[0] + f[0] * 14, 1, V.pos[2] + f[1] * 14];
     if (!G.intro && P.mode === 'walk' && !(G.phone.cam && !G.phone.self)) hero.draw(A, dt);
     if (!G.mall.on) for (const plane of G.planes)
-      if (hero.plane === plane || !G.online.occupied(plane)) plane.draw(A, dt, hero.plane === plane);
+      if (hero.plane === plane || !G.online.occupied(plane)) plane.draw(A);
     if (G.online.active) G.online.draw(A, dt, aim, env.night);
     town.draw(A, dt, env);
     G.hands.draw(A);

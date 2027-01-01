@@ -541,7 +541,7 @@ export function landmarks(city) {
   const fam = famous({ fin, solid, lamp, led, face, ringFace, archWall, band });
   const list = [
     ...fam.list,
-    ...airportMeshes({ fin, solid }),
+    ...airportMeshes({ fin, solid, lamp }),
     footbridge(city),
     pier(city),
     letters(city),
