@@ -12,6 +12,7 @@ const data = {
   city: fs.readFileSync('data/city.gz'),
   people: zlib.gzipSync(fs.readFileSync('data/people.bin'), { level: 9 }),
   a350: fs.readFileSync('data/a350.gz'),
+  vietjet: fs.readFileSync('data/vietjet.gz'),
   airport: fs.readFileSync('data/airport.gz'),
   film: fs.readFileSync('data/phim.mp4'),
   sound: JSON.parse(fs.readFileSync('data/sound.json', 'utf8')),
@@ -40,7 +41,7 @@ async function build() {
     .replace('__FONTS__', () => data.fonts);
   const app = await bundle({
     worker, sound: data.sound, city: data.city.toString('base64'),
-    people: data.people.toString('base64'), a350: data.a350.toString('base64'),
+    people: data.people.toString('base64'), a350: data.a350.toString('base64'), vietjet: data.vietjet.toString('base64'),
     airport: data.airport.toString('base64'), film: data.film.toString('base64')
   });
   const standalone = html.replace('__APP__', () => `<script>${app.replace(/<\/script/g, '<\\/script')}</script>`);
@@ -60,7 +61,7 @@ async function build() {
   };
   const onlineApp = await bundle({
     worker: asset('worker', 'js', worker), city: asset('city', 'gz', data.city),
-    people: asset('people', 'gz', data.people), a350: asset('a350', 'gz', data.a350),
+    people: asset('people', 'gz', data.people), a350: asset('a350', 'gz', data.a350), vietjet: asset('vietjet', 'gz', data.vietjet),
     airport: asset('airport', 'gz', data.airport), film: asset('film', 'mp4', data.film),
     sound: Object.fromEntries(Object.entries(data.sound).map(([key, clip]) => [key, asset('sound', 'bin', Buffer.from(clip, 'base64'))]))
   });
@@ -71,7 +72,7 @@ async function build() {
   const onlineHtml = fs.readFileSync('index.html', 'utf8').replace('__FONTS__', () => fonts);
   fs.writeFileSync(`${publicDir}/index.html`, onlineHtml.replace('__APP__', () => `<script>${boot.replace(/<\/script/g, '<\\/script')}</script>`));
   for (const filename of fs.readdirSync(`${publicDir}/assets`)) {
-    if (/^(city|people|a350|airport|worker|film|sound|game|font)-[0-9a-f]{16}\.(gz|js|mp4|bin|woff2?)$/.test(filename) && !filenames.has(filename))
+    if (/^(city|people|a350|vietjet|airport|worker|film|sound|game|font)-[0-9a-f]{16}\.(gz|js|mp4|bin|woff2?)$/.test(filename) && !filenames.has(filename))
       fs.unlinkSync(`${publicDir}/assets/${filename}`);
   }
 }

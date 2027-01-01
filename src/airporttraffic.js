@@ -1,7 +1,7 @@
 import { Body, headM, pal } from './anim.js';
 import { Ride } from './drive.js';
 import { airfieldPoint, terminalPoint } from './airfield.js';
-import { AIRPORT_GATES, ARRIVALS_Y, DEPARTURES_Y } from './airportgate.js';
+import { AIRPORT_GATES, ARRIVALS_Y, CHECKED_ENTRY, CHECKPOINT, DEPARTURES_Y, SECURITY_PASSAGE, TICKET_STAFF } from './airportgate.js';
 
 const land = (u, v, y = ARRIVALS_Y) => [...terminalPoint(u, v), y];
 const air = (u, v, y = .08) => [...airfieldPoint(u, v), y];
@@ -10,11 +10,11 @@ const TERMINAL_STOP = land(41, -47.5, .1);
 const APRON_STOP = air(-358, 1572);
 const departure = [
   TERMINAL_STOP, land(32, -45), land(32, -40.6), land(17, -38.2), land(17, -35.2), land(17, -23.55, T),
-  land(17, -19, T), land(41, -19, T), land(43.5, -14.5, T), land(63.8, -14.5, T), land(63.8, -1, T),
-  land(64, 21, T)
+  land(17, -19, T), land(41, -19, T), land(43.5, SECURITY_PASSAGE[1], T), land(...SECURITY_PASSAGE, T),
+  land(CHECKPOINT[0], -9, T), land(...CHECKPOINT, T), land(...CHECKED_ENTRY, T), land(64, 2, T), land(64, 21, T)
 ];
 const gatePaths = [
-  [land(64, 26, T), land(-45, 26, T), land(-82, 19, T), land(-91, 19, T)],
+  [land(64, 26, T), land(-45, 26, T), land(-82, 19, T), land(-82, 16.25, T)],
   [land(64, 29, T), land(58, 29, T)]
 ];
 const arrivals = [
@@ -57,17 +57,37 @@ function onJourney(path, time) {
 
 const kinds = ['nam1', 'nu1', 'nam2', 'nu4', 'nam3', 'nu5'];
 const colors = [[.18, .43, .62], [.72, .28, .32], [.52, .55, .39], [.74, .74, .68], [.12, .32, .33]];
-class Passenger {
+class AirportPerson {
+  constructor(i, kind, shirt) {
+    this.kind = kind;
+    this.body = new Body(kind.startsWith('nu') ? 'f' : 'm', { ph: i * .51 });
+    this.M = new Float32Array(12);
+    this.palette = [[1, 1, 1], shirt, [.12, .16, .19], [.04, .035, .029], [.3, .33, .35], [1, 1, 1], [.2, .24, .35], [.58, .67, .72]];
+  }
+  draw(A, dt) {
+    const p = this.pose;
+    if (!p) return;
+    const { x, y, z, yaw, v } = p;
+    const d = Math.hypot(x - A.cam[0], y - A.cam[1], z - A.cam[2]);
+    if (d > 100 || !A.sees(x, y + .85, z, 1.25)) return;
+    const row = A.put(A.kind[this.kind], x, y, z);
+    if (row < 0) return;
+    headM(yaw, 0, 0, [0, 0, 0], this.M);
+    this.body.foot(dt, { v, turn: 0, acc: 0 });
+    this.body.solve(A.D, row, this.M, dt);
+    pal(A.D, row, this.palette, 0);
+    return d;
+  }
+}
+
+class Passenger extends AirportPerson {
   constructor(i, path, offset, gate) {
+    super(i, kinds[i % kinds.length], colors[i % colors.length]);
     this.i = i;
-    this.kind = kinds[i % kinds.length];
-    this.body = new Body(this.kind.startsWith('nu') ? 'f' : 'm', { ph: i * .51 });
     this.path = path;
     this.offset = offset;
     this.gate = gate;
-    this.M = new Float32Array(12);
     this.B = new Float32Array(12);
-    this.palette = [[1, 1, 1], colors[i % colors.length], [.12, .16, .19], [.04, .035, .029], [.3, .33, .35], [1, 1, 1], [.2, .24, .35], [.58, .67, .72]];
   }
   step(dt, time, boarding, curb, apron) {
     const { path, gate } = this;
@@ -91,18 +111,9 @@ class Passenger {
     if (this.pose && this.at < at) this.pose.v = 0;
   }
   draw(A, dt) {
-    const p = this.pose;
-    if (!p) return;
-    const { x, y, z, yaw, v } = p;
-    const d = Math.hypot(x - A.cam[0], y - A.cam[1], z - A.cam[2]);
-    if (d > 100 || !A.sees(x, y + .85, z, 1.25)) return;
-    const row = A.put(A.kind[this.kind], x, y, z);
-    if (row < 0) return;
-    headM(yaw, 0, 0, [0, 0, 0], this.M);
-    this.body.foot(dt, { v, turn: 0, acc: 0 });
-    this.body.solve(A.D, row, this.M, dt);
-    pal(A.D, row, this.palette, 0);
-    if (d > 36 || this.i % 3 === 2) return;
+    const d = super.draw(A, dt);
+    if (d == null || d > 36 || this.i % 3 === 2) return;
+    const { x, y, z, yaw, v } = this.pose;
     const sx = x + Math.cos(yaw) * .38 - Math.sin(yaw) * .42;
     const sz = z - Math.sin(yaw) * .38 - Math.cos(yaw) * .42;
     const bag = A.put(A.rides['airport-bag'], sx, y, sz, .8);
@@ -116,7 +127,13 @@ class Passenger {
 export class AirportTraffic {
   constructor(G) {
     this.G = G;
-    const groups = [[departure, { 10: 2 }], [arrivals, { 2: 4 }]];
+    this.staff = TICKET_STAFF.map(([u, v], i) => {
+      const person = new AirportPerson(i, ['nu1', 'nam2', 'nu4'][i], [.09, .31, .46]);
+      const [x, z] = terminalPoint(u, v), [dx, dz] = terminalPoint(u, v - 1);
+      person.pose = { x, y: T, z, yaw: Math.atan2(dx - x, dz - z), v: 0 };
+      return person;
+    });
+    const groups = [[departure, { 11: 2 }], [arrivals, { 2: 4 }]];
     this.passengers = groups.flatMap(([points, stops], group) => Array.from({ length: group ? 7 : 12 }, (_, i) => {
       // Give groups a little width while keeping them inside doors and ramps.
       const w = (i % 3 - 1) * .32;
@@ -153,6 +170,7 @@ export class AirportTraffic {
   }
 
   draw(A, dt, env) {
+    for (const person of this.staff) person.draw(A, dt);
     for (const person of this.passengers) person.draw(A, dt);
     for (const { ride } of this.shuttles) {
       const d = Math.hypot(ride.x - A.cam[0], ride.z - A.cam[2]);

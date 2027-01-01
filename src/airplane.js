@@ -5,6 +5,33 @@ import { AIRCRAFT_MODELS, AIRCRAFT_RADIUS, ENGINE_BOUNDS } from './aircraftmodel
 import { MEMORIAL, memorialQuiet } from './ninhkieu.js';
 import { clamp, lerp } from './util.js';
 
+// Half-width and longitudinal limits of the fuselage, wing/engines and tail.
+const hull = [2.3, -22.45, 22.45];
+const airframes = {
+  'vietnam-airlines': [hull, [22, -12.15, 7.45], [7.4, -22.1, -12.8]],
+  'vietjet-air': [hull, [18.25, -9, 4.45], [6.55, -21.5, -14.15]]
+};
+
+export function aircraftOverlap(a, b) {
+  const dx = b.x - a.x, dz = b.z - a.z;
+  // Allow vertical separation in flight. The horizontal test covers the wings and tail.
+  if (Math.abs(a.y - b.y) >= 14 || dx * dx + dz * dz > 65 ** 2) return false;
+  const s = Math.sin(a.yaw), c = Math.cos(a.yaw), t = Math.sin(b.yaw), u = Math.cos(b.yaw);
+  const parallel = Math.abs(s * t + c * u), perpendicular = Math.abs(s * u - c * t);
+  for (const [w, back, front] of airframes[a.model]) {
+    const l = (front - back) / 2, center = back + l;
+    for (const [v, bBack, bFront] of airframes[b.model]) {
+      const m = (bFront - bBack) / 2, bCenter = bBack + m;
+      const x = dx + bCenter * t - center * s, z = dz + bCenter * u - center * c;
+      if (Math.abs(x * c - z * s) < w + v * parallel + m * perpendicular &&
+          Math.abs(x * s + z * c) < l + v * perpendicular + m * parallel &&
+          Math.abs(x * u - z * t) < v + w * parallel + l * perpendicular &&
+          Math.abs(x * t + z * u) < m + w * perpendicular + l * parallel) return true;
+    }
+  }
+  return false;
+}
+
 export class Airplane {
   constructor(stand = 0) {
     this.stand = stand;
@@ -78,6 +105,7 @@ export class Airplane {
   step(h, dt, input) {
     if (!h.hp) return;
     const W = h.W, { city } = W;
+    const oldYaw = this.yaw;
     const gas = input.lock ? 0 : input.f;
     const turn = input.lock ? 0 : -input.r;
     const lift = input.lock ? 0 : clamp(input.up, -1, 1);
@@ -110,7 +138,11 @@ export class Airplane {
       this.climb = 0;
       y = ground;
     }
-    if (W.flightBlocked(x, y, z)) {
+    if (h.G.airport?.aircraftBlocked(this, { x, y, z, yaw: this.yaw, model: this.model })) {
+      if (!this.grounded) return this.crash(h);
+      this.v = 0;
+      this.yaw = oldYaw;
+    } else if (W.flightBlocked(x, y, z)) {
       if (this.v > 14 || !this.grounded) return this.crash(h);
       this.v = 0;
     } else {

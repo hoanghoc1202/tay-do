@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Airplane } from '../src/airplane.js';
-import { AIRPORT_CYCLE, AirportService, BOARDING_END, FARE, flightPhase, flightPose } from '../src/airportservice.js';
-import { AIRPORT_GATES, ARRIVALS_EXIT, ARRIVALS_Y, CHECKPOINT, DEPARTURES_Y, TICKET_DESK, TICKET_COUNTERS } from '../src/airportgate.js';
+import { Airplane, aircraftOverlap } from '../src/airplane.js';
+import { AIRPORT_CYCLE, AirportService, BOARDING_END, FARE, FLIGHT_OFFSETS, flightPhase, flightPose } from '../src/airportservice.js';
+import { AIRPORT_GATES, ARRIVALS_EXIT, ARRIVALS_Y, CHECKED_ENTRY, CHECKPOINT, DEPARTURES_Y, SECURITY_PASSAGE, TICKET_DESK, TICKET_COUNTERS, TICKET_STAFF } from '../src/airportgate.js';
 import { airfieldLocal, airportPavementFloor, terminalPoint } from '../src/airfield.js';
+import { terminalBlocked, terminalFloor } from '../src/airportterminal.js';
 
 test('Hai chuyến nối lên máy bay, đường lăn, cất cánh, hạ cánh và về cửa', () => {
   for (let index = 0; index < AIRPORT_GATES.length; index++) {
@@ -22,6 +23,56 @@ test('Hai chuyến nối lên máy bay, đường lăn, cất cánh, hạ cánh 
       const p = flightPose(index, t);
       if (p.grounded) assert(airportPavementFloor(p.x, p.z) != null, `Chuyến ${index} giây ${t} đi ra khỏi mặt đường`);
     }
+  }
+});
+
+test('Lịch bay chạy hết cả vòng, giữ khoảng cách trên sân đỗ và đường lăn', () => {
+  const G = { planes: [0, 1, 2].map(i => new Airplane(i)), online: { occupied: () => false } };
+  const service = Object.assign(Object.create(AirportService.prototype), {
+    G, time: 0, flights: FLIGHT_OFFSETS.map((offset, index) => ({ offset, index, cycle: -1 }))
+  });
+  // Exercise the actual scheduler with the three flyable planes parked at their stands.
+  for (let i = 0; i < AIRPORT_CYCLE * 2 * 20; i++) {
+    const time = service.time;
+    service.stepFlights(.05);
+    assert(service.time > time, `Lịch bay bị kẹt ở giây ${time}`);
+    assert(!aircraftOverlap(service.flights[0].plane, service.flights[1].plane), `Máy bay chạm nhau ở giây ${time}`);
+  }
+  const f = service.flights[0];
+  const pose = flightPose(0, f.time);
+  service.privatePlane = Object.assign(new Airplane(0), pose);
+  assert(service.aircraftBlocked(f.plane, f.plane));
+  assert(!service.aircraftBlocked(f.plane, { ...f.plane, y: f.plane.y + 30 }));
+  const time = service.time;
+  service.stepFlights(.05);
+  assert.equal(service.time, time);
+  service.privatePlane.retired = true;
+  service.stepFlights(.05);
+  assert(service.time > time);
+});
+
+test('Từ các quầy vé đi qua lối mở và máy soi đến cửa 4 hoặc 5', () => {
+  const corridors = [
+    [TICKET_DESK, [42, -11.2], SECURITY_PASSAGE, [CHECKPOINT[0], -11.2], CHECKPOINT, CHECKED_ENTRY, [64, 2], [64, 24]],
+    ...TICKET_COUNTERS.slice(1).map(point => [point, [42, -22.25], [42, -11.2]]),
+    [[64, 24], [58, 24], AIRPORT_GATES[1].point],
+    [[64, 24], [-81, 24], [-82, 16.25], AIRPORT_GATES[0].point]
+  ];
+  for (const points of corridors)
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = points.slice(i - 1, i + 1);
+      const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 8);
+      for (let j = 0; j <= steps; j++) {
+        const position = terminalPoint(...a.map((n, k) => n + (b[k] - n) * j / steps));
+        assert.equal(terminalFloor(...position, DEPARTURES_Y), DEPARTURES_Y);
+        assert(!terminalBlocked(...position, .3, DEPARTURES_Y), `Lối đi bị chặn giữa ${a} và ${b} ở bước ${j}`);
+      }
+    }
+  assert(terminalBlocked(...terminalPoint(48, -15.5), .3, DEPARTURES_Y));
+  assert(terminalBlocked(...terminalPoint(CHECKPOINT[0] + .48, -4.7), .1, DEPARTURES_Y));
+  for (const [i, point] of TICKET_STAFF.entries()) {
+    assert(!terminalBlocked(...terminalPoint(...point), .3, DEPARTURES_Y));
+    assert(point[1] > TICKET_COUNTERS[i][1]);
   }
 });
 
@@ -58,8 +109,10 @@ test('Thu tiền một lần, kiểm tra an ninh và cho lên chuyến đang m�
   at(CHECKPOINT); service.interact();
   assert.match(messages.at(-1), /Đang kiểm tra vé/);
   assert.equal(service.ticket, 'paid');
+  at([CHECKPOINT[0], -3.3]);
   service.checkSecurity(service.screening.until);
   assert.equal(service.ticket, 'checked');
+  assert.deepEqual([G.hero.x, G.hero.z], terminalPoint(...CHECKED_ENTRY));
   at(AIRPORT_GATES[0].point); service.interact();
   assert.match(messages.at(-1), /Cửa chưa mở/);
   service.flights[0].time = 6;

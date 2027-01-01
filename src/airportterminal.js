@@ -2,7 +2,7 @@ import { F, Frame, MB } from './mesh.js';
 import { L } from './layers.js';
 import { clamp } from './util.js';
 import { TERMINAL_CENTER, TERMINAL_PLAN, terminalLocal, terminalPoint, fx, fz } from './airfield.js';
-import { AIRPORT_GATES, ARRIVALS_Y, CHECKPOINT, DEPARTURES_Y, SECURE_EXIT, TICKET_COUNTERS, TICKET_DESK } from './airportgate.js';
+import { AIRPORT_GATES, ARRIVALS_Y, CHECKPOINT, DEPARTURES_Y, SECURE_EXIT, SECURITY_PASSAGE, TICKET_COUNTERS, TICKET_DESK } from './airportgate.js';
 import { inside } from './poly.js';
 
 // Walkable areas and openings measured in Blender's ground plane.
@@ -35,12 +35,18 @@ const counters = [-44, 14.08].flatMap(start => Array.from({ length: 12 }, (_, i)
   const x = start + 2.72 * i;
   return [x - .87, x + 1.18, 4.25, 5.77];
 }));
+// The opening between -14 and -8.4 is modelled in the domestic separation wall.
+const screeningFixtures = [-60.1, 53.9].flatMap(start => [0, 3.58, 7.15].flatMap(offset => {
+  const x = start + offset;
+  return [[x - .55, x - .39, -5.01, -4.39], [x + .39, x + .55, -5.01, -4.39],
+    [x + 1.02, x + 1.93, -6.22, -3.17]];
+}));
 const upperObstacles = [
   ...counters, [-30.65, -27.35, -20.45, -19.55], [20.35, 23.65, -20.45, -19.55],
-  [-48.12, -47.88, -17.8, 17], [47.88, 48.12, -17.8, 17],
+  [-48.12, -47.88, -17.8, 17], [47.88, 48.12, -17.8, -14], [47.88, 48.12, -8.4, 17],
   [48.5, 61.5, 6.65, 6.75], [48.5, 61.5, 17, 17.27],
   [48.5, 48.64, 6.7, 17.1], [61.39, 61.63, 6.7, 17.1],
-  [-60.65, -58.98, -6.23, -3.17], [53.35, 55.02, -6.23, -3.17],
+  ...screeningFixtures,
   [-91.88, -90.12, 17.56, 18.44], [57.12, 58.88, 33.56, 34.44],
   [-11.1, -10.9, -12, 12], [10.9, 11.1, -12, 12], section(-11, 11, -12), section(-11, 11, 12),
   ...[-18.82, -15.18, 15.18, 18.82].map(x => [x - .06, x + .06, -35.8, -23.25]),
@@ -145,7 +151,7 @@ export function terminalMeshes({ fin, lamp }, buffer) {
   const m = new MB(...TERMINAL_CENTER, 240);
   const H = new Frame(m, ...TERMINAL_CENTER, -fz, fx);
   const signs = [
-    [TICKET_DESK, 4.2, 7.48, 6, 1.7], [CHECKPOINT, 1.8, 8.2, 1, 1.7], [SECURE_EXIT, 11.55, 8.15, 2, 1.35],
+    [TICKET_DESK, 4.2, 7.48, 6, 1.7], [CHECKPOINT, -5.15, 8.0, 1, 1.7], [SECURE_EXIT, 11.55, 8.15, 2, 1.35],
     ...TICKET_COUNTERS.slice(1).map(point => [point, -20.45, 8, 0, 1.42]),
     ...AIRPORT_GATES.map(({ point }, i) => [point, point[1] + 2.3, 8.1, 3 + i, 1.5]),
     [[17], -29, 3.9, 5, 1.45], [[-17], -29, 3.9, 5, 1.45]
@@ -156,6 +162,7 @@ export function terminalMeshes({ fin, lamp }, buffer) {
     const face = row === 2 ? 'back' : 'front';
     H[face](x - w, x + w, y, y + .63, -depth, .002, bottom + .002, .998, top - .002);
   }
+  H.left(SECURITY_PASSAGE[0] - .13, 7.68, 8.31, 14.13, 17.23, .002, .752, .998, .873);
   for (const x of [-83, -63, -42, -23, 0, 23, 42, 63, 83]) {
     lamp(...lightAt(x, -6, 4.59), 15, [.9, .88, .76]);
     lamp(...lightAt(x, 24, 4.59), 15, [.9, .88, .76]);

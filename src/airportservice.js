@@ -1,4 +1,5 @@
-import { Airplane } from './airplane.js';
+import { Airplane, aircraftOverlap } from './airplane.js';
+import { AIRCRAFT_MODELS } from './aircraftmodel.js';
 import { airfieldPoint, APRON_Y, STAND_YAW, TERMINAL_CENTER, terminalPoint } from './airfield.js';
 import { AIRPORT_GATES, ARRIVALS_EXIT, ARRIVALS_Y, CHECKED_ENTRY, CHECKPOINT, DEPARTURES_Y, gateDistance, PUBLIC_EXIT, SECURE_EXIT, TICKET_COUNTERS } from './airportgate.js';
 import { AirportTraffic } from './airporttraffic.js';
@@ -32,7 +33,8 @@ const TAXI_IN_START = 187;
 const cycleData = stand => [...circuit(stand), ...rolledOut(stand).slice(1).map(([t, ...p]) => [TAXI_IN_START + t, ...p])];
 const routes = [cycleData(1568), cycleData(1280)];
 export const AIRPORT_CYCLE = TAXI_IN_START + 49;
-const OFFSET = [0, 74];
+// Arrivals and departures use the same taxiway. Stagger them by half a full circuit.
+export const FLIGHT_OFFSETS = [0, AIRPORT_CYCLE / 2];
 
 function slope(a, b, c, i) {
   if (!a || !c) return 0;
@@ -75,7 +77,7 @@ export class AirportService {
   constructor(G) {
     this.G = G;
     this.time = 0;
-    this.flights = OFFSET.map((offset, index) => ({ index, offset, cycle: -1, time: offset, plane: null }));
+    this.flights = FLIGHT_OFFSETS.map((offset, index) => ({ index, offset, cycle: -1, time: offset, plane: null }));
     this.traffic = new AirportTraffic(G);
     this.onlinePass = { money: 1500000 };
     this.passenger = null;
@@ -100,9 +102,9 @@ export class AirportService {
     if (gate >= 0) return { kind: 'gate', gate, label: 'Lên máy bay' };
     return null;
   }
-  moveTo(point, y = DEPARTURES_Y) {
+  moveTo(point, y = DEPARTURES_Y, direction = -1) {
     const [x, z] = terminalPoint(...point);
-    const [tx, tz] = terminalPoint(point[0], point[1] - 1);
+    const [tx, tz] = terminalPoint(point[0], point[1] + direction);
     this.G.P.put(x, z, Math.atan2(tx - x, tz - z), -.03, y);
   }
   interact() {
@@ -125,14 +127,17 @@ export class AirportService {
   checkSecurity(now = performance.now()) {
     const scan = this.screening, G = this.G;
     if (!scan) return;
-    if (this.options()?.kind !== 'security' || scan.wallet !== this.wallet || !this.ticket) {
+    const h = G.hero;
+    // Walking into the scanner during the check is allowed.
+    if (G.mall.on || G.P.mode !== 'walk' || h.st !== 'foot' || Math.abs(h.y - DEPARTURES_Y) > .7 ||
+        gateDistance(h, CHECKPOINT) > 3.9 || scan.wallet !== this.wallet || !this.ticket) {
       this.screening = null;
       return;
     }
     if (now < scan.until) return;
     this.screening = null;
     scan.wallet.airportPass = 'checked';
-    this.moveTo(CHECKED_ENTRY);
+    this.moveTo(CHECKED_ENTRY, DEPARTURES_Y, 1);
     G.quest.save();
     G.ui.toast('Đã kiểm tra vé. Đi đến cửa 4 hoặc 5 khi bảng báo lên máy bay.');
   }
@@ -200,28 +205,53 @@ export class AirportService {
     this.finishTicket(p.wallet);
     this.G.ui.toast('Đã đến Cần Thơ. Mời bạn ra sảnh đến.');
   }
-  step(dt) {
-    const G = this.G;
-    if (G.intro) return;
-    this.time += dt;
-    this.checkSecurity();
-    for (const f of this.flights) {
-      const clock = this.time + f.offset, cycle = Math.floor(clock / AIRPORT_CYCLE);
+  otherAircraft() {
+    const { online, planes } = this.G;
+    const others = planes.filter(plane => !online.occupied(plane));
+    if (this.privatePlane && !this.privatePlane.retired) others.push(this.privatePlane);
+    if (online.active)
+      for (const player of online.players.values()) if (player.plane) others.push(player.plane);
+    return others;
+  }
+  aircraftBlocked(moving, pose) {
+    return this.otherAircraft().some(plane => plane !== moving && aircraftOverlap(pose, plane)) ||
+      this.flights.some(({ plane }) => plane && plane !== moving && aircraftOverlap(pose, plane));
+  }
+  stepFlights(dt) {
+    const next = this.time + dt, others = this.otherAircraft();
+    const updates = this.flights.map(f => {
+      const clock = next + f.offset, cycle = Math.floor(clock / AIRPORT_CYCLE), time = clock % AIRPORT_CYCLE;
+      const pose = f.plane || f.cycle !== cycle ? flightPose(f.index, time) : null;
+      if (pose) pose.model = AIRCRAFT_MODELS[f.index];
+      return { f, cycle, time, pose };
+    });
+    if (updates.some(({ pose }) => pose && others.some(plane => aircraftOverlap(pose, plane)))) {
+      for (const { plane } of this.flights) if (plane) plane.v = plane.climb = 0;
+      return;
+    }
+    this.time = next;
+    for (const { f, cycle, time, pose } of updates) {
       if (f.cycle !== cycle) {
         if (this.passenger?.flight === f) this.landPassenger();
         f.cycle = cycle;
         f.plane = new Airplane(f.index);
         f.plane.service = true;
       }
-      f.time = clock % AIRPORT_CYCLE;
-      if (f.plane) Object.assign(f.plane, flightPose(f.index, f.time));
+      f.time = time;
+      if (f.plane) Object.assign(f.plane, pose);
     }
+  }
+  step(dt) {
+    const G = this.G;
+    if (G.intro) return;
+    this.checkSecurity();
+    this.stepFlights(dt);
     if (G.hero.st !== 'passenger') this.passenger = null;
     if (this.privatePlane?.retired) this.privatePlane = null;
     if (G.ui.open === 'airport') this.updateBoard();
     const c = G.V.pos;
     if (Math.hypot(c[0] - TERMINAL_CENTER[0], c[2] - TERMINAL_CENTER[1]) < 850)
-      this.traffic.step(dt, this.time, this.flights.map(f => this.canBoard(f)));
+      this.traffic.step(dt, G.clock, this.flights.map(f => this.canBoard(f)));
   }
   status() {
     if (this.passenger && this.G.hero.st === 'passenger') {
