@@ -2,6 +2,7 @@
 import { headM } from './anim.js';
 import { STANDS, STAND_YAW, APRON_Y } from './airfield.js';
 import { AIRCRAFT_MODELS, AIRCRAFT_RADIUS } from './aircraftmodel.js';
+import { MEMORIAL, memorialQuiet } from './ninhkieu.js';
 import { clamp, lerp } from './util.js';
 
 export class Airplane {
@@ -82,6 +83,16 @@ export class Airplane {
     const z = clamp(this.z + Math.cos(this.yaw) * this.v * dt, city.Z0 + 40, city.Z0 + city.NZ * city.T - 40);
     const ground = W.floor(x, z, this.y);
     let y = Math.min(300, this.y + this.climb * dt);
+    if (memorialQuiet(x, z, 12) < 99) { // no landing or taxiing on the memorial square: pass well above it
+      if (this.grounded && Math.hypot(x - MEMORIAL.x, z - MEMORIAL.z) < Math.hypot(this.x - MEMORIAL.x, this.z - MEMORIAL.z)) {
+        this.v = 0;
+        return this.sync(h);
+      }
+      if (!this.grounded && y < 30) {
+        y = Math.max(y, Math.min(30, this.y + 30 * dt));
+        this.climb = Math.max(this.climb, 0);
+      }
+    }
     if (this.grounded || y <= (ground ?? -1.3)) {
       if (ground == null || !this.grounded && (this.climb < -8 || Math.abs(this.roll) > .38)) return this.crash(h);
       this.grounded = true;
