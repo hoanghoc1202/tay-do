@@ -27,6 +27,8 @@ Nhân vật bắt đầu với 100 máu. Đòn đánh và tốc độ xe tông q
 
 ## Các lệnh hay dùng
 
+Muốn ghép **tất cả nhánh remote còn thay đổi** vào `main`, build, chạy thử rồi deploy: chạy **`npm run release`** hoặc bấm **`4-Merge-build-deploy.bat`**. Phải commit và push phần đang làm trước. Script ghép trong worktree riêng; conflict hoặc bài thử lỗi sẽ dừng trước khi push `main`. Dùng `npm run release:check` để thử quy trình mà chưa push/deploy. [Chi tiết và cách xử lý conflict](docs/DEPLOY.md).
+
 Để cập nhật bản web, chạy **`npm run deploy`** hoặc bấm đúp **`3-Deploy-web.bat`** trên Windows. Script tự build, kiểm tra dữ liệu, đăng nhập Vercel nếu cần, deploy vào dự án `tay-do` của `thien1pro1s-projects`, rồi kiểm tra trang [tay-do.vercel.app](https://tay-do.vercel.app) trả đúng bản mới. Lần đầu cần mở liên kết đăng nhập mà CLI hiển thị và duyệt bằng tài khoản có quyền vào dự án.
 
 Dùng **`npm run deploy:check`** để chỉ build và kiểm tra, chưa xuất bản. Script lấy mã đang có trong thư mục làm việc; không tự pull, merge, commit hay push. Nó không ghi token vào mã nguồn hoặc đổi các biến môi trường của dự án. Chi tiết: [docs/DEPLOY.md](docs/DEPLOY.md).
@@ -39,6 +41,8 @@ Dùng **`npm run deploy:check`** để chỉ build và kiểm tra, chưa xuất 
 | `npm run choi-local` | Chạy bản đã build tại `http://127.0.0.1:4173` |
 | `npm run deploy` | Build và deploy bản web lên Vercel |
 | `npm run deploy:check` | Chỉ build và kiểm tra dữ liệu web |
+| `npm run release` | Merge các nhánh remote vào main, build, chạy thử, push main và deploy |
+| `npm run release:check` | Merge/build/chạy thử trong bản riêng, chưa push hoặc deploy |
 | `npm run thu-lai` | Đo tăng tốc, thắng, ôm cua, drift của từng loại xe |
 | `npm run thu-nhiem-vu` | Tự chơi lại các nhiệm vụ để tìm lỗi, cần có Chrome |
 

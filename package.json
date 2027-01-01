@@ -12,6 +12,8 @@
     "dung-online": "node tools/prepare-online.mjs",
     "deploy": "node tools/deploy.mjs",
     "deploy:check": "node tools/deploy.mjs --check",
+    "release": "node tools/sync-main.mjs",
+    "release:check": "node tools/sync-main.mjs --check",
     "thu-lai": "node test/lai-thu.mjs",
     "thu-nhiem-vu": "node test/nhiem-vu.mjs"
   },

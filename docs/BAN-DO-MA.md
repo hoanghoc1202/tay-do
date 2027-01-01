@@ -6,6 +6,7 @@ Mọi tệp nằm trong `src`.
 
 | Phần | Tệp chính |
 |---|---|
+| Ghép các nhánh remote vào main, kiểm tra rồi xuất bản | `../tools/sync-main.mjs`; hướng dẫn `DEPLOY.md` |
 | Build và deploy bản web Vercel | `../tools/deploy.mjs`, `../tools/prepare-online.mjs`; hướng dẫn `DEPLOY.md` |
 | Trang web đầu vào và tải dữ liệu từng phần, thử lại khi mạng ngắt | `boot.js`, `assets.js`; tách tệp trong `../build.mjs` |
 | Khởi động và phục hồi phiên iPhone bị gián đoạn | `mobile-session.js`, `main.js`; hướng dẫn: `../docs/IPHONE.md` |
