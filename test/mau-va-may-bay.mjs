@@ -8,7 +8,8 @@ import { Fight } from '../src/fight.js';
 import { MOVES } from '../src/combatmoves.js';
 import { Airplane } from '../src/airplane.js';
 import { a350Meshes } from '../src/aircraftmodel.js';
-import { airfieldPoint, AIRPORT_SPOT, airportPavementFloor, APRON_Y, RUNWAY_LENGTH, terminalPoint } from '../src/airfield.js';
+import { airfieldPoint, AIRPORT_SPOT, airportPavementFloor, APRON_Y, RUNWAY_LENGTH, terminalPoint, TERMINAL_SPOT } from '../src/airfield.js';
+import { ARRIVALS_Y, DEPARTURES_Y, TICKET_DESK } from '../src/airportgate.js';
 import { terminalBlocked, terminalFloor } from '../src/airportterminal.js';
 
 test('Xe tông trừ máu một lần cho mỗi lần va chạm, kể cả khi lùi', () => {
@@ -119,17 +120,24 @@ test('Các mức chi tiết của A350 dùng cùng kích thước, trục và đ
   assert(!blocked(6.48, -.8));
 });
 
-test('Cửa ga đến cho phép đi bộ và lối dốc nối hai tầng của nhà ga', () => {
-  let y = .12;
-  for (let v = 52; v >= 17; v -= .25) {
-    const p = terminalPoint(77, v);
-    const f = terminalFloor(...p, y);
-    assert(f != null && f >= y - .01 && f <= y + .08);
-    assert(!terminalBlocked(...p, .34, y));
-    y = f;
+test('Đi qua cửa nhà ga mới, lên thang cuốn và tới quầy 15', () => {
+  let previous = TERMINAL_SPOT.at.slice(0, 2);
+  let height = terminalFloor(...previous, 0);
+  for (const target of [[32, -40.4], [17, -39], [17, -22.8], [19.52, -19], TICKET_DESK]) {
+    const end = terminalPoint(...target);
+    const steps = Math.ceil(Math.hypot(end[0] - previous[0], end[1] - previous[1]) * 8);
+    for (let i = 1; i <= steps; i++) {
+      const [x, z] = previous.map((n, j) => n + (end[j] - n) * i / steps);
+      const floor = terminalFloor(x, z, height);
+      assert(floor != null && Math.abs(floor - height) < .1);
+      assert(!terminalBlocked(x, z, .3, height));
+      height = floor;
+    }
+    previous = end;
   }
-  assert.equal(y, 5.6);
-  assert(!terminalBlocked(...terminalPoint(0, 80), .34, .12));
-  assert(terminalBlocked(...terminalPoint(12, 80), .34, .12));
-  assert.equal(terminalFloor(...terminalPoint(0, 94), 8.1).toFixed(2), '8.03');
+  assert.equal(height, DEPARTURES_Y);
+  assert(terminalBlocked(...terminalPoint(26, -43.1), .3, ARRIVALS_Y));
+  assert(terminalBlocked(...terminalPoint(19.52, 5), .3, DEPARTURES_Y));
+  assert.equal(terminalFloor(...terminalPoint(0, 0), DEPARTURES_Y), ARRIVALS_Y);
+  assert.equal(terminalFloor(...terminalPoint(32, -46.5), DEPARTURES_Y).toFixed(3), '5.565');
 });

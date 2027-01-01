@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Airplane } from '../src/airplane.js';
 import { AIRPORT_CYCLE, AirportService, BOARDING_END, FARE, flightPhase, flightPose } from '../src/airportservice.js';
-import { AIRPORT_GATES, CHECKPOINT, DEPARTURES_Y, TICKET_DESK } from '../src/airportgate.js';
+import { AIRPORT_GATES, ARRIVALS_EXIT, ARRIVALS_Y, CHECKPOINT, DEPARTURES_Y, TICKET_DESK, TICKET_COUNTERS } from '../src/airportgate.js';
 import { airfieldLocal, airportPavementFloor, terminalPoint } from '../src/airfield.js';
 
 test('Hai chuyến nối lên máy bay, đường lăn, cất cánh, hạ cánh và về cửa', () => {
@@ -46,6 +46,10 @@ test('Thu tiền một lần, kiểm tra an ninh và cho lên chuyến đang m�
   const { service, G, at, messages } = airport();
   at(CHECKPOINT); service.interact();
   assert.match(messages.at(-1), /Mua vé/);
+  for (const point of TICKET_COUNTERS) {
+    at(point);
+    assert.equal(service.options()?.kind, 'desk');
+  }
   at(TICKET_DESK); service.buy(); service.buy();
   assert.equal(G.quest.s.money, FARE);
   assert.equal(service.ticket, 'paid');
@@ -63,9 +67,9 @@ test('Thu tiền một lần, kiểm tra an ninh và cho lên chuyến đang m�
   assert.equal(G.hero.st, 'passenger');
   service.landPassenger();
   assert.equal(G.hero.st, 'foot');
-  assert.equal(G.hero.y, .12);
+  assert.equal(G.hero.y, ARRIVALS_Y);
   assert.equal(service.ticket, undefined);
-  assert.equal(G.hero.x, terminalPoint(8, 20)[0]);
+  assert.deepEqual([G.hero.x, G.hero.z], terminalPoint(...ARRIVALS_EXIT));
 });
 
 test('Nhận quyền lái giữ nguyên chiếc máy bay và kết thúc vé', () => {

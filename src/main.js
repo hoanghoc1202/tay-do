@@ -2,6 +2,7 @@ import { nearRoad } from './route.js';
 import CITY from 'virtual:city';
 import PEOPLE from 'virtual:people';
 import A350 from 'virtual:a350';
+import AIRPORT from 'virtual:airport';
 import WORKER from 'virtual:worker';
 import { inflateAsset, readAsset, remoteAsset } from './assets.js';
 import { City } from './city.js';
@@ -75,7 +76,7 @@ async function start() {
     return new Promise(r => setTimeout(r, 0));
   };
   await say('Mở bản đồ Cần Thơ', .05);
-  const buf = await inflateAsset(CITY);
+  const [buf, airport] = await Promise.all([inflateAsset(CITY), inflateAsset(AIRPORT)]);
   const city = new City(buf);
   adorn(city);
   G.city = city;
@@ -89,7 +90,7 @@ async function start() {
   const workerCode = remoteAsset(WORKER) ? await readAsset(WORKER) : WORKER;
   const url = URL.createObjectURL(new Blob([workerCode], { type: 'text/javascript' })),
     nw = touchy || compact ? 1 : clamp((navigator.hardwareConcurrency || 4) - 2, 1, 3);
-  const W = G.W = new World(city, R, maker(url), nw, buf);
+  const W = G.W = new World(city, R, maker(url), nw, buf, airport);
   await say('Sơn nhà, treo bảng hiệu', .2);
   const F = ['900 40px "Be Vietnam Pro"', '700 40px "Be Vietnam Pro"', '400 40px "Paytone One"', '400 40px "Lobster"', '700 40px "Oswald"', '800 40px "Baloo 2"', '400 40px "Bungee"'];
   await Promise.race([Promise.all(F.map(f => document.fonts.load(f, 'Phở Ạ Ế Ữ Đ ơ ư'))).catch(() => 0), new Promise(r => setTimeout(r, 3500))]);

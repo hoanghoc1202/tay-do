@@ -1,28 +1,31 @@
 import { Body, headM, pal } from './anim.js';
 import { Ride } from './drive.js';
 import { airfieldPoint, terminalPoint } from './airfield.js';
-import { DEPARTURES_Y } from './airportgate.js';
+import { AIRPORT_GATES, ARRIVALS_Y, DEPARTURES_Y } from './airportgate.js';
 
-const land = (u, v, y = .12) => [...terminalPoint(u, v), y];
+const land = (u, v, y = ARRIVALS_Y) => [...terminalPoint(u, v), y];
 const air = (u, v, y = .08) => [...airfieldPoint(u, v), y];
 const T = DEPARTURES_Y;
-const TERMINAL_STOP = air(-461.5, 1628, 0);
+const TERMINAL_STOP = land(41, -47.5, .1);
 const APRON_STOP = air(-358, 1572);
 const departure = [
-  TERMINAL_STOP, land(47, 89), land(0, 85), land(0, 52), land(77, 54),
-  land(77, 52), land(77, 18, T), land(74.5, 16, T), land(74.5, 24.7, T), land(16, 24.7, T),
-  land(16, 19.5, T), land(42, 17, T), land(42, 4.5, T), land(35, 4.5, T)
+  TERMINAL_STOP, land(32, -45), land(32, -40.6), land(17, -38.2), land(17, -35.2), land(17, -23.55, T),
+  land(17, -19, T), land(41, -19, T), land(43.5, -14.5, T), land(63.8, -14.5, T), land(63.8, -1, T),
+  land(64, 21, T)
+];
+const gatePaths = [
+  [land(64, 26, T), land(-45, 26, T), land(-82, 19, T), land(-91, 19, T)],
+  [land(64, 29, T), land(58, 29, T)]
 ];
 const arrivals = [
-  APRON_STOP, land(1, -1), land(1, 18), land(12, 19), land(8, 26),
-  land(9, 50), land(0, 62), land(0, 83), land(20, 90), land(48, 90), TERMINAL_STOP
+  land(38, 22), land(31, 11), land(29, -16), land(26, -34), land(32, -40.5), land(32, -45), TERMINAL_STOP
 ];
 const buses = [
   [
-    air(-710, 1557, 0), air(-650, 1566, 0), air(-602, 1579, 0), air(-591, 1610, 0),
-    air(-590, 1643, 0), air(-573, 1668, 0), air(-522, 1674, 0), air(-468, 1655, 0),
-    air(-460, 1628, 0), air(-459, 1594, 0), air(-461, 1500, 0), air(-481, 1468, 0),
-    air(-551, 1465, 0), air(-590, 1488, 0), air(-593, 1532, 0), air(-653, 1562, 0), air(-710, 1557, 0)
+    land(0, -192, .08), land(0, -128, .08), land(-82, -128, .08), land(-87, -114, .08),
+    land(-87, -63, .08), land(-73, -49, .08), land(-40, -47.5, .08), TERMINAL_STOP,
+    land(75, -48, .08), land(87, -65, .08), land(87, -115, .08), land(75, -128, .08),
+    land(0, -128, .08), land(0, -192, .08)
   ],
   [
     air(-398, 1695), air(-366, 1690), air(-357, 1668), air(-357, 1611), air(-357, 1572),
@@ -113,17 +116,17 @@ class Passenger {
 export class AirportTraffic {
   constructor(G) {
     this.G = G;
-    const groups = [[departure, { 10: 2, 11: 5 }], [arrivals, { 2: 4 }]];
+    const groups = [[departure, { 10: 2 }], [arrivals, { 2: 4 }]];
     this.passengers = groups.flatMap(([points, stops], group) => Array.from({ length: group ? 7 : 12 }, (_, i) => {
       // Give groups a little width while keeping them inside doors and ramps.
-      const w = (i % 3 - 1) * .49;
+      const w = (i % 3 - 1) * .32;
       const gate = group ? null : i % 2;
-      const way = gate === 1 ? [...points.slice(0, -3), land(67, 17, T), land(67, 5.2, T), land(67, 3.2, T)] : points;
+      const way = group ? points : [...points, ...gatePaths[gate], land(...AIRPORT_GATES[gate].point, T)];
       const path = journey(way.map(([x, z, y]) => [x + w, z + w * .35, y]), 1.15 + (i % 4) * .09, stops);
       return new Passenger(group * 12 + i, path, i * (group ? 4.1 : 4.6) + group * 3, gate);
     }));
     this.shuttles = buses.map((points, i) => ({
-      path: journey(points, i ? 6.5 : 8, i ? { 4: 11, 0: 5 } : { 8: 13, 0: 5 }),
+      path: journey(points, i ? 6.5 : 8, i ? { 4: 11, 0: 5 } : { 7: 13, 0: 5 }),
       ride: new Ride('transit', ...points[0].slice(0, 2), 0, i ? [.74, .62, .14] : [.09, .42, .49])
     }));
   }

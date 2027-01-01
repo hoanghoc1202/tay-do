@@ -41,7 +41,7 @@ const SIZE = {
   ...Object.fromEntries(PARKED.map(([k, id, c]) => [id, c ? [AUTO[k].w + .05, AUTO[k].L + .05] : [.3, .85]]))
 };
 export class World {
-  constructor(city, R, make, n, buf) {
+  constructor(city, R, make, n, buf, airport) {
     this.city = city;
     this.R = R;
     this.vers = [0, 0, 0, 0, 0];
@@ -69,7 +69,7 @@ export class World {
           if (i === 0) add(0, true);
         }
       };
-      w.postMessage({ city: buf.slice(0), marks: i === 0 });
+      w.postMessage({ city: buf.slice(0), marks: i === 0, airport: i === 0 ? airport : undefined });
       this.w.push(w);
     };
     for (let i = 0; i < n; i++) add(i);

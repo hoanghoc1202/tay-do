@@ -1593,7 +1593,8 @@ export async function paintAll(plates, put, progress, K = 1) {
     c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const [i, vi, en] of [
       [0, 'VÉ MÁY BAY', 'TICKETS'], [1, 'AN NINH', 'SECURITY'], [2, 'LỐI RA', 'EXIT'],
-      [3, 'CỬA 4', 'GATE 4'], [4, 'CỬA 5', 'GATE 5']
+      [3, 'CỬA 4', 'GATE 4'], [4, 'CỬA 5', 'GATE 5'], [5, 'LÊN TẦNG 2', 'DEPARTURES'],
+      [6, 'QUẦY 15 · VÉ MÁY BAY', 'TICKETS']
     ]) {
       rc(0, i * 64, 512, 3, '#64b6c7');
       c.fillStyle = '#f7f7ea'; fit(vi, 445, 41, FONTS[0], 800); c.fillText(vi, 256, i * 64 + 24);
