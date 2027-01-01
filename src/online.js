@@ -3,7 +3,7 @@ import { KINDS, Ride, seat } from './drive.js';
 import { cleanName, validName } from './profile.js';
 import { appearanceColors, DEFAULT_LOOK, LOOK_FIELDS, MODELS, randomLook, validLook } from './appearance.js';
 import { Airplane } from './airplane.js';
-import { STANDS } from './airport.js';
+import { STANDS } from './airfield.js';
 import { MOVES } from './combatmoves.js';
 import { memorialQuiet } from './ninhkieu.js';
 
@@ -52,12 +52,12 @@ class Visitor {
     this.body.guard = target.block ? 1 : 0;
     const ride = target.ride;
     const kind = ride?.[0];
-    const stand = STANDS.findIndex((_, i) => kind === 'airplane' + i);
+    const stand = STANDS.findIndex((_, i) => kind === 'airplane' + i || kind === 'airportjet' + i);
     if (stand >= 0) {
       if (this.plane?.stand !== stand) this.plane = new Airplane(stand);
       const [, speed, grounded, pitch, roll] = ride;
       Object.assign(this.plane, { x: this.x, y: this.y, z: this.z, yaw: this.yaw, grounded: !!grounded, v: speed, pitch, roll });
-      this.plane.draw(actors, dt, true);
+      this.plane.draw(actors);
     } else this.plane = null;
     if (kind && Object.hasOwn(KINDS, kind) && KINDS[kind].type !== 'boat' && Object.hasOwn(actors.rides, kind)) {
       if (this.ride?.kind !== kind) this.ride = new Ride(kind, this.x, this.z, this.yaw, ride.slice(5));
@@ -202,7 +202,7 @@ export class Online {
         }
       } else if (message.type === 'parking') {
         this.parkPlane(message.stand, message.park);
-      } else if (message.type === 'planeBusy' && this.game.hero.plane?.stand === message.stand) {
+      } else if (message.type === 'planeBusy' && !this.game.hero.plane?.service && this.game.hero.plane?.stand === message.stand) {
         const h = this.game.hero, plane = h.plane;
         const [x, z] = plane.boardedAt;
         this.game.P.put(x, z, plane.yaw);
@@ -363,7 +363,7 @@ export class Online {
     const state = vehicle
       ? [vehicle.x, vehicle.y, vehicle.z, heading, 0, 0].map(round)
       : [hero.x, hero.y, hero.z, heading, hero.v, hero.vy].map(round);
-    const ride = plane ? ['airplane' + plane.stand, round(plane.v), Number(plane.grounded), round(plane.pitch), round(plane.roll), ...plane.col] : vehicle
+    const ride = plane ? [(plane.service ? 'airportjet' : 'airplane') + plane.stand, round(Math.min(100, plane.v)), Number(plane.grounded), round(plane.pitch), round(plane.roll), 1, 1, 1] : vehicle
       ? [vehicle.kind, ...[vehicle.v, vehicle.steer, vehicle.pitch, vehicle.roll, ...vehicle.col].map(round)]
       : null;
     const foot = this.canFight(), act = hero.b.act;

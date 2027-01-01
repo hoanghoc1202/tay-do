@@ -1,10 +1,15 @@
 // Run with node --test test/mau-va-may-bay.mjs
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
 import { Hero } from '../src/hero.js';
 import { Fight } from '../src/fight.js';
 import { MOVES } from '../src/combatmoves.js';
 import { Airplane } from '../src/airplane.js';
+import { a350Meshes } from '../src/aircraftmodel.js';
+import { airfieldPoint, AIRPORT_SPOT, airportPavementFloor, APRON_Y, RUNWAY_LENGTH, terminalPoint } from '../src/airfield.js';
+import { terminalBlocked, terminalFloor } from '../src/airportterminal.js';
 
 test('Xe tông trừ máu một lần cho mỗi lần va chạm, kể cả khi lùi', () => {
   let fainted = 0;
@@ -51,7 +56,7 @@ test('Máy bay phải đủ tốc độ mới cất cánh, có thể rẽ, hạ 
   const h = new Hero({ W, loose: { drop() {} }, ui: { toast() {} } });
   h.G.P = { put: (x, z, yaw, _, y) => h.place(x, z, yaw, y) };
   h.free = () => true;
-  const a = new Airplane(1);
+  const a = new Airplane(0);
   a.board(h);
   const step = (seconds, f, r, up) => {
     for (let i = 0; i < seconds * 60; i++) a.step(h, 1 / 60, { f, r, up });
@@ -72,4 +77,59 @@ test('Máy bay phải đủ tốc độ mới cất cánh, có thể rẽ, hạ 
   assert.equal(h.st, 'foot');
   assert.equal(h.plane, null);
   assert(a.nearby(h));
+});
+
+test('Sân bay đặt đường băng, đường lăn và điểm lên máy bay trên cùng mặt bằng', () => {
+  const a = airfieldPoint(0, 0), b = airfieldPoint(0, RUNWAY_LENGTH);
+  assert(Math.abs(Math.hypot(a[0] - b[0], a[1] - b[1]) - 3000) < .001);
+  for (const p of [[0, 2900], [-100, 1565], [-302, 1610]])
+    assert.equal(airportPavementFloor(...airfieldPoint(...p)), APRON_Y);
+  assert.equal(airportPavementFloor(...airfieldPoint(30, 1500)), null);
+  const [x, z] = AIRPORT_SPOT.at;
+  const player = { x, z, y: APRON_Y };
+  const planes = [0, 1, 2].map(i => new Airplane(i));
+  assert.equal(planes.find(p => p.nearby(player))?.model, 'vietnam-airlines');
+  assert(planes.every(p => !p.blocks(x, z, .35, APRON_Y)));
+});
+
+test('Các mức chi tiết của A350 dùng cùng kích thước, trục và điểm chạm đất', () => {
+  const asset = readFileSync(new URL('../data/a350.gz', import.meta.url));
+  const levels = a350Meshes(Uint8Array.from(gunzipSync(asset)).buffer);
+  const counts = levels.map(mesh => mesh.cnt[0]);
+  assert(counts[0] > counts[1] && counts[1] > counts[2]);
+  for (const mesh of levels) {
+    const vertex = new Int16Array(mesh.vb);
+    let span = 0, nose = 0, tail = 0, noseWheel = 0;
+    for (let i = 0; i < vertex.length; i += 12) {
+      span = Math.max(span, Math.abs(vertex[i]) * mesh.sc);
+      const z = vertex[i + 2] * mesh.sc;
+      nose = Math.max(nose, z);
+      tail = Math.min(tail, z);
+      if (vertex[i + 1] * mesh.sc < .01) noseWheel = Math.max(noseWheel, z);
+    }
+    assert.equal(mesh.y0, 0);
+    assert(Math.abs(span * 2 - 43.14) < .15);
+    assert(Math.abs(nose - 22.25) < .1 && Math.abs(tail + 22.25) < .1);
+    assert(noseWheel > 14, 'The nose gear must point in the direction of travel');
+  }
+  const plane = new Airplane(0);
+  const s = Math.sin(plane.yaw), c = Math.cos(plane.yaw);
+  const blocked = (x, z) => plane.blocks(plane.x + x*c + z*s, plane.z - x*s + z*c, .3, APRON_Y);
+  assert(blocked(6.48, 6.5));
+  assert(!blocked(6.48, -.8));
+});
+
+test('Cửa ga đến cho phép đi bộ và lối dốc nối hai tầng của nhà ga', () => {
+  let y = .12;
+  for (let v = 52; v >= 17; v -= .25) {
+    const p = terminalPoint(77, v);
+    const f = terminalFloor(...p, y);
+    assert(f != null && f >= y - .01 && f <= y + .08);
+    assert(!terminalBlocked(...p, .34, y));
+    y = f;
+  }
+  assert.equal(y, 5.6);
+  assert(!terminalBlocked(...terminalPoint(0, 80), .34, .12));
+  assert(terminalBlocked(...terminalPoint(12, 80), .34, .12));
+  assert.equal(terminalFloor(...terminalPoint(0, 94), 8.1).toFixed(2), '8.03');
 });

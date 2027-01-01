@@ -72,7 +72,7 @@ __FONTS__
 .touch #lift:not([data-mode=drive]) :is(#touch-gas,#touch-brake),.touch #lift:not([data-mode=fly]) #down,
 .touch #lift:is([data-mode=drive],[data-mode=lock]) #up,
 .touch #lift[data-mode=fly] :is(#touch-use,#touch-interact),
-.touch #lift[data-mode=drive] #touch-interact,.touch.online #lift #touch-interact{display:none}
+.touch #lift[data-mode=drive] #touch-interact,.touch.online #lift:not([data-airport]) #touch-interact{display:none}
 .touch #ask{bottom:calc(var(--mobile-bottom) + 52px);font-size:11px;padding:3px 8px;max-width:44vw}.touch #ask kbd{display:none}
 .touch #dial{right:var(--mobile-right);bottom:calc(var(--mobile-bottom) + 162px);width:82px;height:82px}
 .touch #speed{right:calc(var(--mobile-right) + 118px);bottom:calc(var(--mobile-bottom) + 62px)}
@@ -97,13 +97,27 @@ __FONTS__
 .touch #hp-label{font-size:10px}
 #flight-status{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);padding:6px 12px;border-radius:8px;background:var(--pane);color:white;white-space:nowrap;font-size:13px;pointer-events:none}
 .touch #flight-status{bottom:auto;top:8px;font-size:11px}
+#flight-status{max-width:min(82vw,530px);white-space:normal;text-align:center}
+#p-airport{inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(480px,calc(100vw - 32px));max-height:90vh;overflow:auto;padding:20px;border:1px solid var(--line);box-shadow:0 16px 54px #0008}
+#p-airport header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+#p-airport header b{font-size:20px}
+#p-airport p{color:var(--dim);margin:0}
+#p-airport :is([data-close-flight],[data-buy-flight]){border-radius:7px;padding:9px 13px}
+#p-airport [data-close-flight]{background:#ffffff12}
+#p-airport [data-buy-flight]{text-align:center;font-weight:800}
+#p-airport [data-flight-board]{display:grid;gap:8px;margin:14px 0 18px}
+#p-airport [data-flight-board]>div{display:grid;gap:4px;padding:11px 12px;background:rgba(110,167,188,.13);border-radius:7px}
+#p-airport [data-flight-board] span{color:var(--dim)}
+#p-airport [data-buy-flight]{background:var(--amber);color:var(--ink);width:100%}
+#p-airport [data-buy-flight]:disabled{opacity:.55}
 .touch #lift #touch-punch{display:none}
 .touch #lift[data-mode=foot] #touch-punch{display:block;grid-area:2 / 1}
 .touch #lift[data-mode=plane] :is(#up,#down,#touch-gas,#touch-brake){display:block}
 .touch #lift[data-mode=plane] #up{grid-area:1 / 1}
 .touch #lift[data-mode=plane] #down{grid-area:1 / 2}
 .touch #lift[data-mode=plane] #touch-use{grid-area:3 / 1 / 4 / 3}
-.touch #lift[data-mode=plane] #touch-interact{display:none}
+.touch #lift[data-mode=plane] #touch-interact,
+.touch #lift[data-mode=passenger] :is(#up,#down,#touch-interact,#touch-gas,#touch-brake,#touch-punch){display:none}
 </style></head><body>
 <canvas id="view" tabindex="-1" aria-label="Khung cảnh 3D Ninh Kiều"></canvas>
 <div id="load"><h1>Tây Đô</h1><div id="msg" role="status">Đang mở</div><div id="bar"><i></i></div><div id="load-actions" hidden><button type="button" onclick="location.reload()">Thử lại</button> <button type="button" onclick="gameLoadLight()">Mở cấu hình nhẹ</button></div></div>
@@ -117,7 +131,7 @@ __FONTS__
 <div id="p-spots" class="panel" hidden><header class="spot-head"><h2>Địa điểm</h2><div class="spot-search"><input id="spot-search" type="search" placeholder="Tìm tên, khu vực…" aria-label="Tìm địa điểm" autocomplete="off" spellcheck="false" enterkeyhint="go"><button id="spot-clear" type="button" aria-label="Xóa tìm kiếm" hidden>Xóa</button></div><p id="spot-count" role="status" aria-live="polite"></p></header><div id="spots"></div><p id="spot-empty" hidden>Không tìm thấy địa điểm. Thử tên khác hoặc tên khu vực.</p></div>
 <div id="p-set" class="panel" hidden><div class="row"><button type="button" id="return-title">Về menu chính</button></div><details id="online-look-panel" class="look-options" hidden><summary>Ngoại hình online</summary><div id="online-look-settings" class="look-fields"></div></details><h2>Âm thanh</h2><div id="mobile-audio" hidden><p>iPhone mở không tiếng để ưu tiên ổn định. Chỉ bật khi game đã chạy ổn.</p><div class="seg q1"><button id="enable-audio" type="button">Bật âm thanh</button></div><p></p></div><label>Nhạc<input id="v-music" type="range" min="0" max="1.4" step=".05"></label><label>Tiếng động<input id="v-sfx" type="range" min="0" max="1.4" step=".05"></label><h2>Thời tiết</h2><div class="seg q4"><button data-w="auto">Tự đổi</button><button data-w="nang">Nắng</button><button data-w="may">Mây</button><button data-w="suong">Sương</button><button data-w="mua">Mưa</button></div><p></p><h2>Độ nét hình</h2><div class="seg q4"><button data-q="low">Nhẹ</button><button data-q="med">Vừa</button><button data-q="high">Đẹp</button><button data-q="ultra">Siêu nét</button></div><p id="gpu"></p><div class="seg q1"><button id="blur">Nhòe khi chạy nhanh</button></div><p></p><h2>Cất giữ bàn chơi</h2><div class="seg q2"><button id="sv-out">Cất ra tệp</button><button id="sv-in">Mở tệp đã cất</button></div><p>Dùng khi đổi trình duyệt hoặc chép sang máy khác.</p><div class="row"><button data-act="full">Toàn màn hình</button><button data-act="hide">Ẩn hết chữ và nút</button></div></div>
 <div id="p-map" class="panel" hidden><canvas id="big" aria-label="Bản đồ lớn"></canvas><button id="go" hidden>Tới đây</button><button id="shut" data-act="close">Đóng</button><div id="zoom"><button id="zin" aria-label="Phóng to">+</button><button id="zout" aria-label="Thu nhỏ">−</button></div><div id="mapc">Bấm vào bản đồ để tới chỗ đó. © OpenStreetMap contributors</div></div>
-<div id="p-phone" class="panel" hidden><header><span id="ph-c"></span><b id="ph-t"></b></header><div id="ph-in"></div><button id="ph-back"></button></div><div id="finder"><i></i><i></i><i></i><i></i><p id="snap-tip"></p><div><button id="snap-x">Thoát</button><button id="snap-go" aria-label="Chụp"></button><button id="snap-self">Đổi mặt</button></div></div><div id="flash"></div><div id="p-job" class="panel" hidden><div id="jobs"></div></div><div id="p-gara" class="panel" hidden><div id="gara"></div></div><div id="pick" hidden><b></b><div><u></u><s></s></div><p></p><span><kbd>F</kbd> bấm trúng <kbd>E</kbd> đập kiếng <kbd>S</kbd> thôi</span></div><div id="p-shop" class="panel" hidden><div id="goods"></div></div><div id="say" hidden><b></b><p></p><i></i></div><div id="win" role="status"></div><div id="fade"><p></p></div><div id="talk" aria-hidden="true"></div><div id="tag" aria-hidden="true"></div><div id="foes" aria-hidden="true"></div><div id="combo" aria-hidden="true"></div><div id="toast" role="status"></div><div id="sorry" hidden><p>Trình duyệt vừa ngắt đồ họa của game.</p><button type="button" onclick="gameLoadLight()">Mở lại với cấu hình nhẹ</button></div>
+<div id="p-phone" class="panel" hidden><header><span id="ph-c"></span><b id="ph-t"></b></header><div id="ph-in"></div><button id="ph-back"></button></div><div id="finder"><i></i><i></i><i></i><i></i><p id="snap-tip"></p><div><button id="snap-x">Thoát</button><button id="snap-go" aria-label="Chụp"></button><button id="snap-self">Đổi mặt</button></div></div><div id="flash"></div><div id="p-job" class="panel" hidden><div id="jobs"></div></div><div id="p-gara" class="panel" hidden><div id="gara"></div></div><div id="pick" hidden><b></b><div><u></u><s></s></div><p></p><span><kbd>F</kbd> bấm trúng <kbd>E</kbd> đập kiếng <kbd>S</kbd> thôi</span></div><section id="p-airport" class="panel" aria-labelledby="airport-ticket-title" hidden><header><b id="airport-ticket-title">Vé máy bay</b><button type="button" data-close-flight aria-label="Đóng">Đóng</button></header><p>Chặng tham quan Cần Thơ · Khứ hồi</p><div data-flight-board><div><b>Cửa 4 · Vietnam Airlines</b><span></span></div><div><b>Cửa 5 · VietJet Air</b><span></span></div></div><button type="button" data-buy-flight></button></section><div id="p-shop" class="panel" hidden><div id="goods"></div></div><div id="say" hidden><b></b><p></p><i></i></div><div id="win" role="status"></div><div id="fade"><p></p></div><div id="talk" aria-hidden="true"></div><div id="tag" aria-hidden="true"></div><div id="foes" aria-hidden="true"></div><div id="combo" aria-hidden="true"></div><div id="toast" role="status"></div><div id="sorry" hidden><p>Trình duyệt vừa ngắt đồ họa của game.</p><button type="button" onclick="gameLoadLight()">Mở lại với cấu hình nhẹ</button></div>
 <script>
 function gameLoadFailed(message) {
   document.getElementById('msg').textContent = message;

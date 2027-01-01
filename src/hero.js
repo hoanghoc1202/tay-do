@@ -124,6 +124,7 @@ export class Hero {
     this.steps.length = 0;
     if (this.hp > 0 && this.hp < (this.max || 100) && (this.hurt = (this.hurt || 0) + dt) > 5) this.hp = min(this.max || 100, this.hp + dt * 6);
     if (st === 'pilot') this.plane.step(this, dt, I);
+    else if (st === 'passenger') this.plane.sync(this);
     else if (st === 'foot') this.onFoot(dt, I);
     else if (st === 'swim') this.swimming(dt, I);
     else if (st === 'climb') this.climbing(dt);

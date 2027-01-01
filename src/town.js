@@ -432,6 +432,7 @@ export class Town {
   }
   // ---- questions the hero asks
   block(x, z, r, y, me) {
+    if (this.G.airport?.blocks(x, z, r, y)) return true;
     for (const plane of this.G.planes)
       if (plane.blocks(x, z, r, y) && !this.G.online?.occupied(plane)) return true;
     for (const o of this.rides) {

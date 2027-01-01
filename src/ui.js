@@ -1,5 +1,5 @@
 // Everything drawn over the 3D picture: start screen, clock, small map, places, big map, settings, touch controls.
-import { airfieldContains } from './airport.js';
+import { airfieldContains } from './airfield.js';
 import { MapView } from './mapview.js';
 import { SPOTS } from './spots.js';
 import { clamp } from './util.js';
@@ -260,13 +260,14 @@ export class UI {
     if (p) $('#toast').classList.remove('show');
     if (p) document.exitPointerLock?.();
     if (p === 'shop') this.G.quest.shop();
-    for (const k of ['spots', 'map', 'set', 'job', 'shop', 'phone', 'gara'])
+    for (const k of ['spots', 'map', 'set', 'job', 'shop', 'phone', 'gara', 'airport'])
       $('#p-' + k).hidden = p !== k;
     if (p === 'spots') {
       const input = $('#spot-search'); input.value = ''; this.filterSpots();
       $('#p-spots').scrollTop = 0;
       if (!touchy) input.focus({ preventScroll: true });
     } else if ($('#p-spots').contains(document.activeElement)) document.activeElement.blur();
+    if (p === 'airport' && !touchy) $('#p-airport button:not([disabled])')?.focus({ preventScroll: true });
     if (p === 'map') {
       const V = this.G.V;
       this.bx = V.pos[0];
@@ -330,13 +331,12 @@ export class UI {
     if (now - (this.flightAt || 0) > 100) {
       this.flightAt = now;
       const el = $('#flight-status'), p = hero.plane;
-      const nearby = !G.intro && !G.busy && !this.open && G.nearPlane();
-      el.hidden = !p && !nearby;
-      if (!el.hidden) {
-        const text = p ? `${p.grounded ? 'Mặt đất' : 'Đang bay'} · ${Math.round(p.v * 3.6)} km/h · ${Math.round(p.y)} m`
-          : (touchy ? 'Chạm Lên máy bay để vào buồng lái' : 'F · Lên máy bay');
-        if (el.textContent !== text) el.textContent = text;
-      }
+      const active = !G.intro && !G.busy && !this.open;
+      const status = active && G.airport.status();
+      const text = status || (p ? `${p.grounded ? 'Mặt đất' : 'Đang bay'} · ${Math.round(p.v * 3.6)} km/h · ${Math.round(p.y)} m`
+        : active && G.nearPlane() ? (touchy ? 'Chạm Lên máy bay để vào buồng lái' : 'F · Lên máy bay') : '');
+      el.hidden = !text || !!this.open;
+      if (!el.hidden && el.textContent !== text) el.textContent = text;
     }
     if (now - (this.pt || 0) > 350) {
       this.pt = now;
@@ -747,18 +747,20 @@ export class UI {
     if (!this.touchPad) return;
     const G = this.G, hero = G.hero;
     const driving = hero.st === 'ride', flying = G.P.mode !== 'walk', lock = !!G.heist.pk;
-    const mode = hero.plane ? 'plane' : flying ? 'fly' : driving ? 'drive' : lock ? 'lock' : 'foot';
+    const mode = hero.st === 'passenger' ? 'passenger' : hero.plane ? 'plane' : flying ? 'fly' : driving ? 'drive' : lock ? 'lock' : 'foot';
     if (this.touchPad.dataset.mode !== mode) {
       this.touchPad.dataset.mode = mode;
       $('#up').textContent = flying || hero.plane ? 'Lên' : 'Nhảy';
       if (!driving) { G.I.jgas = 0; G.I.jbrake = false; }
     }
     const vehicle = mode === 'foot' && (hero.st === 'foot' || hero.st === 'swim') && !hero.air ? G.rideNearby() : null;
-    const label = hero.plane ? 'Xuống máy bay' : G.nearPlane() ? 'Lên máy bay' : driving ? (hero.ride?.K.type === 'boat' ? 'Xuống ghe' : 'Xuống xe')
+    const label = hero.st === 'passenger' ? 'Nhận quyền lái' : hero.plane ? 'Xuống máy bay' : G.nearPlane() ? 'Lên máy bay' : driving ? (hero.ride?.K.type === 'boat' ? 'Xuống ghe' : 'Xuống xe')
       : lock ? 'Bẻ khóa' : vehicle?.K.type === 'boat' ? 'Lên ghe'
         : vehicle && (G.heist.locked(vehicle) || vehicle.ai) ? 'Cướp xe' : 'Lên xe';
     if (this.touchUse.textContent !== label) this.touchUse.textContent = label;
-    const interact = $('#touch-interact'), action = lock ? 'Đập kính' : 'Tương tác';
+    const option = G.airport?.options();
+    this.touchPad.toggleAttribute('data-airport', !!option);
+    const interact = $('#touch-interact'), action = option?.label ?? (lock ? 'Đập kính' : 'Tương tác');
     if (interact.textContent !== action) interact.textContent = action;
   }
 }

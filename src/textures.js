@@ -1549,16 +1549,125 @@ export async function paintAll(plates, put, progress, K = 1) {
     for(let y=8;y<S;y+=32)for(let x=8;x<S;x+=32){rc(x,y,12,1,'#99886c');rc(x,y,1,12,'#99886c');}
   });
   await layer('AIRFIELD', 307, () => {
-    fill('#244856', G5);
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fbf6e2';
-    fit('CẢNG HÀNG KHÔNG QUỐC TẾ CẦN THƠ', 492, 62, FONTS[0], 800);
-    c.fillText('CẢNG HÀNG KHÔNG QUỐC TẾ CẦN THƠ', 256, 90);
-    fit('CAN THO INTERNATIONAL AIRPORT', 400, 34, FONTS[0], 600);
-    c.fillText('CAN THO INTERNATIONAL AIRPORT', 256, 170);
-    rc(0, 256, 512, 256, '#535757'); c.fillStyle = '#f1f0e5';
+    fill('#1f63a3', '#000');
+    a.save();
+    a.fillStyle = '#fff'; a.textAlign = 'center'; a.textBaseline = 'middle';
+    a.translate(256, 0); a.scale(.16, 1);
+    a.font = '900 125px Arial, sans-serif';
+    a.fillText('CẢNG HÀNG KHÔNG QUỐC TẾ CẦN THƠ', 0, 78, 2980);
+    a.font = '800 85px Arial, sans-serif';
+    a.fillText('CAN THO INTERNATIONAL AIRPORT', 0, 185, 2980);
+    a.restore();
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    rc(0, 256, 512, 256, '#535757', G5); c.fillStyle = '#f1f0e5';
     fit('06', 222, 195, FONTS[0], 800);
     c.fillText('06', 128, 384); c.fillText('24', 384, 384);
   });
+  await layer('AIRPORTSIGNS', 308, () => {
+    fill('#225583', G5);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#f6faf8';
+    c.font = 'bold 37px Arial';
+    for (let i = 0; i < 24; i++) c.fillText(String(i + 1).padStart(2, '0'), (i % 8) * 64 + 32, Math.floor(i / 8) * 64 + 32);
+    for (let i = 0; i < 7; i++) {
+      rc(i * 64, 192, 64, 64, '#4d5453');
+    }
+    for (const [i, vi, en] of [
+      [3, 'GA ĐẾN', 'ARRIVALS'], [4, 'GA ĐI QUỐC TẾ', 'INTERNATIONAL DEPARTURES'],
+      [5, 'GA ĐI QUỐC NỘI', 'DOMESTIC DEPARTURES'], [6, 'PHÒNG CHỜ', 'DEPARTURE LOUNGE']
+    ]) {
+      c.fillStyle = '#f6faf8';
+      fit(vi, 478, 34, FONTS[0], 800); c.fillText(vi, 256, i * 64 + 21);
+      fit(en, 478, 18, FONTS[0], 600); c.fillText(en, 256, i * 64 + 47);
+    }
+    c.fillStyle = '#f8d854'; c.font = 'bold 37px Arial';
+    for (let i = 0; i < 7; i++) c.fillText(String(i + 1), i * 64 + 32, 224);
+    rc(0, 448, 512, 64, '#15384b');
+    for (let i = 0; i < 9; i++) {
+      rc(i * 57, 448, 57, 20, '#65aab6');
+      rc(i * 57 + 8, 478, 39, 3, '#97bcc5');
+      rc(i * 57 + 17, 493, 23, 3, '#72a0b1');
+    }
+  });
+  await layer('AIRPORTOPS', 311, () => {
+    fill('#074861', G5);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const [i, vi, en] of [
+      [0, 'VÉ MÁY BAY', 'TICKETS'], [1, 'AN NINH', 'SECURITY'], [2, 'LỐI RA', 'EXIT'],
+      [3, 'CỬA 4', 'GATE 4'], [4, 'CỬA 5', 'GATE 5']
+    ]) {
+      rc(0, i * 64, 512, 3, '#64b6c7');
+      c.fillStyle = '#f7f7ea'; fit(vi, 445, 41, FONTS[0], 800); c.fillText(vi, 256, i * 64 + 24);
+      c.fillStyle = '#b8dfe3'; fit(en, 445, 16, FONTS[0], 650); c.fillText(en, 256, i * 64 + 51);
+    }
+  });
+  const lotus = (x, y, size) => {
+    c.save(); c.translate(x, y); c.scale(size, size); c.fillStyle = '#eabb57';
+    for (const angle of [-1.17, -.64, 0, .64, 1.17]) {
+      c.save(); c.rotate(angle);
+      c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-.31, -.27, -.15, -.63, 0, -1);
+      c.bezierCurveTo(.15, -.63, .31, -.27, 0, 0); c.fill();
+      c.restore();
+    }
+    c.restore();
+  };
+  const airline = vietjet => {
+    const teal = '#106f97', red = '#dc2135', yellow = '#ffce24', milk = '#f4f4ed';
+    fill(vietjet ? red : teal, G5);
+    for (const [row, mirror] of [[21.5, -1], [212, 1]]) {
+      c.save(); c.translate(0, row);
+      const patch = (color, points) => {
+        c.fillStyle = color; c.beginPath(); c.moveTo(...points[0]);
+        for (const p of points.slice(1)) c.lineTo(...p);
+        c.closePath(); c.fill();
+      };
+      if (vietjet) {
+        rc(0, 0, 512, 171, milk);
+        patch(yellow, [[0, 0], [352, 0], [321, 30], [285, 130], [255, 171], [0, 171]]);
+        patch('#f5812b', [[0, 0], [340, 0], [309, 30], [273, 130], [243, 171], [0, 171]]);
+        patch(red, [[0, 0], [327, 0], [296, 30], [260, 130], [229, 171], [0, 171]]);
+        patch(milk, [[0, 103], [33, 149], [102, 171], [0, 171]]);
+      } else {
+        rc(0, 0, 512, 171, teal);
+        rc(0, 130, 512, 14, '#cda452');
+        rc(0, 144, 512, 27, '#e6e9df');
+      }
+      // Cabin windows, emergency exits and flight deck glazing follow the hull.
+      for (let x = 74; x < 446; x += 9) {
+        c.fillStyle = '#b0c1c5'; c.beginPath(); c.roundRect(x - .68, 68.8, 5.15, 13.4, 1.8); c.fill();
+        c.fillStyle = '#253b4e'; c.beginPath(); c.roundRect(x, 69.6, 3.8, 11.8, 1.55); c.fill();
+      }
+      for (const x of [66, 168, 330, 430]) {
+        c.strokeStyle = vietjet && x > 320 ? '#a7afb0' : '#dbe8e7'; c.lineWidth = 1.05;
+        c.beginPath(); c.roundRect(x, 53, 8, 61, 2); c.stroke();
+      }
+      patch('#1b3345', [[454, 40], [472, 42], [474, 58], [459, 61]]);
+      patch('#1b3345', [[475, 42], [487, 46], [492, 60], [477, 59]]);
+      patch('#1b3345', [[490, 47], [497, 51], [502, 62], [495, 61]]);
+      rc(445, 80, 11, 10, '#da3039');
+      c.fillStyle = '#ffe65d'; c.font = 'bold 8px Arial'; c.fillText('★', 447, 88);
+      const labelX = vietjet ? 171 : 338;
+      c.translate(labelX, 57); c.scale(mirror, 1);
+      c.fillStyle = '#fcfcf4'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = vietjet ? 'italic bold 29px Arial' : 'bold 23px Arial';
+      c.fillText(vietjet ? 'VietjetAir.com' : 'Vietnam Airlines', 0, 0);
+      if (!vietjet) lotus(-103, 10, 17);
+      c.restore();
+    }
+    for (const [u, mirror] of [[0, -1], [256, 1]]) {
+      c.save(); c.translate(u, 390);
+      rc(0, 0, 256, 122, vietjet ? red : teal);
+      if (vietjet) {
+        c.fillStyle = yellow; c.beginPath(); c.moveTo(42, 120); c.lineTo(256, 4);
+        c.lineTo(256, 122); c.closePath(); c.fill();
+        c.translate(89, 70); c.scale(mirror, 1); c.rotate(.45 * mirror);
+        c.fillStyle = '#fffdf5'; c.font = 'italic bold 19px Arial'; c.textAlign = 'center';
+        c.fillText('VietjetAir.com', 0, 0);
+      } else lotus(86, 98, 55);
+      c.restore();
+    }
+  };
+  await layer('VNAJET', 309, () => airline(false));
+  await layer('VIETJET', 310, () => airline(true));
   await layer('NGUYENKIM', 284, () => {
     fill('#bc242e', G5);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff9df';
     fit('NGUYỄN KIM',490,90,FONTS[0],800);c.fillText('NGUYỄN KIM',256,128);
