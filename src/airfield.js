@@ -16,10 +16,15 @@ export function airfieldLocal(x, z) {
 }
 export const rect = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
 
-export const TERMINAL = [-370, 1570];
-export const terminalPoint = (u, v) => airfieldPoint(TERMINAL[0] - v, TERMINAL[1] + u);
-export const TOWER = [-401, 1430];
-const TERMINAL_PLAN = [-100, 0, 100, 0, 100, 55, 49, 55, 49, 80, -44, 80, -44, 55, -100, 55];
+// The Blender model uses X along the runway and Y toward the apron.
+export const TERMINAL = [-407, 1570];
+export const terminalPoint = (x, y) => airfieldPoint(TERMINAL[0] + y, TERMINAL[1] + x);
+export function terminalLocal(x, z) {
+  const [u, v] = airfieldLocal(x, z);
+  return [v - TERMINAL[1], u - TERMINAL[0]];
+}
+export const TERMINAL_CENTER = terminalPoint(0, 0);
+export const TERMINAL_PLAN = [-100, -18, -47, -18, -47, -43, 47, -43, 47, -18, 100, -18, 100, 37, -100, 37];
 const standAlong = [1506, 1610, 1658];
 export const STANDS = standAlong.map(v => airfieldPoint(-302, v));
 export const STAND_YAW = runwayYaw + Math.PI / 2;
@@ -33,7 +38,7 @@ export const AIRPORT_SPOT = {
 };
 export const TERMINAL_SPOT = {
   id: 'san-bay-nha-ga', name: 'Nhà ga sân bay Cần Thơ', sub: 'Bình Thủy · Sảnh đến và sảnh đi',
-  at: [...terminalPoint(0, 86), ...terminalPoint(0, 40), 2], m: terminalPoint(0, 64)
+  at: [...terminalPoint(32, -46.5), ...terminalPoint(32, -30), 2], m: TERMINAL_CENTER
 };
 
 // A mitered ribbon keeps the surface, painted guidance and map geometry aligned.
@@ -59,7 +64,7 @@ export const AIRFIELD_PAVING = [
 ];
 const pavement = AIRFIELD_PAVING.map(([p]) => p.flat());
 const runway = (u, v, margin = 0) => Math.abs(u) <= 22.5 + margin && v >= -margin && v <= RUNWAY_LENGTH + margin;
-const campus = (u, v) => u >= -610 && u <= -354 && v >= 1390 && v <= 1710;
+const campus = (u, v) => u >= -615 && u <= -354 && v >= 1338 && v <= 1785;
 
 export function airfieldContains(x, z) {
   if (!inBounds(x, z)) return false;
@@ -82,8 +87,10 @@ export function airportPavementFloor(x, z) {
 export function airportReplacesBuilding(x, z) {
   if (!inBounds(x, z)) return false;
   const [u, v] = airfieldLocal(x, z);
-  return Math.abs(u - TOWER[0]) < 14 && Math.abs(v - TOWER[1]) < 14 ||
-    inside(v - TERMINAL[1], TERMINAL[0] - u, TERMINAL_PLAN);
+  const a = v - TERMINAL[1], b = u - TERMINAL[0];
+  return Math.abs(u + 401) < 14 && Math.abs(v - 1430) < 14 ||
+    a >= -102 && a <= 102 && b >= -137 && b <= 38 ||
+    a >= 139 && a <= 173 && b >= -41 && b <= -9;
 }
 
 // triangulate expects a counter-clockwise ring in its 2D coordinate system.
