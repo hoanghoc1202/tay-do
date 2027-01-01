@@ -2,6 +2,7 @@ import { nearRoad } from './route.js';
 import CITY from 'virtual:city';
 import PEOPLE from 'virtual:people';
 import A350 from 'virtual:a350';
+import VIETJET from 'virtual:vietjet';
 import AIRPORT from 'virtual:airport';
 import WORKER from 'virtual:worker';
 import { inflateAsset, readAsset, remoteAsset } from './assets.js';
@@ -115,9 +116,9 @@ async function start() {
   R.impostors();
   await say('Gọi mọi người ra phố', .78);
   {
-    const [people, a350] = await Promise.all([inflateAsset(PEOPLE), inflateAsset(A350)]);
+    const [people, a350, vietjet] = await Promise.all([inflateAsset(PEOPLE), inflateAsset(A350), inflateAsset(VIETJET)]);
     await R.act.load(people);
-    const RD = buildRides(a350);
+    const RD = buildRides(a350, vietjet);
     for (const r of RD) R.act.addRide(r.name, r.outs, r.r);
     for (const [n, id, car] of PARKED) {
       const r = RD.find(v => v.name === n);

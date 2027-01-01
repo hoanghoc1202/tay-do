@@ -7,7 +7,7 @@ import { Hero } from '../src/hero.js';
 import { Fight } from '../src/fight.js';
 import { MOVES } from '../src/combatmoves.js';
 import { Airplane } from '../src/airplane.js';
-import { a350Meshes } from '../src/aircraftmodel.js';
+import { a350Meshes, a321Meshes } from '../src/aircraftmodel.js';
 import { airfieldPoint, AIRPORT_SPOT, airportPavementFloor, APRON_Y, RUNWAY_LENGTH, terminalPoint, TERMINAL_SPOT } from '../src/airfield.js';
 import { ARRIVALS_Y, DEPARTURES_Y, TICKET_DESK } from '../src/airportgate.js';
 import { terminalBlocked, terminalFloor } from '../src/airportterminal.js';
@@ -140,4 +140,32 @@ test('Đi qua cửa nhà ga mới, lên thang cuốn và tới quầy 15', () =>
   assert(terminalBlocked(...terminalPoint(19.52, 5), .3, DEPARTURES_Y));
   assert.equal(terminalFloor(...terminalPoint(0, 0), DEPARTURES_Y), ARRIVALS_Y);
   assert.equal(terminalFloor(...terminalPoint(32, -46.5), DEPARTURES_Y).toFixed(3), '5.565');
+});
+
+test('Mô hình Vietjet xuất từ Blender giữ đúng sải cánh và trục trên cả ba mức chi tiết', () => {
+  const asset = readFileSync(new URL('../data/vietjet.gz', import.meta.url));
+  const levels = a321Meshes(Uint8Array.from(gunzipSync(asset)).buffer);
+  assert(levels[0].cnt[0] > levels[1].cnt[0] && levels[1].cnt[0] > levels[2].cnt[0]);
+  for (const mesh of levels) {
+    const vertices = new Int16Array(mesh.vb);
+    const normals = new Int8Array(mesh.vb), colors = new Uint8Array(mesh.vb);
+    const windshieldSides = new Set();
+    let span = 0, nose = 0, tail = 0, noseWheel = 0;
+    for (let i = 0; i < vertices.length; i += 12) {
+      const x = vertices[i] * mesh.sc, j = i * 2;
+      span = Math.max(span, Math.abs(x));
+      const z = vertices[i + 2] * mesh.sc;
+      nose = Math.max(nose, z);
+      tail = Math.min(tail, z);
+      if (vertices[i + 1] * mesh.sc < .01) noseWheel = Math.max(noseWheel, z);
+      if (z > 18 && colors[j + 16] === 30 && colors[j + 17] === 49 && colors[j + 18] === 64) {
+        assert(x * normals[j + 8] >= 0, 'Kính buồng lái phải hướng ra ngoài');
+        windshieldSides.add(Math.sign(x));
+      }
+    }
+    assert.equal(mesh.y0, 0);
+    assert(Math.abs(span * 2 - 35.80) < .02);
+    assert(Math.abs(nose - tail - 44.51) < .02 && noseWheel > 16);
+    assert(windshieldSides.has(-1) && windshieldSides.has(1));
+  }
 });
