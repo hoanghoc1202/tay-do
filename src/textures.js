@@ -1548,6 +1548,17 @@ export async function paintAll(plates, put, progress, K = 1) {
     for(let i=0;i<S;i+=3){rc(i,0,1,S,'#a8977c');rc(0,i,S,1,'#bdac8f');}
     for(let y=8;y<S;y+=32)for(let x=8;x<S;x+=32){rc(x,y,12,1,'#99886c');rc(x,y,1,12,'#99886c');}
   });
+  await layer('AIRFIELD', 307, () => {
+    fill('#244856', G5);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fbf6e2';
+    fit('CẢNG HÀNG KHÔNG QUỐC TẾ CẦN THƠ', 492, 62, FONTS[0], 800);
+    c.fillText('CẢNG HÀNG KHÔNG QUỐC TẾ CẦN THƠ', 256, 90);
+    fit('CAN THO INTERNATIONAL AIRPORT', 400, 34, FONTS[0], 600);
+    c.fillText('CAN THO INTERNATIONAL AIRPORT', 256, 170);
+    rc(0, 256, 512, 256, '#535757'); c.fillStyle = '#f1f0e5';
+    fit('06', 222, 195, FONTS[0], 800);
+    c.fillText('06', 128, 384); c.fillText('24', 384, 384);
+  });
   await layer('NGUYENKIM', 284, () => {
     fill('#bc242e', G5);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff9df';
     fit('NGUYỄN KIM',490,90,FONTS[0],800);c.fillText('NGUYỄN KIM',256,128);

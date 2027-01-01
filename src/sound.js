@@ -125,6 +125,15 @@ export class Sound {
           this.B[k] = b;
         },
         ns = () => random() * 2 - 1;
+      mk('canhquat', 2, (samples, count, rate) => {
+        let wind = 0;
+        for (let i = 0; i < count; i++) {
+          const t = i / rate * 2 * Math.PI;
+          wind += (ns() - wind) * .1;
+          const pulse = (.5 + .5 * cos(48 * t)) ** 3 + (.5 + .5 * cos(49 * t)) ** 3;
+          samples[i] = .12 * sin(48 * t) + .12 * sin(49 * t) + (.13 + .5 * pulse) * wind;
+        }
+      });
       mk('vut', 1.5, (d, n, S) => {
         let a = 0, b = 0;
         for (let i = 0; i < n; i++) {
@@ -514,11 +523,12 @@ export class Sound {
         if (d < 70) N.push([d * .7, p, { K: { type: 'boat' }, v: 5 }]);
       }
     N.sort((a, b) => a[0] - b[0]);
-    const want = [r ? [0, 0, r] : null, ...N.slice(0, 4)];
+    const plane = foot && he.plane;
+    const want = [r || plane ? [0, 0, r || plane] : null, ...N.slice(0, 4)];
     for (let i = 0; i < 5; i++) {
       const w = want[i];
       let e = this.E[i];
-      const kind = !w ? null : w[2].kind === 'sampan' ? null : w[2].K.big && w[2].K.type === 'car' ? 'lon' : w[2].K.big ? 'rit' : w[2].K.type === 'car' ? 'hoi' : w[2].K.type === 'boat' ? 'ghe' : 'may';
+      const kind = !w ? null : w[2] === plane ? 'canhquat' : w[2].kind === 'sampan' ? null : w[2].K.big && w[2].K.type === 'car' ? 'lon' : w[2].K.big ? 'rit' : w[2].K.type === 'car' ? 'hoi' : w[2].K.type === 'boat' ? 'ghe' : 'may';
       if (e && e.k !== kind) {
         this.set(e, 0);
         const o = e;
@@ -534,7 +544,8 @@ export class Sound {
       }
       const o = w[2], sp = abs(o.v || 0), gas = i === 0 ? max(0, G.I.f) : .4;
       let rate;
-      if (i === 0 && o.K.type !== 'boat') {
+      if (kind === 'canhquat') rate = .8 + .85 * sp / 88 + .22 * gas;
+      else if (i === 0 && o.K.type !== 'boat') {
         const q = o.rpm || .2, big = kind === 'lon' || kind === 'rit';
         rate = (big ? .60 + q * 1.02 : kind === 'hoi' ? .56 + q * 1.02 : .74 + q * 1.5) + gas * .11 + (o.sliding || 0) * .12;
         rate *= (o.cut ? .82 : 1) * (o.nosOn ? 1.08 : 1);

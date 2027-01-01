@@ -16,6 +16,8 @@ import { clamp, lerp } from './util.js';
 import { makeCore } from './core.js';
 import { Life } from './life.js';
 import { Hero } from './hero.js';
+import { Airplane } from './airplane.js';
+import { STANDS } from './airport.js';
 import { Town } from './town.js';
 import { buildRides, parked, PARKED } from './rides.js';
 import { Player } from './player.js';
@@ -134,6 +136,9 @@ async function start() {
   const I = G.I = { f: 0, r: 0, up: 0, run: false, jump: false, jf: 0, jr: 0, ju: 0 };
   const K = G.K = {};
   const hero = G.hero = new Hero(G), town = G.town = new Town(G);
+  G.planes = STANDS.map((_, i) => new Airplane(i));
+  G.nearPlane = () => hero.st === 'foot' && !hero.air && P.mode === 'walk' && !G.mall.on &&
+    G.planes.find(p => p.nearby(hero) && !G.online?.occupied(p));
   const Q = [];
   G.clock = 0;
   G.after = (s, f) => Q.push([G.clock + s, f]);
@@ -141,6 +146,9 @@ async function start() {
   G.use = () => {
     if (G.intro || P.mode !== 'walk' || ui.open || G.busy) return;
     if (G.heist.pk) return G.heist.hit();
+    if (hero.plane) return hero.plane.leave(hero);
+    const plane = G.nearPlane();
+    if (plane) return plane.board(hero);
     if (hero.st === 'ride') {
       if (Math.abs(hero.ride.v) < 7) hero.leave();
       else
@@ -199,6 +207,7 @@ async function start() {
   G.toggleFly = () => {
     if (G.online?.active) return;
     if (G.mall.on) return ui.toast('Ra ngoài trời rồi mới bay được', 2000);
+    if (hero.plane) return ui.toast('Hạ cánh và xuống máy bay trước đã.', 1800);
     if (P.mode === 'walk') P.fly();
     else if (P.mode === 'boat') {
       const p = city.places.quay.at(272, 3);
@@ -245,6 +254,18 @@ async function start() {
     }
     G.quest.save();
     G.quest.had = true;
+  };
+  G.respawn = () => {
+    G.loose.drop();
+    const spot = G.online.active ? { at: [...G.online.spawn, ...SPOTS.find(s => s.id === 'ben').at.slice(2)] } : SPOTS[0];
+    G.go(spot);
+    hero.hp = hero.max;
+    hero.st1 = 100;
+    hero.b.act = null;
+    hero.b.guard = hero.b.block = 0;
+    G.fight.buf = null;
+    G.fight.safe = 0;
+    hero.invulnerableUntil = G.clock + 1.2;
   };
   G.startOnline = (name, [x, z]) => {
     mobile.begin();
@@ -447,7 +468,7 @@ async function start() {
       if (!g) return NOPAD;
       const z = v => Math.abs(v) < .14 ? 0 : (v - Math.sign(v) * .14) / .86,
         B = i => g.buttons[i]?.value || 0,
-        ride = hero.st === 'ride',
+        ride = hero.st === 'ride' || !!hero.plane,
         x = z(g.axes[0]),
         rx = z(g.axes[2]),
         ry = z(g.axes[3]),
@@ -488,10 +509,14 @@ async function start() {
         V.hour = 17.35;
       } else {
         I.f = clamp((K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) + I.jf, -1, 1);
-        const wheel = hero.st === 'ride' && P.mode === 'walk', pad = gamepad(dt);
+        const wheel = (hero.st === 'ride' || !!hero.plane) && P.mode === 'walk', pad = gamepad(dt);
         I.r = clamp((K.KeyD || wheel && K.ArrowRight ? 1 : 0) - (K.KeyA || wheel && K.ArrowLeft ? 1 : 0) + I.jr + pad.x, -1, 1);
         I.f = clamp(I.f + pad.y + (wheel ? I.jgas || 0 : 0), -1, 1);
         I.up = (K.Space || K.KeyE ? 1 : 0) - (K.KeyC || K.KeyQ ? 1 : 0) + I.ju;
+        if (hero.plane) {
+          if (I.jbrake) I.f = -1;
+          I.up = clamp(I.up + (pad.a ? 1 : 0) - (pad.b ? 1 : 0), -1, 1);
+        }
         I.jump = !!K.Space || (wheel ? I.jbrake === true : I.ju > 0) || !!pad.a;
         I.run = !!(K.ShiftLeft || pad.b || K.ShiftRight || I.jrun || G.always && hero.st !== 'ride');
         I.bolt = !!K.KeyX;
@@ -576,6 +601,8 @@ async function start() {
     A.begin(V.pos, aim.P);
     A.focus = P.mode === 'walk' && !G.free ? [hero.x + f[0] * 8, hero.y + 1, hero.z + f[1] * 8] : [V.pos[0] + f[0] * 14, 1, V.pos[2] + f[1] * 14];
     if (!G.intro && P.mode === 'walk' && !(G.phone.cam && !G.phone.self)) hero.draw(A, dt);
+    if (!G.mall.on) for (const plane of G.planes)
+      if (hero.plane === plane || !G.online.occupied(plane)) plane.draw(A, dt, hero.plane === plane);
     if (G.online.active) G.online.draw(A, dt, aim, env.night);
     town.draw(A, dt, env);
     G.hands.draw(A);

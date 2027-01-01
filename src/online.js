@@ -2,6 +2,8 @@ import { Body, headM, pal } from './anim.js';
 import { KINDS, Ride, seat } from './drive.js';
 import { cleanName, validName } from './profile.js';
 import { appearanceColors, DEFAULT_LOOK, LOOK_FIELDS, MODELS, randomLook, validLook } from './appearance.js';
+import { Airplane } from './airplane.js';
+import { STANDS } from './airport.js';
 import { MOVES } from './combatmoves.js';
 import { memorialQuiet } from './ninhkieu.js';
 
@@ -50,6 +52,13 @@ class Visitor {
     this.body.guard = target.block ? 1 : 0;
     const ride = target.ride;
     const kind = ride?.[0];
+    const stand = STANDS.findIndex((_, i) => kind === 'airplane' + i);
+    if (stand >= 0) {
+      if (this.plane?.stand !== stand) this.plane = new Airplane(stand);
+      const [, speed, grounded, pitch, roll] = ride;
+      Object.assign(this.plane, { x: this.x, y: this.y, z: this.z, yaw: this.yaw, grounded: !!grounded, v: speed, pitch, roll });
+      this.plane.draw(actors, dt, true);
+    } else this.plane = null;
     if (kind && Object.hasOwn(KINDS, kind) && KINDS[kind].type !== 'boat' && Object.hasOwn(actors.rides, kind)) {
       if (this.ride?.kind !== kind) this.ride = new Ride(kind, this.x, this.z, this.yaw, ride.slice(5));
       const vehicle = this.ride;
@@ -63,20 +72,22 @@ class Visitor {
     this.label.hidden = true;
     const radius = this.ride?.K.type === 'car' ? 3 : 1.4;
     if (Math.hypot(dx, dz) > DRAW_DISTANCE || !actors.sees(this.x, this.y + .9, this.z, radius)) return;
-    if (this.ride) this.ride.draw(actors, night);
-    const row = actors.put(actors.kind[this.model.mesh] ?? 0, this.x, this.y, this.z);
-    if (row < 0) return;
-    if (this.ride) {
-      this.body.sit(dt, seat(this.ride));
-      this.body.solve(actors.D, row, this.ride.M, dt);
-    } else {
-      this.body.foot(dt, { v: target.speed, turn: 0, acc: 0, air: target.air, vy: target.vy });
-      headM(this.yaw, 0, 0, [0, 0, 0], this.matrix);
-      this.body.solve(actors.D, row, this.matrix, dt);
+    if (!this.plane) {
+      if (this.ride) this.ride.draw(actors, night);
+      const row = actors.put(actors.kind[this.model.mesh] ?? 0, this.x, this.y, this.z);
+      if (row < 0) return;
+      if (this.ride) {
+        this.body.sit(dt, seat(this.ride));
+        this.body.solve(actors.D, row, this.ride.M, dt);
+      } else {
+        this.body.foot(dt, { v: target.speed, turn: 0, acc: 0, air: target.air, vy: target.vy });
+        headM(this.yaw, 0, 0, [0, 0, 0], this.matrix);
+        this.body.solve(actors.D, row, this.matrix, dt);
+      }
+      pal(actors.D, row, this.colors, 0);
     }
-    pal(actors.D, row, this.colors, 0);
 
-    const dy = this.y + (this.ride ? Math.max(2.1, (this.ride.K.C?.top || 1) + .45) : 2) - view.pos[1];
+    const dy = this.y + (this.ride ? Math.max(2.1, (this.ride.K.C?.top || 1) + .45) : this.plane ? 5 : 2) - view.pos[1];
     const depth = dx * aim.f[0] + dy * aim.f[1] + dz * aim.f[2];
     if (depth < .3 || depth > LABEL_DISTANCE) return;
     const scale = depth * Math.tan(view.fov / 2);
@@ -176,6 +187,7 @@ export class Online {
         this.name = message.name;
         this.id = message.id;
         this.spawn = message.spawn;
+        message.parked?.forEach((park, i) => this.parkPlane(i, park));
         this.retry = 500;
         this.lastSent = 0;
         this.previous = null;
@@ -188,6 +200,13 @@ export class Online {
           this.hud.hidden = false;
           this.labels.hidden = false;
         }
+      } else if (message.type === 'parking') {
+        this.parkPlane(message.stand, message.park);
+      } else if (message.type === 'planeBusy' && this.game.hero.plane?.stand === message.stand) {
+        const h = this.game.hero, plane = h.plane;
+        const [x, z] = plane.boardedAt;
+        this.game.P.put(x, z, plane.yaw);
+        this.game.ui.toast('Máy bay này đã có phi công. Chọn chiếc bên cạnh nhé.', 2200);
       } else if (message.type === 'players' && this.active && this.id) {
         this.receive(message.players, message.total);
       } else if (message.type === 'struck' && this.active && this.id) {
@@ -216,11 +235,22 @@ export class Online {
   receive(players, total = players.length) {
     const seen = new Set();
     for (const player of players) {
-      if (player.id === this.id) continue;
+      if (player.id === this.id) {
+        if (player.aggressor && !this.aggressor) this.game.ui.toast('Bạn đã ra tay trước. Người khác có thể đánh trả trong 20 giây.', 3200);
+        this.aggressor = !!player.aggressor;
+        continue;
+      }
       seen.add(player.id);
       let visitor = this.players.get(player.id);
       if (!visitor) this.players.set(player.id, visitor = new Visitor(player, this.labels));
+      const previous = visitor.target, kind = player.ride?.[0], type = KINDS[kind];
+      if (type && ['car', 'bike'].includes(type.type) && previous.ride?.[0] === kind &&
+          !this.game.intro && this.game.P.mode === 'walk' && !this.room() &&
+          Math.hypot(previous.x - player.x, previous.z - player.z) < 20)
+        this.game.hero.trafficImpact(visitor, player.x, player.y, player.z, player.yaw, player.ride[1], type.half, previous.x, previous.z);
       visitor.target = player;
+      const label = player.name + (player.aggressor ? ' · Có thể đánh trả' : '');
+      if (visitor.label.textContent !== label) visitor.label.textContent = label;
       visitor.updateLook(player.look);
     }
     for (const [id, visitor] of this.players) {
@@ -229,7 +259,7 @@ export class Online {
       this.players.delete(id);
     }
     if (this.id) {
-      const status = `Phòng chung · ${Math.max(seen.size + 1, total)} người`;
+      const status = `Phòng chung · ${Math.max(seen.size + 1, total)} người${this.aggressor ? ' · Đang gây sự' : ''}`;
       if (this.hudStatus.textContent !== status) this.hudStatus.textContent = status;
     }
   }
@@ -241,10 +271,24 @@ export class Online {
     return visit.on ? visit.site.id + ':' + visit.k : 'vincom:' + mall.k;
   }
 
+  parkPlane(stand, park) {
+    const plane = this.game.planes[stand];
+    if (!plane || plane === this.game.hero.plane) return;
+    plane.park();
+    if (park) [plane.x, plane.y, plane.z, plane.yaw] = park;
+  }
+
+  occupied(plane) {
+    if (!this.active) return false;
+    for (const player of this.players.values())
+      if (player.target.ride?.[0] === 'airplane' + plane.stand) return true;
+    return false;
+  }
+
   canFight() {
     const { hero, busy, P, mall } = this.game;
     return hero.st === 'foot' && hero.hp > 0 && !busy && P.mode === 'walk' &&
-      !mall.lift.in && (this.safeUntil ?? 0) <= performance.now();
+      !mall.lift.in && !(hero.invulnerableUntil > this.game.clock);
   }
 
   clearTo(x, y, z) {
@@ -301,11 +345,8 @@ export class Online {
     this.respawning = true;
     if (h.st === 'foot') h.knock(1, true);
     G.quest.fade('Bị hạ gục · Quay lại bến Ninh Kiều', () => {
-      G.go({ at: [...this.spawn, 81.1, -31.8, 5] });
-      h.b.fade(.1);
-      h.hp = h.max;
-      G.quest.bars(1);
-      this.safeUntil = performance.now() + 1200;
+      G.respawn();
+      if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ type: 'respawn' }));
       this.respawning = false;
     });
   }
@@ -314,14 +355,15 @@ export class Online {
     const socket = this.socket;
     if (!this.active || !this.id || socket?.readyState !== WebSocket.OPEN || now - this.lastSent < SEND_MS || socket.bufferedAmount > 4096) return;
     const hero = this.game.hero;
-    const vehicle = hero.st === 'ride' ? hero.ride : null;
+    const plane = hero.plane;
+    const vehicle = plane || (hero.st === 'ride' ? hero.ride : null);
     const round = v => Math.round(v * 100) / 100;
     const yaw = vehicle?.yaw ?? hero.yaw;
     const heading = Math.atan2(Math.sin(yaw), Math.cos(yaw));
     const state = vehicle
       ? [vehicle.x, vehicle.y, vehicle.z, heading, 0, 0].map(round)
       : [hero.x, hero.y, hero.z, heading, hero.v, hero.vy].map(round);
-    const ride = vehicle
+    const ride = plane ? ['airplane' + plane.stand, round(plane.v), Number(plane.grounded), round(plane.pitch), round(plane.roll), ...plane.col] : vehicle
       ? [vehicle.kind, ...[vehicle.v, vehicle.steer, vehicle.pitch, vehicle.roll, ...vehicle.col].map(round)]
       : null;
     const foot = this.canFight(), act = hero.b.act;

@@ -48,6 +48,7 @@ export class Hero {
     this.cc = [0, 1.5, 0];
     this.hp = 100;
     this.st1 = 100;
+    this.contacts = new WeakSet();
     this.combo = 0;
     this.steps = [];
     this.pal = [[1, 1, 1], [.86, .82, .74], [1, 1, 1], [.046, .036, .031], [1, 1, 1], [1, 1, 1], [.45, .03, .04], [.5, .6, .7]];
@@ -58,6 +59,13 @@ export class Hero {
     this.hidden = false;
   }
   place(x, z, yaw, y = 0) {
+    if (this.ride) {
+      this.ride.rider = null;
+      this.ride.on = false;
+    }
+    this.plane?.release();
+    this.plane = null;
+    this.px = this.pz = 0;
     this.x = x;
     this.z = z;
     this.y = y;
@@ -114,8 +122,9 @@ export class Hero {
     this.quiet += dt;
     const st = this.st;
     this.steps.length = 0;
-    if (this.hp < (this.max || 100) && (this.hurt = (this.hurt || 0) + dt) > 5) this.hp = min(this.max || 100, this.hp + dt * 6);
-    if (st === 'foot') this.onFoot(dt, I);
+    if (this.hp > 0 && this.hp < (this.max || 100) && (this.hurt = (this.hurt || 0) + dt) > 5) this.hp = min(this.max || 100, this.hp + dt * 6);
+    if (st === 'pilot') this.plane.step(this, dt, I);
+    else if (st === 'foot') this.onFoot(dt, I);
     else if (st === 'swim') this.swimming(dt, I);
     else if (st === 'climb') this.climbing(dt);
     else if (st === 'fall') this.fallen(dt);
@@ -381,7 +390,25 @@ export class Hero {
     this.lookAt(dt);
     headM(this.yaw, 0, 0, [0, 0, 0], this.M);
   }
+  // Test the path travelled since the last vehicle update, including reverse gear.
+  trafficImpact(id, x, y, z, yaw, speed, half, oldX = x, oldZ = z) {
+    const dx = x - oldX, dz = z - oldZ, travel = dx * dx + dz * dz;
+    const t = travel > 0 && travel < 20 ** 2 ? clamp(((this.x - oldX) * dx + (this.z - oldZ) * dz) / travel, 0, 1) : 1;
+    const hx = this.x - (oldX + t * dx), hz = this.z - (oldZ + t * dz);
+    const s = sin(yaw), c = cos(yaw);
+    if (abs(y - this.y) > 1.35 || abs(hx * c - hz * s) > half[0] + RAD ||
+        abs(hx * s + hz * c) > half[1] + RAD) {
+      this.contacts.delete(id);
+      return;
+    }
+    if (abs(speed) < 2 || this.contacts.has(id) || this.st !== 'foot' || this.G.busy || this.invulnerableUntil > this.G.clock || !this.hp) return;
+    this.contacts.add(id);
+    this.damage(clamp(Math.round(abs(speed) * 2.5), 5, 75));
+    this.knock(min(8, abs(speed) * .65), true, yaw + (speed < 0 ? PI : 0));
+    this.G.snd?.('body', 1);
+  }
   damage(n) {
+    if (this.hp <= 0 || this.invulnerableUntil > this.G.clock || !(n > 0)) return;
     this.hp -= n;
     this.hurt = 0;
     this.shake = min(1, this.shake + n * .02);
@@ -775,6 +802,7 @@ export class Hero {
   }
   // ---- draw
   draw(A, dt) {
+    if (this.plane) return;
     const s = this.st, b = this.b;
     let ox = 0, oy = 0, oz = 0;
     if (this.ride && this.ride.kind === 'sampan' && (s === 'ride' || s === 'in')) {
@@ -810,6 +838,7 @@ export class Hero {
     this.quiet = 0;
   }
   camera(dt, V, I) {
+    if (this.plane) return this.plane.camera(this, dt, V);
     const W = this.W,
       r = this.ride && (this.st === 'ride' || this.st === 'in' || this.st === 'out') ? this.ride : null,
       sw = this.st === 'swim',
