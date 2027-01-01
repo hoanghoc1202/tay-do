@@ -1,5 +1,5 @@
 // Vehicles you can ride: motorbikes, cars, boats. Parts: 0 body, 1.. wheels, fork, door, each turned by the game.
-import { airplaneMesh, AIRCRAFT_MODELS, AIRCRAFT_RADIUS } from './aircraftmodel.js';
+import { airplaneMesh, airplaneCabin, AIRCRAFT_MODELS, AIRCRAFT_RADIUS } from './aircraftmodel.js';
 import { L } from './layers.js';
 import { F, G, MB, Frame } from './mesh.js';
 import { loft, hull, bike as bikeFar, car as carFar } from './models.js';
@@ -605,6 +605,18 @@ export function buildRides() {
       return tidy(m.out(), m.keep);
     }) });
   AIRCRAFT_MODELS.forEach((name, i) => mk(name, 1250, (m, lod) => airplaneMesh(m, lod, { pod, loft }, i), AIRCRAFT_RADIUS));
+  mk('airplane-cabin', 1450, airplaneCabin, 15);
+  mk('airport-bag', 12000, m => {
+    const H = new Frame(m, 0, 0, 0, 1);
+    m.mat(L.METAL, [63, 104, 115], F.SHINY);
+    H.box(-.16, .16, .10, .63, -.105, .105);
+    m.mat(L.WHITE, [44, 48, 53]);
+    for (const u of [-.115, .115]) {
+      H.box(u - .025, u + .025, .013, .115, -.07, .07);
+      H.box(u - .009, u + .009, .61, .83, .035, .055);
+    }
+    H.box(-.13, .13, .82, .85, .027, .065);
+  }, .55);
   for (const k in MOTO) mk(k, 8000, (m, l) => moto(m, k, l, { pod, tyre, fender, loft }), 1.15);
   mk('tiem', 3000, (m, l) => tiem(m, l, { L, F, G, Frame, W }), 6.5);
   mk('pkl', 8000, (m, l) => pkl(m, l, { pod, tyre, fender }), 1.2);

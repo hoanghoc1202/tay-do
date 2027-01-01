@@ -4,7 +4,9 @@ import { clamp } from './util.js';
 import { BRIDGE_ROOTS } from './airfielddata.js';
 import { airfieldLocal, airfieldPoint, terminalPoint, TERMINAL, TOWER, fx, fz } from './airfield.js';
 
-const GROUND = .12, UPPER = 5.6, DROPOFF = 8.2;
+import { AIRPORT_GATES, CHECKPOINT, DEPARTURES_Y as UPPER, SECURE_EXIT, SECURE_WALLS, TICKET_DESK } from './airportgate.js';
+
+const GROUND = .12, DROPOFF = 8.2;
 const roofMetal = [191, 208, 211], steel = [135, 151, 157], glazing = [99, 148, 151];
 const ramps = [-77, 77], rampWidth = 3;
 const deck = [
@@ -64,7 +66,9 @@ export function terminalFloor(x, z, y) {
 export function terminalBlocked(x, z, r, y) {
   if (!nearTerminal(x, z)) return false;
   const [u, v] = terminalLocal(x, z);
-  if (v < -1 || v > 96 || Math.abs(u) > 102 || y > 9.2) return false;
+  if (v < -1 || v > 96 || Math.abs(u) > 102) return false;
+  if (y > UPPER - .65 && y < 12 && SECURE_WALLS.some(b => inBox(u, v, b, r))) return true;
+  if (y > 9.2) return false;
   if (v > 80 && v < 95 && Math.abs(Math.abs(u) - 8) < .11 + r && y > dropoffY(v) - .46) return true;
   const upper = y > UPPER - .65;
   if ((upper ? upperFacade : facade).some(b => inBox(u, v, b, r))) return true;
@@ -233,6 +237,39 @@ function terminalInterior(m, H, lamp) {
   }
 }
 
+function passengerFacilities(m, H) {
+  const [entry] = CHECKPOINT, [exit] = SECURE_EXIT;
+  const partition = SECURE_WALLS[0], slots = [entry, exit];
+  m.mat(L.BANKGLASS, [92, 139, 154], F.SHINY);
+  H.box(partition[0], entry - 1.3, UPPER, UPPER + 3.25, 22, 22.12, 'fb');
+  H.box(entry + 1.3, exit - 1.05, UPPER, UPPER + 3.25, 22, 22.12, 'fb');
+  H.box(exit + 1.05, partition[1], UPPER, UPPER + 3.25, 22, 22.12, 'fb');
+  for (const [a, b, v0, v1] of SECURE_WALLS.slice(1)) H.box(a, b, UPPER, UPPER + 3.25, v0, v1, 'lr');
+  m.mat(L.METAL, [164, 192, 203]);
+  for (let u = 10; u <= 73; u += 2.1) {
+    if (slots.some(a => Math.abs(u - a) < 1.12)) continue;
+    H.box(u - .035, u + .035, UPPER, UPPER + 3.26, 21.91, 22.19);
+  }
+  for (const [i, u] of slots.entries()) {
+    const r = i ? 1.05 : 1.3;
+    H.box(u - r - .17, u - r, UPPER, UPPER + 2.7, 21.65, 22.43);
+    H.box(u + r, u + r + .17, UPPER, UPPER + 2.7, 21.65, 22.43);
+    H.box(u - r - .17, u + r + .17, UPPER + 2.6, UPPER + 2.77, 21.65, 22.43);
+  }
+  const signs = [
+    [TICKET_DESK[0], 32, UPPER + 2.85, 0, 3.4],
+    [entry, 22.44, UPPER + 2.78, 1, 2.3],
+    [exit, 21.64, UPPER + 2.78, 2, 1.4],
+    ...AIRPORT_GATES.map(({ point: [u] }, i) => [u, 2, UPPER + 2.43, i + 3, 2.15])
+  ];
+  m.mat(L.AIRPORTOPS, [255, 255, 255], F.SIGN, 127);
+  for (const [u, v, y, row, w] of signs) {
+    const top = 1 - row / 8, bottom = top - .125;
+    if (row === 2) H.back(u - w, u + w, y, y + .62, v, .002, bottom + .002, .998, top - .002);
+    else H.front(u - w, u + w, y, y + .72, v, .002, bottom + .002, .998, top - .002);
+  }
+}
+
 function bridges(m) {
   const segment = (a, b, w) => {
     const [x, z] = airfieldPoint(...a), [ex, ez] = airfieldPoint(...b), d = Math.hypot(ex - x, ez - z);
@@ -261,6 +298,7 @@ export function terminalMeshes({ fin, solid, lamp }) {
   const H = new Frame(m, ...terminalPoint(0, 0), -fz, fx);
   terminalShell(m, H, lamp);
   terminalInterior(m, H, lamp);
+  passengerFacilities(m, H);
   bridges(m);
   const tower = new MB(...airfieldPoint(...TOWER), 145);
   const T = new Frame(tower, ...airfieldPoint(...TOWER), fx, fz);

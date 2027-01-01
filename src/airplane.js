@@ -20,6 +20,10 @@ export class Airplane {
     this.grounded = true;
   }
   release() {
+    if (this.service) {
+      if (this.pilotOwned && (!this.grounded || this.v > 1)) this.retired = true;
+      return;
+    }
     if (!this.grounded || this.v > 1) this.park();
     this.v = 0;
   }
@@ -36,17 +40,23 @@ export class Airplane {
     return this.grounded && this.v < 1 && Math.abs(h.y - this.y) < 1.5 && Math.hypot(h.x - this.x, h.z - this.z) < 8;
   }
   board(h) {
+    this.attach(h, 'pilot');
+    h.G.ui.toast(h.G.touchy ? 'Ga để tăng tốc. Giữ Lên để cất cánh, dùng cần trái để rẽ.' :
+      'W/S tăng, giảm tốc · A/D rẽ · giữ Space để cất cánh · C hạ độ cao', 6200);
+  }
+  attach(h, role) {
     h.G.loose.drop();
     this.boardedAt = [h.x, h.z];
     h.plane = this;
-    h.st = 'pilot';
+    h.st = role;
     h.b.act = null;
     h.hidden = true;
-    h.cy = this.yaw;
-    h.cp = -.18;
+    h.cy = this.yaw + (role === 'passenger' ? 1.37 : 0);
+    h.cp = role === 'passenger' ? .015 : -.18;
+    h.quiet = 0;
+    if (role === 'passenger') this.lastCabinYaw = this.yaw;
+    else this.v = Math.min(this.v, 88);
     this.sync(h);
-    h.G.ui.toast(h.G.touchy ? 'Ga để tăng tốc. Giữ Lên để cất cánh, dùng cần trái để rẽ.' :
-      'W/S tăng, giảm tốc · A/D rẽ · giữ Space để cất cánh · C hạ độ cao', 6200);
   }
   leave(h) {
     if (!this.grounded || this.v > 1) return h.G.ui.toast('Hạ cánh và dừng hẳn rồi mới xuống máy bay.', 1900);
@@ -114,6 +124,18 @@ export class Airplane {
     h.damage(h.max);
   }
   camera(h, dt, V) {
+    if (h.st === 'passenger') {
+      const heading = this.yaw - (this.lastCabinYaw ?? this.yaw);
+      h.cy += Math.atan2(Math.sin(heading), Math.cos(heading));
+      this.lastCabinYaw = this.yaw;
+      headM(this.yaw, this.pitch, this.roll, [0, 0, 0], this.M);
+      V.pos = [this.x + this.M[0] * 1.23 + this.M[1] * 3.71 + this.M[2] * 2.87,
+        this.y + this.M[4] * 1.23 + this.M[5] * 3.71 + this.M[6] * 2.87,
+        this.z + this.M[8] * 1.23 + this.M[9] * 3.71 + this.M[10] * 2.87];
+      V.yaw = h.cy; V.pitch = h.cp; V.fov = 1.10; V.near = .055;
+      h.inCab = true;
+      return;
+    }
     if (h.quiet > .7) {
       const delta = this.yaw - h.cy;
       h.cy += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-4 * dt));
@@ -123,9 +145,9 @@ export class Airplane {
     V.yaw = h.cy; V.pitch = h.cp; V.fov = 1.04; V.near = .3;
     h.inCab = false;
   }
-  draw(A) {
+  draw(A, cabin = false) {
     if (Math.hypot(this.x - A.cam[0], this.y - A.cam[1], this.z - A.cam[2]) > 1400) return;
-    const row = A.put(A.rides[this.model], this.x, this.y, this.z, AIRCRAFT_RADIUS);
+    const row = A.put(A.rides[cabin ? 'airplane-cabin' : this.model], this.x, this.y, this.z, AIRCRAFT_RADIUS);
     if (row < 0) return;
     headM(this.yaw, this.pitch, this.roll, [0, 0, 0], this.M);
     A.D.set(this.M, row);

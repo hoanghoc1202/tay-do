@@ -17,6 +17,7 @@ import { makeCore } from './core.js';
 import { Life } from './life.js';
 import { Hero } from './hero.js';
 import { Airplane } from './airplane.js';
+import { AirportService } from './airportservice.js';
 import { STANDS } from './airfield.js';
 import { Town } from './town.js';
 import { buildRides, parked, PARKED } from './rides.js';
@@ -138,7 +139,8 @@ async function start() {
   const hero = G.hero = new Hero(G), town = G.town = new Town(G);
   G.planes = STANDS.map((_, i) => new Airplane(i));
   G.nearPlane = () => hero.st === 'foot' && !hero.air && P.mode === 'walk' && !G.mall.on &&
-    G.planes.find(p => p.nearby(hero) && !G.online?.occupied(p));
+    (G.planes.find(p => p.nearby(hero) && !G.online?.occupied(p)) ??
+      (G.airport?.privatePlane?.nearby(hero) ? G.airport.privatePlane : null));
   const Q = [];
   G.clock = 0;
   G.after = (s, f) => Q.push([G.clock + s, f]);
@@ -146,6 +148,7 @@ async function start() {
   G.use = () => {
     if (G.intro || P.mode !== 'walk' || ui.open || G.busy) return;
     if (G.heist.pk) return G.heist.hit();
+    if (hero.st === 'passenger') return G.airport.takeControl();
     if (hero.plane) return hero.plane.leave(hero);
     const plane = G.nearPlane();
     if (plane) return plane.board(hero);
@@ -175,11 +178,13 @@ async function start() {
   G.interact = () => {
     if (G.intro || ui.open || G.busy || P.mode !== 'walk') return;
     if (G.heist.pk) return G.heist.smash();
+    if (hero.plane) return;
     if (G.mall.on && (G.mall.lift.key('KeyE') || G.mall.cine.key('KeyE'))) return;
-    if (G.online?.active) return;
+    if (G.airport.interact() || G.online?.active) return;
     if (G.quest.dl || !G.rooms.use() && (G.mall.on || !G.heist.enter())) G.talk?.();
   };
   G.go = s => {
+    if (hero.st === 'passenger') return ui.toast('Bạn đang ở trên máy bay. Hãy chờ máy bay về nhà ga.');
     if (G.online?.active ? !s.at : s.onlineOnly) return;
     G.mall.quit();
     if (s.fly) P.fly(...s.fly.slice(0, 3), s.fly[3] * D, s.fly[4] * D);
@@ -192,6 +197,7 @@ async function start() {
     ui.sync();
   };
   G.goTo = (x, z) => {
+    if (hero.st === 'passenger') return ui.toast('Bạn đang ở trên máy bay. Hãy chờ máy bay về nhà ga.');
     G.mall.quit();
     const q = G.quest?.cur?.s;
     if (q && (q.time || q.race || q.follow || q.fare)) {
@@ -296,6 +302,7 @@ async function start() {
   G.loose = new Loose(G);
   G.hands = new Hands(G);
   G.online = new Online(G);
+  G.airport = new AirportService(G);
   W.grass = (x, z) => {
     const t = W.city.landAt(x, z);
     if (t !== 0 && t !== 2 && t !== 4) return false;
@@ -348,7 +355,8 @@ async function start() {
       else if (c === 'KeyR') G.sound.next();
       else if (c === 'KeyB') ui.act('fly');
       else if (c === 'KeyF') G.use?.();
-      else if (c === 'KeyE') { if (!G.online.active && !G.rooms.use() && (G.mall.on || !G.heist.enter())) G.talk?.(); } else if (c === 'KeyV') {
+      else if (c === 'KeyE') G.interact();
+      else if (c === 'KeyV') {
         if (hero.st === 'ride' && hero.ride.K.type !== 'boat' && (hero.hood || hero.ck > 1.3)) { // far, driver's seat, bonnet, near
           hero.hood = !hero.hood ? 2 : hero.hood === 2 ? 1 : 0;
           if (!hero.hood) hero.ck = .62;
@@ -479,12 +487,7 @@ async function start() {
         };
       if (rx || ry) look(rx * Math.abs(rx) * dt * 3, ry * Math.abs(ry) * dt * 2);
       press(3, () => G.use());
-      press(2, () => {
-        if (ride) return;
-        if (G.mall.on && (G.mall.lift.key('KeyE') || G.mall.cine.key('KeyE'))) return;
-        if (G.online.active) return;
-        if (G.quest.dl) G.quest.talk(); else if (!G.rooms.use() && (G.mall.on || !G.heist.enter())) G.talk?.();
-      });
+      press(2, () => { if (!ride) G.interact(); });
       press(8, () => ui.act('map'));
       press(9, () => ui.act('job'));
       press(11, () => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyV' })));
@@ -548,6 +551,7 @@ async function start() {
     }
     G.clock += dt;
     for (let i = Q.length; i--;) if (Q[i][0] <= G.clock) Q.splice(i, 1)[0][1]();
+    G.airport.step(dt);
     if (!G.free && !G.intro) {
       if (P.mode === 'walk') {
         if (G.mall.on) G.mall.lift.steer(I);
@@ -594,6 +598,7 @@ async function start() {
       env.cab = 1;
       env.exp *= 1.14;
     }
+    if (hero.st === 'passenger') env.cab = 1;
     G.rooms.light(env);
     const pr = G.dpr || Math.min(devicePixelRatio || 1, compact ? 1 : touchy ? (R.qn === 'low' ? 1.2 : 1.35) : 1.5);
     R.size(innerWidth * pr | 0, innerHeight * pr | 0, R.q.scale * G.dyn);
@@ -601,8 +606,11 @@ async function start() {
     A.begin(V.pos, aim.P);
     A.focus = P.mode === 'walk' && !G.free ? [hero.x + f[0] * 8, hero.y + 1, hero.z + f[1] * 8] : [V.pos[0] + f[0] * 14, 1, V.pos[2] + f[1] * 14];
     if (!G.intro && P.mode === 'walk' && !(G.phone.cam && !G.phone.self)) hero.draw(A, dt);
-    if (!G.mall.on) for (const plane of G.planes)
-      if (hero.plane === plane || !G.online.occupied(plane)) plane.draw(A);
+    if (!G.mall.on) {
+      for (const plane of G.planes)
+        if (hero.plane === plane || !G.online.occupied(plane)) plane.draw(A);
+      G.airport.draw(A, dt, env);
+    }
     if (G.online.active) G.online.draw(A, dt, aim, env.night);
     town.draw(A, dt, env);
     G.hands.draw(A);

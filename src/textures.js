@@ -1588,6 +1588,18 @@ export async function paintAll(plates, put, progress, K = 1) {
       rc(i * 57 + 17, 493, 23, 3, '#72a0b1');
     }
   });
+  await layer('AIRPORTOPS', 311, () => {
+    fill('#074861', G5);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const [i, vi, en] of [
+      [0, 'VÉ MÁY BAY', 'TICKETS'], [1, 'AN NINH', 'SECURITY'], [2, 'LỐI RA', 'EXIT'],
+      [3, 'CỬA 4', 'GATE 4'], [4, 'CỬA 5', 'GATE 5']
+    ]) {
+      rc(0, i * 64, 512, 3, '#64b6c7');
+      c.fillStyle = '#f7f7ea'; fit(vi, 445, 41, FONTS[0], 800); c.fillText(vi, 256, i * 64 + 24);
+      c.fillStyle = '#b8dfe3'; fit(en, 445, 16, FONTS[0], 650); c.fillText(en, 256, i * 64 + 51);
+    }
+  });
   const lotus = (x, y, size) => {
     c.save(); c.translate(x, y); c.scale(size, size); c.fillStyle = '#eabb57';
     for (const angle of [-1.17, -.64, 0, .64, 1.17]) {

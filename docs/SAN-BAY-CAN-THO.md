@@ -2,6 +2,10 @@
 
 Mở **P → Bình Thủy → Nhà ga sân bay Cần Thơ** để vào sảnh đến. Hai lối dốc trong nhà ga dẫn lên sảnh đi với 24 quầy, khu chờ và lối ra đường đón trả khách tầng trên. Chọn **Sân bay Cần Thơ** để tới sân đỗ và lên máy bay bằng **F**. Từ sân đỗ, lăn bánh theo vạch vàng đường lăn S4 ra đường băng 06/24.
 
+Ở tầng 2, đến quầy 15 và bấm **E** để mua vé tham quan khứ hồi giá 350.000 đồng. Đi theo biển **An ninh**, bấm **E** và đợi kiểm tra vé. Vào khu chờ, đợi cửa 4 hoặc 5 mở rồi bấm **E** cạnh cửa. Trên điện thoại, dùng nút tương tác tương ứng. Máy bay sẽ lăn bánh, cất cánh, bay một vòng qua Cần Thơ, hạ cánh và trả bạn về sảnh đến. Khi ngồi ghế cửa sổ, có thể bấm **F** hoặc chạm **Nhận quyền lái** để tự lái chiếc máy bay đó.
+
+Hai chuyến bay chạy lệch lịch để thay nhau dùng đường băng. Lịch và vé trong phòng chung được mô phỏng riêng trên từng máy. Vé chơi đơn dùng tiền trong bàn chơi, còn phòng chung dùng số dư của phiên.
+
 Mô hình dùng tọa độ hai đầu đường băng trong AIP Việt Nam và kích thước 3.000 × 45 m. Đường lăn, sân đỗ và vị trí nhà ga được đặt trong cùng hệ tọa độ với bản đồ thành phố. Ảnh vệ tinh và ảnh báo chí giúp đối chiếu bố cục, mái và mặt dựng kính, sân trước và cầu ống lồng. Mặt bằng bên trong là bản dựng từ ảnh công khai. Độ cao và vị trí một số chi tiết nội thất được ước lượng để có thể đi bộ trong game. Cả hai màu sơn dùng chung mẫu Airbus A321 theo kích thước công bố, với nhận diện Vietnam Airlines và VietJet Air dựng bằng hình học và họa tiết vẽ.
 
 - [Sơ đồ và thông số sân bay VVCT trong AIP Việt Nam](https://aim.vatm.vn/images/stories/vnaic.vn/SanPhamDichVu/AIPVietNam/AIP/2026-03-19-AIRAC/html/eAIP/VV-AD-2.VVCT-en-GB.html)

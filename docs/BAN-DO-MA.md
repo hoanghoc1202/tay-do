@@ -15,7 +15,8 @@ Mọi tệp nằm trong `src`.
 | Hình dáng xe máy | `motodata.js` (số đo), `moto.js` (dựng) |
 | Ghế phi công online, đồng bộ vị trí đỗ | `airframes.mjs`, `../api/online.mjs` |
 | Máy bay hai động cơ, cánh quạt, điều khiển bay | `airplane.js` |
-| Sân bay Cần Thơ, sân đỗ và đường băng 06/24 theo [OurAirports](https://ourairports.com/airports/VVCT/) | `airport.js` |
+| Sân bay Cần Thơ, đường băng 06/24, sân đỗ và nhà ga | `airfield.js`, `airfielddata.js`, `airport.js`, `airportterminal.js` |
+| Sân bay hoạt động: vé, an ninh, cửa lên máy bay, lịch bay, khách và xe đưa đón | `airportgate.js`, `airportservice.js`, `airporttraffic.js`; khoang hành khách trong `aircraftmodel.js` |
 | Nhân vật Học và camera | `hero.js` |
 | Ăn uống, thay đồ, đồ trong nhà, mua hàng rong | `hands.js` (động tác ở `anim.js`, đoạn `acts`), hình đồ vật cầm tay ở `gear.js` |
 | Mặt, tóc, dáng của Học | `tools/cast.mjs` (mục `hoc`), rồi chạy `node tools/people.mjs hoc` và `node tools/pack-people.mjs --only hoc` |
