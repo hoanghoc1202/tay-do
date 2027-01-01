@@ -172,7 +172,8 @@ export class AirportService {
     if (!this.canBoard(flight)) return G.ui.toast('Cửa chưa mở. Hãy đợi chuyến kế tiếp trong phòng chờ.');
     this.passenger = { flight, wallet: this.wallet };
     flight.plane.attach(G.hero, 'passenger');
-    G.ui.toast('Bạn đang ngồi ghế cửa sổ. Bấm F nếu muốn nhận quyền lái.');
+    G.ui.toast(G.touchy ? 'Bạn đang ngồi ghế cửa sổ. Chạm Nhận quyền lái để tự lái.' :
+      'Bạn đang ngồi ghế cửa sổ. Bấm F nếu muốn nhận quyền lái.');
   }
   takeControl() {
     const G = this.G, p = this.passenger;
