@@ -11,7 +11,7 @@ export function makeCore(post) {
       adorn(city);
       post({ ready: 1 });
       if (d.marks) {
-        const M = landmarks(city), tr = [];
+        const M = landmarks(city, d.airport), tr = [];
         for (const m of M.list) tr.push(m.vb, m.ib);
         post({ marks: M }, tr);
       }

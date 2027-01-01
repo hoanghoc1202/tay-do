@@ -3,7 +3,7 @@ import { L } from './layers.js';
 import { triangulate } from './poly.js';
 import { PARKING_LINES, TAXIWAYS } from './airfielddata.js';
 import { terminalMeshes } from './airportterminal.js';
-import { airfieldPoint, AIRFIELD_PAVING, ORIGIN, polygonRing, rect, ribbon, RUNWAY_LENGTH, fx, fz } from './airfield.js';
+import { airfieldPoint, AIRFIELD_PAVING, ORIGIN, polygonRing, rect, ribbon, RUNWAY_LENGTH, TERMINAL, TERMINAL_PLAN, fx, fz } from './airfield.js';
 
 const paints = {
   stopway: [L.ASPHALT, [112, 115, 115], .059, '#606668'],
@@ -11,16 +11,11 @@ const paints = {
   apron: [L.CONCRETE, [164, 180, 191], .080, '#b7b4a7'],
   forecourt: [L.PAVE, [178, 181, 176], .052, '#969d91'],
   parking: [L.ASPHALT, [119, 124, 122], .057, '#757b78'],
-  pond: [L.WHITE, [50, 111, 107], .063, '#367470'],
+  terminal: [L.CONCRETE, [198, 209, 211], .052, '#bfcdcd'],
   runway: [L.ASPHALT, [138, 143, 146], .080, '#656968']
 };
 const white = [238, 240, 223], yellow = [245, 193, 51];
 const apronLane = rect(-366, -350, 1470, 1670);
-const landside = [
-  [rect(-459, -424, 1464, 1675), 'forecourt'],
-  [rect(-564, -503, 1500, 1647), 'parking'],
-  [[[-578, 1539], [-569, 1528], [-564, 1539], [-564, 1617], [-568, 1629], [-577, 1619]], 'pond']
-];
 
 function polygon(m, points, y) {
   const { P, T } = triangulate({ o: polygonRing(points), h: [] });
@@ -46,7 +41,7 @@ function mark(m, points, width, color, y = .108) {
 }
 function surface(m, points, kind, offset = 0) {
   const [layer, color, y] = paints[kind];
-  m.mat(layer, color, kind === 'pond' ? F.SHINY : F.WET | F.ROAD);
+  m.mat(layer, color, F.WET | F.ROAD);
   polygon(m, points, y + offset);
 }
 const paintRect = (H, a, b, c, d, y = .112) => H.top(a, b, y, c, d);
@@ -62,14 +57,18 @@ export function drawAirportMap(g, X, Z) {
     g.closePath();
     g.fill();
   };
-  for (const [p, k] of [...AIRFIELD_PAVING, ...landside]) fill(p, k);
+  for (const [p, k] of AIRFIELD_PAVING) fill(p, k);
   fill(rect(-22.5, 22.5, 0, RUNWAY_LENGTH), 'runway');
   fill(apronLane, 'parking');
-  fill(rect(-425, -370, 1470, 1670), 'forecourt');
-  fill(rect(-450, -425, 1526, 1619), 'forecourt');
+  const [u, v] = TERMINAL;
+  fill(rect(u - 135, u - 43, v - 92, v + 92), 'forecourt');
+  fill(rect(u - 112, u - 57, v - 67, v + 67), 'parking');
+  const outline = [];
+  for (let i = 0; i < TERMINAL_PLAN.length; i += 2) outline.push([u + TERMINAL_PLAN[i + 1], v + TERMINAL_PLAN[i]]);
+  fill(outline, 'terminal');
 }
 
-export function airportMeshes({ fin, solid, lamp }) {
+export function airportMeshes({ fin, lamp }, buffer) {
   const list = [];
   // Small meshes retain centimetre precision and can be culled individually.
   for (let v = 0, i = 0; v < RUNWAY_LENGTH; v += 250, i++) {
@@ -152,20 +151,6 @@ export function airportMeshes({ fin, solid, lamp }) {
   }
   list.push(fin(a, 'san-do-can-tho', 2800));
 
-  const l = new MB(...airfieldPoint(-517, 1574), 170), H = new Frame(l, ...ORIGIN, fx, fz);
-  for (const [p, kind] of landside) surface(l, p, kind);
-  l.mat(L.WHITE, [225, 229, 221], F.WET);
-  for (let v = 1510; v < 1642; v += 2.75)
-    for (const u of [-559, -537, -517]) paintRect(H, u, u + 5.2, v, v + .10);
-  l.mat(L.METAL, [178, 187, 185]);
-  for (let u = -462; u > -476; u -= 4) {
-    const [x, z] = airfieldPoint(u, 1609);
-    l.cyl(x, .08, z, .087, 8.88, .047, 8);
-  }
-  l.mat(L.WHITE, [218, 49, 51]);
-  H.front(-473.9, -471.1, 6.8, 8.25, 1609);
-  H.back(-473.9, -471.1, 6.8, 8.25, 1608.98);
-  list.push(fin(l, 'tien-san-can-tho', 2200));
-  list.push(...terminalMeshes({ fin, solid, lamp }));
+  list.push(...terminalMeshes({ fin, lamp }, buffer));
   return list;
 }

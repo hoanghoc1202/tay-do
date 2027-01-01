@@ -1,6 +1,6 @@
 import { Airplane } from './airplane.js';
-import { airfieldPoint, APRON_Y, STAND_YAW, terminalPoint } from './airfield.js';
-import { AIRPORT_GATES, ARRIVALS_EXIT, CHECKED_ENTRY, CHECKPOINT, DEPARTURES_Y, gateDistance, PUBLIC_EXIT, SECURE_EXIT, TICKET_DESK } from './airportgate.js';
+import { airfieldPoint, APRON_Y, STAND_YAW, TERMINAL_CENTER, terminalPoint } from './airfield.js';
+import { AIRPORT_GATES, ARRIVALS_EXIT, ARRIVALS_Y, CHECKED_ENTRY, CHECKPOINT, DEPARTURES_Y, gateDistance, PUBLIC_EXIT, SECURE_EXIT, TICKET_COUNTERS } from './airportgate.js';
 import { AirportTraffic } from './airporttraffic.js';
 import { vnd } from './money.js';
 
@@ -88,12 +88,12 @@ export class AirportService {
   get wallet() { return this.G.online.active ? this.onlinePass : this.G.quest.s; }
   get ticket() { return this.wallet.airportPass; }
   near(h = this.G.hero) {
-    return Math.abs(h.x + 8340) < 170 && Math.abs(h.z + 5260) < 145;
+    return Math.hypot(h.x - TERMINAL_CENTER[0], h.z - TERMINAL_CENTER[1]) < 160;
   }
   options(h = this.G.hero) {
     const G = this.G;
     if (G.mall.on || G.P.mode !== 'walk' || h.st !== 'foot' || h.air || !this.near(h) || Math.abs(h.y - DEPARTURES_Y) > .7) return null;
-    if (closeTo(h, TICKET_DESK)) return { kind: 'desk', label: this.ticket ? 'Xem vé và lịch bay' : 'Mua vé máy bay' };
+    if (TICKET_COUNTERS.some(p => closeTo(h, p))) return { kind: 'desk', label: this.ticket ? 'Xem vé và lịch bay' : 'Mua vé máy bay' };
     if (closeTo(h, CHECKPOINT)) return { kind: 'security', label: 'Qua cổng an ninh' };
     if (closeTo(h, SECURE_EXIT)) return { kind: 'exit', label: 'Ra lại sảnh đi' };
     const gate = AIRPORT_GATES.findIndex(g => closeTo(h, g.point));
@@ -196,7 +196,7 @@ export class AirportService {
     // Detach before placing the hero so the scheduled airframe stays at its gate.
     this.G.hero.plane = null;
     this.passenger = null;
-    this.moveTo(ARRIVALS_EXIT, .12);
+    this.moveTo(ARRIVALS_EXIT, ARRIVALS_Y);
     this.finishTicket(p.wallet);
     this.G.ui.toast('Đã đến Cần Thơ. Mời bạn ra sảnh đến.');
   }
@@ -220,7 +220,7 @@ export class AirportService {
     if (this.privatePlane?.retired) this.privatePlane = null;
     if (G.ui.open === 'airport') this.updateBoard();
     const c = G.V.pos;
-    if (Math.hypot(c[0] + 8340, c[2] + 5260) < 850)
+    if (Math.hypot(c[0] - TERMINAL_CENTER[0], c[2] - TERMINAL_CENTER[1]) < 850)
       this.traffic.step(dt, this.time, this.flights.map(f => this.canBoard(f)));
   }
   status() {
@@ -245,7 +245,7 @@ export class AirportService {
         const f = this.flights.find(f => this.canBoard(f));
         return f ? `Mời lên máy bay · Cửa ${AIRPORT_GATES[f.index].number}` : 'Phòng chờ · Đợi cửa 4 hoặc 5 mở';
       }
-      if (h.y < 1.0) return 'Mua vé tại quầy 15 ở tầng 2';
+      if (h.y < 1.0) return 'Đi thang cuốn lên tầng 2 · Mua vé tại quầy 15';
     }
     return '';
   }

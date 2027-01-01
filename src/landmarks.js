@@ -535,13 +535,13 @@ function canTho(city) {
   }
   return fin(m, 'caucantho');
 }
-export function landmarks(city) {
+export function landmarks(city, airport) {
   SOL = [];
   LT = [];
   const fam = famous({ fin, solid, lamp, led, face, ringFace, archWall, band });
   const list = [
     ...fam.list,
-    ...airportMeshes({ fin, solid, lamp }),
+    ...airportMeshes({ fin, lamp }, airport),
     footbridge(city),
     pier(city),
     letters(city),

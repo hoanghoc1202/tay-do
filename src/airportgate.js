@@ -1,16 +1,15 @@
 import { terminalPoint } from './airfield.js';
 
-export const DEPARTURES_Y = 5.6;
-export const TICKET_DESK = [30, 33];
-export const CHECKPOINT = [16, 24.8];
-export const CHECKED_ENTRY = [16, 19.8];
-export const SECURE_EXIT = [26, 19.7];
-export const PUBLIC_EXIT = [26, 24.8];
-export const AIRPORT_GATES = [{ number: 4, point: [35, 3.4] }, { number: 5, point: [67, 3.4] }];
-export const ARRIVALS_EXIT = [8, 20];
-export const SECURE_WALLS = [
-  [10, 73, 22, 22.24], [9.85, 10.1, .24, 22], [72.9, 73.15, .24, 22]
-];
+export const ARRIVALS_Y = .12;
+export const DEPARTURES_Y = ARRIVALS_Y + 5.5;
+export const TICKET_DESK = [19.52, 2.65];
+export const TICKET_COUNTERS = [TICKET_DESK, [-29, -22.25], [22, -22.25]];
+export const CHECKPOINT = [63.8, -1];
+export const CHECKED_ENTRY = [63.8, 12];
+export const SECURE_EXIT = [70, 12];
+export const PUBLIC_EXIT = [70, 5.2];
+export const AIRPORT_GATES = [{ number: 4, point: [-91, 16.25] }, { number: 5, point: [58, 31.95] }];
+export const ARRIVALS_EXIT = [29, -34.8];
 
 export function gateDistance(h, point) {
   const [x, z] = terminalPoint(...point);
