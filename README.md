@@ -42,3 +42,4 @@ Khu Cái Răng đã được mở rộng theo OpenStreetMap, có chợ nổi, Ba
 - Phông chữ: Be Vietnam Pro, Lobster, Baloo, Big Shoulders Text, Grandstander, Phudu.
 - Kiểu xe dựng theo dáng xe ngoài đời, không dùng logo của hãng. Tên xe thuộc về các hãng.
 - Không đưa vào kho: nhạc có bản quyền, hình chép trên mạng, logo thật, đồ lấy từ game khác.
+ok
