@@ -851,6 +851,7 @@ export const pal = (D, at, P, mask = 0) => {
     D[k + 2] = c[2];
     D[k + 3] = c[3] || 0; // cloth pattern, see patt() in shaders.js
   }
-  D[at + 86 * 4] = mask;
+  // part 5 is the tall hair on top: tucked away under a helmet (2), a nón lá (8) or a hat from the closet (64)
+  D[at + 86 * 4] = mask & 74 ? mask : mask | 32;
   D[at + 86 * 4 + 1] = P.hero || 0; // softer light on the leading man
 };

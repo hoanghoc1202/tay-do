@@ -33,9 +33,10 @@ const within = (h, [a, b]) => a < b ? h >= a && h < b : h >= a || h < b,
     secrets: [],
     seen: [],
     own: ['xecu'],
-    wear: 'aokem',
-    leg: 'jeanxanh',
-    closet: ['aokem', 'jeanxanh'],
+    wear: 'aopolo',
+    leg: 'tayden',
+    closet: ['aopolo', 'tayden', 'aokem', 'jeanxanh'],
+    dang: 1,
     up: { run: 1, swim: 1, hit: 1, pick: 1 },
     kept: [],
     tune: {},
@@ -48,6 +49,11 @@ export class Quest {
     const s = G.store.get('save', null);
     this.had = !!s;
     this.s = { ...FRESH(), ...(s || {}) };
+    if (s && !s.dang) { // older saves: the new outfit joins the closet, and replaces the first clothes if they were never changed
+      for (const id of ['aopolo', 'tayden']) if (!this.s.closet.includes(id)) this.s.closet = [...this.s.closet, id];
+      if (this.s.wear === 'aokem' && this.s.leg === 'jeanxanh') [this.s.wear, this.s.leg] = ['aopolo', 'tayden'];
+      this.s.dang = 1;
+    }
     if (s && !(s.v >= 2)) { // older saves counted coins: a thousand đồng each, topped up to the new purse
       this.s.v = 2;
       this.s.money = max(START, (+s.money || 0) * 1000);

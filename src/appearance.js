@@ -14,7 +14,7 @@ const color = (label, hex) => ({
 });
 const SHIRTS = [
   color('Trắng kem', 'ebe4da'), color('Xanh biển', '5799d8'), color('Đỏ gạch', 'd55a49'),
-  color('Xanh lá', '68ad81'), color('Vàng', 'eeba4d'), color('Tím', 'af84d8'), color('Than chì', '555861')
+  color('Xanh lá', '68ad81'), color('Vàng', 'eeba4d'), color('Tím', 'af84d8'), color('Than chì', '555861'), color('Đen', '343437')
 ];
 const PANTS = [color('Jean xanh', 'a1b6e5'), color('Đen', '55545c'), color('Be', 'dbbc91'), color('Nâu', 'a2846c')];
 const HAIR = [color('Đen', '342b29'), color('Nâu', '694738'), color('Nâu sáng', 'a87346'), color('Bạc', 'afaaa6')];
@@ -25,7 +25,7 @@ export const LOOK_FIELDS = [
   { label: 'Màu quần', options: PANTS },
   { label: 'Màu tóc', options: HAIR }
 ];
-export const DEFAULT_LOOK = [0, 1, 0, 0];
+export const DEFAULT_LOOK = [0, 7, 1, 0];
 
 export function validLook(look) {
   return Array.isArray(look) && look.length === LOOK_FIELDS.length &&

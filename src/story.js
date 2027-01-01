@@ -285,6 +285,7 @@ export const SHOP = [
     up: 'pick',
     max: 3
   },
+  { id: 'aopolo', name: 'Áo polo đen', sub: 'Bận lên là ra dáng', cost: 0, nu: 1, wear: [.021, .021, .024] },
   { id: 'aoden', name: 'Áo thun đen', sub: 'Bận vô thấy ngầu', cost: 120000, wear: [.035, .035, .04] },
   { id: 'aotrang', name: 'Áo thun trắng', sub: 'Sạch sẽ, sáng sủa', cost: 120000, wear: [.90, .90, .90] },
   { id: 'aoxanh', name: 'Áo thun xanh sông Hậu', sub: 'Mát mắt', cost: 130000, wear: [.10, .26, .40] },
@@ -307,6 +308,7 @@ export const SHOP = [
   { id: 'kinh', name: 'Kính mát', sub: 'Chạy xe khỏi chói', cost: 150000, gear: 'mat', show: [22, 23, 26] },
   { id: 'baloden', name: 'Ba lô xanh', sub: 'Đi xa cho gọn', cost: 350000, gear: 'lung', show: [44, 78, 112] },
   { id: 'balonau', name: 'Ba lô nâu', sub: 'Dân phượt', cost: 390000, gear: 'lung', show: [122, 82, 48] },
+  { id: 'tayden', name: 'Quần tây đen', sub: 'Đi với áo polo', cost: 0, nu: 1, leg: [.54, .40, .23], show: [32, 32, 35] },
   { id: 'jeanxanh', name: 'Quần jean xanh', sub: 'Cái quần lúc mới về', cost: 0, leg: [1, 1, 1], show: [58, 82, 124] },
   { id: 'jeanden', name: 'Quần jean đen', sub: 'Đi đâu cũng hợp', cost: 350000, leg: [.34, .27, .20], show: [38, 38, 44] },
   {

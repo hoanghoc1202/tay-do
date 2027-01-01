@@ -51,7 +51,7 @@ export class Hero {
     this.contacts = new WeakSet();
     this.combo = 0;
     this.steps = [];
-    this.pal = [[1, 1, 1], [.86, .82, .74], [1, 1, 1], [.046, .036, .031], [1, 1, 1], [1, 1, 1], [.45, .03, .04], [.5, .6, .7]];
+    this.pal = [[1, 1, 1], [.021, .021, .024], [.54, .40, .23], [.046, .036, .031], [1, 1, 1], [1, 1, 1], [.45, .03, .04], [.5, .6, .7]];
     this.pal.hero = 1;
     this.mask = 0;
     this.up = { run: 1, swim: 1, hit: 1 };
@@ -828,7 +828,7 @@ export class Hero {
       }
     }
     this.G.hands?.onBody(A, at, this, ox, oy, oz);
-    pal(A.D, at, this.pal, this.mask | (this.ride?.K.type === 'bike' && s === 'ride' ? 2 : 0));
+    pal(A.D, at, this.pal, this.mask | (this.ride?.K.type === 'bike' && s === 'ride' ? 2 : 0) | (this.G.quest?.s?.gear?.dau ? 64 : 0));
     if (s === 'foot' || s === 'fall')
       A.shade(this.x, max(this.y, this.W.floor(this.x, this.z, this.y) ?? -9) + .022, this.z, 0, .42, .42, this.air ? .3 : .62);
   }

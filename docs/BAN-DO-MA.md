@@ -21,7 +21,7 @@ Mọi tệp nằm trong `src`.
 | Sân bay hoạt động: vé, an ninh, cửa lên máy bay, lịch bay, khách và xe đưa đón | `airportgate.js`, `airportservice.js`, `airporttraffic.js`; khoang hành khách trong `aircraftmodel.js` |
 | Nhân vật Học và camera | `hero.js` |
 | Ăn uống, thay đồ, đồ trong nhà, mua hàng rong | `hands.js` (động tác ở `anim.js`, đoạn `acts`), hình đồ vật cầm tay ở `gear.js` |
-| Mặt, tóc, dáng của Học | `tools/cast.mjs` (mục `hoc`), rồi chạy `node tools/people.mjs hoc` và `node tools/pack-people.mjs --only hoc` |
+| Mặt, tóc, dáng, quần áo của Học | `tools/blender-hoc/` (đọc `DOC.md` trong đó). Đừng chạy `node tools/people.mjs hoc` rồi đóng gói: nó ra lại bản Học cũ |
 | Dáng đi, chạy, đánh | `anim.js`, `fight.js` |
 | Nhiệm vụ và lời thoại | `story.js` (nội dung), `quest.js` (cách chạy) |
 | Câu nói của người đi đường | `say.js` |
