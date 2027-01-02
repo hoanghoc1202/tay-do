@@ -954,7 +954,7 @@ export class Hero {
     this.close = this.arm < .75;
     this.inCab = false;
     if (r) r.cab = false;
-    if (r && this.hood === 2 && this.st === 'ride' && r.K.type !== 'boat') {
+    if (r && !r.K.tank && this.hood === 2 && this.st === 'ride' && r.K.type !== 'boat') {
       const C = r.K.C, M = r.M, e = C ? eyeAt(C) : [0, 1.52, -.12], L = this.lag || [0, 0], off = I.back ? PI : wrap(this.cy - this.ca);
       this.inCab = true;
       this.lookBack = abs(off) > 1.75;
@@ -971,7 +971,7 @@ export class Hero {
       this.close = true;
       return;
     }
-    if (r && this.hood && this.st === 'ride' && r.K.type !== 'boat') {
+    if (r && !r.K.tank && this.hood && this.st === 'ride' && r.K.type !== 'boat') {
       const C = r.K.C,
         q = C ? r.at(0, (C.hood ?? C.belt) + .27, C.zh + .02) : r.at(0, 1.47, .02),
         off = I.back ? PI : wrap(this.cy - this.ca);

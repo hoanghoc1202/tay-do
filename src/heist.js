@@ -115,6 +115,7 @@ export class Heist {
     const p = this.pk;
     if (!p) return;
     const r = p.r, G = this.G;
+    if (r.K.tank) return G.ui.toast('Xe tăng không có kính để đập. Hoàn thành bẻ khóa bằng F.', 2300);
     if (r.K.type === 'bike') {
       G.ui.toast('Xe máy đâu có kiếng, bẻ khóa đi!', 1800);
       return;

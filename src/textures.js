@@ -9,6 +9,7 @@ import { PDP_SIGNS } from './phandinhphung.js';
 import { VISIT_TEXT } from './visitdata.js';
 import { paintGo } from './gotex.js';
 import { HANG_DUA_SIGNS } from './hangdua.js';
+import { CAMP_SIGNS } from './camp.js';
 const S = 512, TAU = Math.PI * 2;
 const ctx2 = (w = S, h = S) => {
   const options = { willReadFrequently: true };
@@ -1669,6 +1670,13 @@ export async function paintAll(plates, put, progress, K = 1) {
   };
   await layer('VNAJET', 309, () => airline(false));
   await layer('VIETJET', 310, () => airline(true));
+  await layer('CAMPSIGNS', 312, () => {
+    fill('#87332b', G5);
+    for (const [i, text] of CAMP_SIGNS.entries()) {
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff0ac';
+      fit(text, 488, 42, FONTS[0], 800); c.fillText(text, 256, i * 64 + 32);
+    }
+  });
   await layer('NGUYENKIM', 284, () => {
     fill('#bc242e', G5);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff9df';
     fit('NGUYỄN KIM',490,90,FONTS[0],800);c.fillText('NGUYỄN KIM',256,128);

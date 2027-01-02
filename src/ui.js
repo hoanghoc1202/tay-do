@@ -332,7 +332,7 @@ export class UI {
       this.flightAt = now;
       const el = $('#flight-status'), p = hero.plane;
       const active = !G.intro && !G.busy && !this.open;
-      const status = active && G.airport.status();
+      const status = active && (G.airport.status() || G.camp.status());
       const text = status || (p ? `${p.grounded ? 'Mặt đất' : 'Đang bay'} · ${Math.round(p.v * 3.6)} km/h · ${Math.round(p.y)} m`
         : active && G.nearPlane() ? (touchy ? 'Chạm Lên máy bay để vào buồng lái' : 'F · Lên máy bay') : '');
       el.hidden = !text || !!this.open;
@@ -690,7 +690,14 @@ export class UI {
     this.touchPad = $('#lift');
     this.touchUse = $('#touch-use');
     this.touchUse.onclick = () => this.G.use();
-    $('#touch-punch').onclick = () => { if (!this.G.I.lock && this.G.hero.st === 'foot') this.G.fight.hit('p'); };
+    $('#touch-punch').onclick = () => { if (!this.G.I.lock && this.G.hero.st === 'foot') {
+      if (this.G.camp.equipped && this.G.camp.inventory.rifle) this.G.camp.fire();
+      else this.G.fight.hit('p');
+    } };
+    const weapon = document.createElement('button');
+    weapon.id = 'touch-weapon'; weapon.type = 'button'; weapon.textContent = 'Cầm / cất súng'; weapon.hidden = true;
+    weapon.onclick = () => this.G.camp.toggle();
+    this.touchPad.append(weapon);
     $('#touch-interact').onclick = () => this.G.interact();
     let id = null;
     const mv = e => {
@@ -745,6 +752,8 @@ export class UI {
   }
   updateTouch() {
     if (!this.touchPad) return;
+    $('#touch-weapon').hidden = !this.G.camp?.inventory.rifle || this.G.hero.st !== 'foot';
+    $('#touch-punch').textContent = this.G.camp?.equipped && this.G.camp.inventory.rifle ? 'Bắn' : 'Đấm';
     const G = this.G, hero = G.hero;
     const driving = hero.st === 'ride', flying = G.P.mode !== 'walk', lock = !!G.heist.pk;
     const mode = hero.st === 'passenger' ? 'passenger' : hero.plane ? 'plane' : flying ? 'fly' : driving ? 'drive' : lock ? 'lock' : 'foot';
@@ -758,7 +767,7 @@ export class UI {
       : lock ? 'Bẻ khóa' : vehicle?.K.type === 'boat' ? 'Lên ghe'
         : vehicle && (G.heist.locked(vehicle) || vehicle.ai) ? 'Cướp xe' : 'Lên xe';
     if (this.touchUse.textContent !== label) this.touchUse.textContent = label;
-    const option = G.airport?.options();
+    const option = G.airport?.options() || G.camp?.option();
     this.touchPad.toggleAttribute('data-airport', !!option);
     const interact = $('#touch-interact'), action = option?.label ?? (lock ? 'Đập kính' : 'Tương tác');
     if (interact.textContent !== action) interact.textContent = action;

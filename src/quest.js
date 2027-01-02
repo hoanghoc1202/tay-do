@@ -77,6 +77,10 @@ export class Quest {
     G.faint = () => this.faint();
     G.talk = () => this.talk();
     G.rode = r => {
+      if (r.K.tank) {
+        G.ui.toast('Xe tăng: W để chạy, S để phanh và lùi, A/D để rẽ, F xuống xe.', 4800);
+        return;
+      }
       if (r.kind && !this.s['r' + r.K.type]) {
         this.s['r' + r.K.type] = 1;
         G.ui.toast(r.K.type === 'boat' ? (r.kind === 'sampan' ? 'W để chèo, A D để bẻ lái, F để rời xuồng' : 'W để rồ ga, A D để bẻ lái, F để rời ghe') : 'W để chạy, S để thắng, Shift để bung nitro, phím cách vừa thắng vừa bẻ lái là drift, F xuống xe', 5200);

@@ -17,6 +17,7 @@ import { memorialMesh } from './ninhkieu.js';
 import { xuanThuyMesh } from './xuanthuy.js';
 import { hangDuaMesh } from './hangdua.js';
 import { nguyenKimMesh } from './nguyenkim.js';
+import { campMesh } from './campbuild.js';
 const W = [255, 255, 255], TILE = [196, 92, 62];
 let SOL, LT;
 const fin = (m, name, max = 0) => {
@@ -542,6 +543,7 @@ export function landmarks(city, airport) {
   const list = [
     ...fam.list,
     ...airportMeshes({ fin, lamp }, airport),
+    fin(campMesh({ solid, lamp }), 'doanh-trai-vo-van-kiet', 1000),
     footbridge(city),
     pier(city),
     letters(city),

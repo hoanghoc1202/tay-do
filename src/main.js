@@ -39,6 +39,7 @@ import { Mall } from './mall.js';
 import { Puffs } from './puffs.js';
 import { Heist } from './heist.js';
 import { Fight } from './fight.js';
+import { Camp } from './camplive.js';
 import { Rooms } from './shops.js';
 import { Loose } from './loose.js';
 import { Hands } from './hands.js';
@@ -184,7 +185,7 @@ async function start() {
     if (G.heist.pk) return G.heist.smash();
     if (hero.plane) return;
     if (G.mall.on && (G.mall.lift.key('KeyE') || G.mall.cine.key('KeyE'))) return;
-    if (G.airport.interact() || G.online?.active) return;
+    if (G.airport.interact() || G.camp.interact() || G.online?.active) return;
     if (G.quest.dl || !G.rooms.use() && (G.mall.on || !G.heist.enter())) G.talk?.();
   };
   G.go = s => {
@@ -307,6 +308,7 @@ async function start() {
   G.hands = new Hands(G);
   G.online = new Online(G);
   G.airport = new AirportService(G);
+  G.camp = new Camp(G);
   W.grass = (x, z) => {
     const t = W.city.landAt(x, z);
     if (t !== 0 && t !== 2 && t !== 4) return false;
@@ -360,8 +362,9 @@ async function start() {
       else if (c === 'KeyB') ui.act('fly');
       else if (c === 'KeyF') G.use?.();
       else if (c === 'KeyE') G.interact();
+      else if (c === 'KeyU' && !ui.open && !G.busy) G.camp.toggle();
       else if (c === 'KeyV') {
-        if (hero.st === 'ride' && hero.ride.K.type !== 'boat' && (hero.hood || hero.ck > 1.3)) { // far, driver's seat, bonnet, near
+        if (hero.st === 'ride' && !hero.ride.K.tank && hero.ride.K.type !== 'boat' && (hero.hood || hero.ck > 1.3)) { // far, driver's seat, bonnet, near
           hero.hood = !hero.hood ? 2 : hero.hood === 2 ? 1 : 0;
           if (!hero.hood) hero.ck = .62;
           ui.toast(['Sát sau xe', 'Trên mui xe', hero.ride.K.type === 'car' ? 'Ngồi trong xe. Kéo chuột để nhìn quanh' : 'Nhìn từ mắt người lái'][hero.hood], 1800);
@@ -556,6 +559,7 @@ async function start() {
     G.clock += dt;
     for (let i = Q.length; i--;) if (Q[i][0] <= G.clock) Q.splice(i, 1)[0][1]();
     G.airport.step(dt);
+    G.camp.step(dt, I);
     if (!G.free && !G.intro) {
       if (P.mode === 'walk') {
         if (G.mall.on) G.mall.lift.steer(I);
@@ -618,6 +622,7 @@ async function start() {
     if (G.online.active) G.online.draw(A, dt, aim, env.night);
     town.draw(A, dt, env);
     G.hands.draw(A);
+    G.camp.draw(A);
     if (!G.mall.on && !G.online.active) {
       G.quest.draw(A, env);
       G.cops.draw(A, env);

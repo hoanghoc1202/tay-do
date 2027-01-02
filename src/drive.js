@@ -7,6 +7,7 @@ import { PKL } from './rides2.js';
 import { clamp, lerp } from './util.js';
 import { memorialQuiet } from './ninhkieu.js';
 import { wheelAt, rim, shaft, gaugeAt, wiper, buildCabin } from './cabin.js';
+import { TANK_BODY } from './tank.js';
 const { sin, cos, abs, min, max, hypot, atan2, atan, PI, exp, sign, tan } = Math,
   ss = (a, b, v) => {
     const t = clamp((v - a) / (b - a), 0, 1);
@@ -94,6 +95,7 @@ export const KINDS = {
     half: [.38, 1.05],
     cam: 4.7
   },
+  tank: { type: 'car', tank: true, name: 'Xe tăng', vmax: 16, acc: 3.4, brk: 9, grip: 13, big: 1, C: TANK_BODY },
   sport: { type: 'car', name: 'Siêu xe', vmax: 56, acc: 13.5, brk: 16, grip: 13, big: 1 },
   roadster: { type: 'car', name: 'Xe mui trần', vmax: 44, acc: 9.8, brk: 14, grip: 11.4, big: 1 },
   lux: { type: 'car', name: 'Xe sang', vmax: 42, acc: 8.4, brk: 13, grip: 10.4, big: 1 },
@@ -121,7 +123,7 @@ for (const k in KINDS) {
     o.brk *= 1.1;
   }
   if (o.type === 'car') {
-    const C = o.C = CARS[o.C || k];
+    const C = o.C = o.tank ? TANK_BODY : CARS[o.C || k];
     o.wb = C.wf - C.wr;
     o.half = [C.w, C.L];
     o.R = [[0, C.L - C.w * .92, C.w * .92], [0, 0, C.w * .92], [0, -C.L + C.w * .92, C.w * .92]];
@@ -234,7 +236,7 @@ export class Ride {
     this.hit = null;
     let gas = c.gas;
     this.brake = 0;
-    const mo = this.mod, me = mo?.eng || 0, no = !!(c.nos && this.nos > .01 && gas > 0 && this.hp > 0);
+    const mo = this.mod, me = mo?.eng || 0, no = !!(!K.tank && c.nos && this.nos > .01 && gas > 0 && this.hp > 0);
     this.nosOn = no;
     this.hbOn = !!c.hb;
     this.nos = no ? max(0, this.nos - dt / (2.4 + .9 * (mo?.nos || 0))) : min(1, this.nos + dt / (13 - 2 * (mo?.nos || 0)));
@@ -386,7 +388,7 @@ export class Ride {
       set(2, mm(P, rx(this.spin, ...B.fw)));
       set(3, mm(M, rx(this.spin, ...B.rw)));
     }
-    else if (K.type === 'car') {
+    else if (K.type === 'car' && !K.tank) {
       const C = K.C, x = C.w - .10, st = clamp(this.steer * 1.15, -.55, .55);
       [[x, C.wf, 1], [-x, C.wf, 1], [x, C.wr, 0], [-x, C.wr, 0]].forEach(([a, z, s], i) => set(i + 1, mm(M, mm(s ? ry(st, a, C.R, z) : ry(0, a, C.R, z), rx(this.spin, 0, 0, 0)))));
       const h = [C.w * .97, 0, C.dz || .985], a = -this.door * 1.15;
@@ -394,6 +396,10 @@ export class Ride {
       if (C.open || this.cab) set(6, mm(M, about(wheelAt(C).p, shaft(C), this.steer * 4.4)));
       set(12, this.cab ? new Float32Array(12) : M); // the plain dash seen through the glass from outside
       if (this.cab) this.inside(A, C, M);
+    }
+    else if (K.tank) {
+      for (const s of [-1, 1]) for (let i = 0; i < 6; i++)
+        set(1 + (s > 0 ? 0 : 6) + i, mm(M, about([s * 1.43, .62, -2.22 + i * .88], [1, 0, 0], this.spin)));
     }
     else if (K.motor) set(1, mm(M, ry(-this.steer * .5, ...K.motor)));
     else if (this.kind === 'volai') set(1, mm(M, ry(-this.steer * .5, 0, .42, -3.35)));
@@ -481,6 +487,7 @@ export const waterAt = (W, x, z) => {
 };
 // how a person sits on it: targets in the vehicle's space
 export function seat(r, who = 0, o = {}) {
+  if (r.K.tank) return { seat: [0, 1.65, -.5], back: -.1, feet: [[.15, 1.05, .1], [-.15, 1.05, .1]], hands: [[.35, 1.85, .15], [-.35, 1.85, .15]], knee: .1 };
   const K = r.K, ac = clamp(r.acc || 0, -9, 6);
   if (K.type === 'bike') {
     const B = K.B,

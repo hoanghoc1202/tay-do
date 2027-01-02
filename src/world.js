@@ -10,6 +10,7 @@ import { sd } from './sites.js';
 import { roomAt, bump, Y0 } from './rooms.js';
 import { pdpAccess } from './phandinhphung.js';
 import { memorialAccess } from './ninhkieu.js';
+import { inCamp, campLocal } from './camp.js';
 const SIZE = {
   20: .16,
   21: .2,
@@ -304,6 +305,10 @@ export class World {
   }
   floor(x, z, y) {
     if (this.indoor) return this.indoor.floor(x, z, y);
+    if (inCamp(x, z)) {
+      const [u, v] = campLocal(x, z);
+      return u > 29 && u < 59 && v > -111 && v < -84 ? .13 : .06;
+    }
     const airport = terminalFloor(x, z, y) ?? airportPavementFloor(x, z);
     if (airport != null) return airport;
     const access = pdpAccess(x, z, y) || memorialAccess(x, z, y);

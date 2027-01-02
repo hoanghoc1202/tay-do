@@ -9,6 +9,7 @@ import { tiem } from './heist.js';
 import { AUTO, MOTO, PARKED, moto, puv } from './fleet.js';
 import { auto } from './auto.js';
 import { rim } from './cabin.js';
+import { tankMesh } from './tank.js';
 const { sin, cos, abs, max, min, PI, sqrt, sign, pow, hypot } = Math,
   W = [255, 255, 255],
   PNT = F.ATLAS | F.SHINY,
@@ -608,6 +609,7 @@ export function buildRides(a350, vietjet) {
       return tidy(m.out(), m.keep);
     }) });
   mk('airplane-cabin', 1450, airplaneCabin, 15);
+  mk('tank', 5000, tankMesh, 5.5);
   mk('airport-bag', 12000, m => {
     const H = new Frame(m, 0, 0, 0, 1);
     m.mat(L.METAL, [63, 104, 115], F.SHINY);
