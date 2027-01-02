@@ -7,6 +7,8 @@ import { XUAN_THUY_FOOTPRINT, XUAN_THUY_PAVING, xuanThuyPoint } from './xuanthuy
 import { HANG_DUA, HANG_DUA_POLYGON, hangDuaPoint } from './hangdua.js';
 import { NGUYEN_KIM_PLOT } from './nguyenkim.js';
 import { CAMP_PLOT } from './camp.js';
+import { SPORTS, SPORTS_SITES, sportPoint } from './sports.js';
+import { LOCAL_VENUES, VENUE_SITES, venuePoint } from './localvenues.js';
 const pip = (x, z, p) => {
   let c = false;
   for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2)
@@ -59,6 +61,8 @@ const parkP = [-674, 214.9, -630, 174.8, -712.6, 83.3, -730, 64, -775, 104, -757
 const stad = oval(ST.x, ST.z, ST.ux, ST.uz, 42, 60);
 // p polygon, g grow: clear = houses go away, pave = tiled forecourt, bare = no wild trees, block = you cannot walk through
 const SITE = [
+  ...SPORTS_SITES,
+  ...VENUE_SITES,
   { clear: [CAMP_PLOT, .5], pave: [CAMP_PLOT, 0], bare: [CAMP_PLOT, .5], replaceShapes: true },
   {clear:[NGUYEN_KIM_PLOT,.05],bare:[NGUYEN_KIM_PLOT,.1],replaceShapes:true},
   { clear: [HANG_DUA_POLYGON, .05], pave: [HANG_DUA_POLYGON, 0], bare: [HANG_DUA_POLYGON, .1], replaceShapes: true },
@@ -211,6 +215,11 @@ function plant(city) {
     const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / st));
     for (let i = 0; i <= n; i++) f(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, i);
   };
+  for (const [index, s] of [...SPORTS, ...LOCAL_VENUES.filter(s => s.kind === 'cafe')].entries()) {
+    const point = s.kind ? venuePoint : sportPoint;
+    for (let u = 4; u < s.width / 2 - 1; u += 1.15)
+      put(parkBike(hash(index, Math.round(u * 10), 3)), ...point(s, u, -2.5), Math.atan2(s.fx, s.fz), 1, [0x375c74, 0xa53436, 0xe1ded0, 0x333638][Math.round(u * 10) % 4], .08);
+  }
   for (const [u, v, sc, id] of [[-34, 1.15, .67, M.SAO], [-23, 1.2, .67, M.SAO], [-8.4, -2.2, .46, M.BANG], [-4.5, -1.8, .6, M.SAO]]) {
     put(id, ...xuanThuyPoint(u, v), .4, sc);
   }

@@ -75,3 +75,11 @@ Mọi tệp nằm trong `src`.
 - `src/roadfit.js`: sửa mặt bằng nhà mô phỏng xâm phạm đường, đồng bộ hình và va chạm.
 - `src/hotelbuild.js`: sảnh Mường Thanh, nhà hàng, hội nghị và phòng nghỉ có phòng tắm riêng; dùng hệ thang máy `Visits`.
 - `src/nguyenkim.js`: siêu thị điện máy hai tầng gần công viên Lưu Hữu Phước, thay cụm nhà giả người dùng đánh dấu.
+
+## Địa điểm bổ sung
+
+- `src/sports.js`, `data/sports-places.json`: ghim, số sân mini, mặt bằng và địa điểm dịch chuyển.
+- `src/sportsbuild.js`: cụm sân 5 người, lưới, đèn, cầu môn và khu nghỉ.
+- `src/localvenues.js`, `data/local-venues.json`: Hoàng Tử 1, Điện Máy Xanh và bốn cây xăng.
+- `src/localvenuebuild.js`: mô hình quán bida đi vào được, mặt tiền điện máy và trạm xăng.
+- `docs/SAN-MINI-VA-DIA-DIEM.md`: nguồn tham khảo và mức độ chắc chắn của bố trí.

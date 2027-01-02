@@ -1,6 +1,8 @@
 // Places you can jump to. at = [x, z, look-at x, look-at z, pitch°] on foot, or fly = [x, y, z, yaw°, pitch°].
 import { AIRPORT_SPOT, TERMINAL_SPOT } from './airfield.js';
 import { CAMP_SPOT } from './camp.js';
+import { SPORTS_SPOTS } from './sports.js';
+import { VENUE_SPOTS } from './localvenues.js';
 import { ROOMS } from './rooms.js';
 import { MEMORIAL } from './ninhkieu.js';
 import { xuanThuyPoint } from './xuanthuy.js';
@@ -129,5 +131,7 @@ export const SPOTS = [
   },
   { id: 'di', name: 'Ngồi tàu dạo sông', sub: 'Một vòng sông Cần Thơ', ride: true, m: [118, 30] },
   { id: 'tren', name: 'Ngắm từ trên cao', sub: 'Bay phía trên bến sông', fly: [205, 78, 62, -118, -19], m: [205, 62] },
-  ...CAI_RANG_SPOTS
-].map(s => ({ ...s, group: s.id.startsWith('cr-') || s.id === 'go' ? 'Cái Răng' : ['nhaco', 'san-bay', 'san-bay-nha-ga', 'doanh-trai'].includes(s.id) ? 'Bình Thủy' : s.ride || s.fly ? 'Trải nghiệm' : 'Ninh Kiều' }));
+  ...CAI_RANG_SPOTS,
+  ...SPORTS_SPOTS,
+  ...VENUE_SPOTS
+].map(s => ({ ...s, group: s.group || (s.id.startsWith('cr-') || s.id === 'go' ? 'Cái Răng' : ['nhaco', 'san-bay', 'san-bay-nha-ga', 'doanh-trai'].includes(s.id) ? 'Bình Thủy' : s.ride || s.fly ? 'Trải nghiệm' : 'Ninh Kiều') }));

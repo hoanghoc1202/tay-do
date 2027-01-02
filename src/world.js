@@ -11,6 +11,8 @@ import { roomAt, bump, Y0 } from './rooms.js';
 import { pdpAccess } from './phandinhphung.js';
 import { memorialAccess } from './ninhkieu.js';
 import { inCamp, campLocal } from './camp.js';
+import { sportsFloor } from './sports.js';
+import { venueFloor } from './localvenues.js';
 const SIZE = {
   20: .16,
   21: .2,
@@ -305,6 +307,10 @@ export class World {
   }
   floor(x, z, y) {
     if (this.indoor) return this.indoor.floor(x, z, y);
+    const sport = sportsFloor(x, z);
+    if (sport != null) return sport;
+    const venue = venueFloor(x, z);
+    if (venue != null) return venue;
     if (inCamp(x, z)) {
       const [u, v] = campLocal(x, z);
       return u > 29 && u < 59 && v > -111 && v < -84 ? .13 : .06;

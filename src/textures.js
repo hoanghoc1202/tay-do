@@ -10,6 +10,8 @@ import { VISIT_TEXT } from './visitdata.js';
 import { paintGo } from './gotex.js';
 import { HANG_DUA_SIGNS } from './hangdua.js';
 import { CAMP_SIGNS } from './camp.js';
+import { SPORTS_SIGNS } from './sports.js';
+import { VENUE_SIGNS } from './localvenues.js';
 const S = 512, TAU = Math.PI * 2;
 const ctx2 = (w = S, h = S) => {
   const options = { willReadFrequently: true };
@@ -1675,6 +1677,32 @@ export async function paintAll(plates, put, progress, K = 1) {
     for (const [i, text] of CAMP_SIGNS.entries()) {
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff0ac';
       fit(text, 488, 42, FONTS[0], 800); c.fillText(text, 256, i * 64 + 32);
+    }
+  });
+  for (let page = 0; page < 2; page++) await layer('SPORTSIGNS' + page, 313 + page, () => {
+    fill('#154c46', G5);
+    for (let row = 0; row < 8; row++) {
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff1be';
+      const text = SPORTS_SIGNS[page * 8 + row] || '';
+      fit(text, 488, 42, FONTS[0], 800); c.fillText(text, 256, row * 64 + 32);
+    }
+  });
+  await layer('SPORTNET', 315, () => {
+    cut('#e8e8e0');
+    both(k => { for (let i = 0; i < 4; i++) { k.fillRect(i * 128, 0, 3, S); k.fillRect(0, i * 128, S, 3); } });
+  });
+  await layer('LOCALSIGNS', 317, () => {
+    fill('#174066', G5);
+    for (const [i, text] of VENUE_SIGNS.entries()) {
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffe4a0';
+      fit(text, 488, 42, FONTS[0], 800); c.fillText(text, 256, i * 64 + 32);
+    }
+  });
+  await layer('SPORTTURF', 318, () => {
+    fill('#deded8', '#fff');
+    for (let i = 0; i < 24000; i++) {
+      const x = R.n() * S, y = R.n() * S;
+      rc(x, y, .8, 1 + R.n() * 3, R.n() > .5 ? '#b1b9a8' : '#f1f3da');
     }
   });
   await layer('NGUYENKIM', 284, () => {
