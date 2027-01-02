@@ -5,6 +5,7 @@ import { LOCAL_VENUES, venuePoint } from './localvenues.js';
 
 export function localVenueMeshes({ fin, solid, lamp }) {
   return LOCAL_VENUES.map((s, index) => {
+    if(s.kind==='electronics')return null; // Replaced by the two-frontage corner store.
     const m = new MB(...venuePoint(s,0,-s.depth/2),100,10000), H = new Frame(m,s.x,s.z,s.fx,s.fz), w=s.width/2, D=s.depth;
     const box=(a,b,y0,y1,c,d,col,block=false,layer=L.PLASTER,glow=0)=>{
       m.mat(layer,col,glow?F.SIGN:0,glow);H.box(a,b,y0,y1,c,d);
@@ -45,10 +46,7 @@ export function localVenueMeshes({ fin, solid, lamp }) {
         box(u-1.28,u+1.28,1.03,1.04,v-.63,v+.63,[61,123,147],false,L.WHITE);
         for(const a of [-1.05,1.05])for(const b of [-.55,.55])box(u+a-.1,u+a+.1,.06,.56,v+b-.1,v+b+.1,[67,68,65]);
         for(const a of [-1.3,0,1.3])for(const b of [-.65,.65]){m.mat(L.WHITE,[12,17,19]);m.cyl(H.X(u+a,v+b),1.038,H.Z(u+a,v+b),.083,1.053,.083,10);}
-        for(let k=0;k<7;k++){
-          m.mat(L.WHITE,[[236,226,197],[208,45,35],[236,189,43],[47,81,180],[94,54,138],[40,116,73],[38,40,39]][k]);
-          m.ball(H.X(u-.4+k*.15,v+(k%3-1)*.17),1.08,H.Z(u-.4+k*.15,v+(k%3-1)*.17),.034,8,5);
-        }
+        // Balls are drawn and re-racked by LocalCommerce rather than baked into the room.
         box(u-1.1,u+1.1,2.8,2.92,v-.12,v+.12,[45,48,47]);
         box(u-1.05,u+1.05,2.78,2.8,v-.09,v+.09,[232,241,222],false,L.WHITE,200);
         const c=u<0?[51,131,240]:[72,208,118];
@@ -112,5 +110,5 @@ export function localVenueMeshes({ fin, solid, lamp }) {
       for(const u of [-w*.5,w*.5])light(u,-8,4.7,17,[.95,1,.92]);
     }
     return fin(m,s.id,850);
-  });
+  }).filter(Boolean);
 }

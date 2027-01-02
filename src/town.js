@@ -443,7 +443,7 @@ export class Town {
       if (o.K.type !== 'boat' && abs(u) < w + r * .8 && abs(v) < l + r * .8) return true;
     }
     for (const m of this.men)
-      if ((m.st === 'sit' || m.job) && abs(m.y - y) < 1 && hypot(m.x - x, m.z - z) < .26 + r * .7) return true;
+      if (m !== me && (m.st === 'sit' || m.job) && abs(m.y - y) < 1 && hypot(m.x - x, m.z - z) < .26 + r * .7) return true;
     return false;
   }
   near(x, z, r, me, ok) {

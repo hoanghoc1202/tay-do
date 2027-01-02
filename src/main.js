@@ -40,6 +40,7 @@ import { Puffs } from './puffs.js';
 import { Heist } from './heist.js';
 import { Fight } from './fight.js';
 import { Camp } from './camplive.js';
+import { LocalCommerce } from './localcommerce.js';
 import { Rooms } from './shops.js';
 import { Loose } from './loose.js';
 import { Hands } from './hands.js';
@@ -185,7 +186,7 @@ async function start() {
     if (G.heist.pk) return G.heist.smash();
     if (hero.plane) return;
     if (G.mall.on && (G.mall.lift.key('KeyE') || G.mall.cine.key('KeyE'))) return;
-    if (G.airport.interact() || G.camp.interact() || G.online?.active) return;
+    if (G.localCommerce.interact() || G.airport.interact() || G.camp.interact() || G.online?.active) return;
     if (G.quest.dl || !G.rooms.use() && (G.mall.on || !G.heist.enter())) G.talk?.();
   };
   G.go = s => {
@@ -309,6 +310,7 @@ async function start() {
   G.online = new Online(G);
   G.airport = new AirportService(G);
   G.camp = new Camp(G);
+  G.localCommerce = new LocalCommerce(G);
   W.grass = (x, z) => {
     const t = W.city.landAt(x, z);
     if (t !== 0 && t !== 2 && t !== 4) return false;
@@ -560,6 +562,7 @@ async function start() {
     for (let i = Q.length; i--;) if (Q[i][0] <= G.clock) Q.splice(i, 1)[0][1]();
     G.airport.step(dt);
     G.camp.step(dt, I);
+    G.localCommerce.step(dt);
     if (!G.free && !G.intro) {
       if (P.mode === 'walk') {
         if (G.mall.on) G.mall.lift.steer(I);
@@ -608,6 +611,7 @@ async function start() {
     }
     if (hero.st === 'passenger') env.cab = 1;
     G.rooms.light(env);
+    G.localCommerce.light(env);
     const pr = G.dpr || Math.min(devicePixelRatio || 1, compact ? 1 : touchy ? (R.qn === 'low' ? 1.2 : 1.35) : 1.5);
     R.size(innerWidth * pr | 0, innerHeight * pr | 0, R.q.scale * G.dyn);
     const A = R.act, aim = R.aim(V);
@@ -623,6 +627,7 @@ async function start() {
     town.draw(A, dt, env);
     G.hands.draw(A);
     G.camp.draw(A);
+    G.localCommerce.draw(A);
     if (!G.mall.on && !G.online.active) {
       G.quest.draw(A, env);
       G.cops.draw(A, env);

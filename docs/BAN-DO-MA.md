@@ -83,3 +83,7 @@ Mọi tệp nằm trong `src`.
 - `src/localvenues.js`, `data/local-venues.json`: Hoàng Tử 1, Điện Máy Xanh và bốn cây xăng.
 - `src/localvenuebuild.js`: mô hình quán bida đi vào được, mặt tiền điện máy và trạm xăng.
 - `docs/SAN-MINI-VA-DIA-DIEM.md`: nguồn tham khảo và mức độ chắc chắn của bố trí.
+- `src/cornerdata.js`: bốn góc Nguyễn Văn Linh – 3/2, hệ tọa độ hai trục đường và danh mục hàng.
+- `src/cornerbuild.js`: mô hình cửa hàng hai mặt tiền, hai cửa vào, trần cao và nội thất sáng.
+- `src/localcommerce.js`: giao dịch lưu theo nhân vật, nhân viên cửa hàng và nhân viên xếp bi Hoàng Tử 1.
+- `docs/NGA-TU-NVL-32.md`: tham khảo, cách tương tác và giới hạn mô phỏng bốn cửa hàng.

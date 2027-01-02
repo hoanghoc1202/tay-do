@@ -260,7 +260,7 @@ export class UI {
     if (p) $('#toast').classList.remove('show');
     if (p) document.exitPointerLock?.();
     if (p === 'shop') this.G.quest.shop();
-    for (const k of ['spots', 'map', 'set', 'job', 'shop', 'phone', 'gara', 'airport'])
+    for (const k of ['spots', 'map', 'set', 'job', 'shop', 'phone', 'gara', 'airport', 'corner'])
       $('#p-' + k).hidden = p !== k;
     if (p === 'spots') {
       const input = $('#spot-search'); input.value = ''; this.filterSpots();
@@ -332,7 +332,7 @@ export class UI {
       this.flightAt = now;
       const el = $('#flight-status'), p = hero.plane;
       const active = !G.intro && !G.busy && !this.open;
-      const status = active && (G.airport.status() || G.camp.status());
+      const status = active && (G.localCommerce.status() || G.airport.status() || G.camp.status());
       const text = status || (p ? `${p.grounded ? 'Mặt đất' : 'Đang bay'} · ${Math.round(p.v * 3.6)} km/h · ${Math.round(p.y)} m`
         : active && G.nearPlane() ? (touchy ? 'Chạm Lên máy bay để vào buồng lái' : 'F · Lên máy bay') : '');
       el.hidden = !text || !!this.open;
@@ -767,7 +767,7 @@ export class UI {
       : lock ? 'Bẻ khóa' : vehicle?.K.type === 'boat' ? 'Lên ghe'
         : vehicle && (G.heist.locked(vehicle) || vehicle.ai) ? 'Cướp xe' : 'Lên xe';
     if (this.touchUse.textContent !== label) this.touchUse.textContent = label;
-    const option = G.airport?.options() || G.camp?.option();
+    const option = G.localCommerce?.option() || G.airport?.options() || G.camp?.option();
     this.touchPad.toggleAttribute('data-airport', !!option);
     const interact = $('#touch-interact'), action = option?.label ?? (lock ? 'Đập kính' : 'Tương tác');
     if (interact.textContent !== action) interact.textContent = action;

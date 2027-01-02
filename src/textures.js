@@ -12,6 +12,7 @@ import { HANG_DUA_SIGNS } from './hangdua.js';
 import { CAMP_SIGNS } from './camp.js';
 import { SPORTS_SIGNS } from './sports.js';
 import { VENUE_SIGNS } from './localvenues.js';
+import { CORNER_SIGNS } from './cornerdata.js';
 const S = 512, TAU = Math.PI * 2;
 const ctx2 = (w = S, h = S) => {
   const options = { willReadFrequently: true };
@@ -1697,6 +1698,26 @@ export async function paintAll(plates, put, progress, K = 1) {
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffe4a0';
       fit(text, 488, 42, FONTS[0], 800); c.fillText(text, 256, i * 64 + 32);
     }
+  });
+  await layer('CORNERSIGNS', 320, () => {
+    fill('#fff', '#fff');
+    for (const [i, text] of CORNER_SIGNS.entries()) {
+      rc(0,i*64,512,64,['#e8c42a','#196bb0','#28788d','#1c2730','#303735','#225679','#28788d','#30564c'][i]);
+      c.textAlign='center';c.textBaseline='middle';c.fillStyle=i===0?'#202722':'#fff1c4';
+      fit(text,488,42,FONTS[0],800);c.fillText(text,256,i*64+32);
+    }
+  });
+  await layer('CLEANWALL', 321, () => {
+    fill('#fcfdfb','#fff');
+    for(let i=0;i<12000;i++)rc(R.n()*512,R.n()*512,1,1,R.n()>.5?'#f9faf8':'#ffffff');
+  });
+  await layer('CLEANFLOOR', 322, () => {
+    fill('#f1f3f1','#fff');
+    for(let i=0;i<4;i++){rc(i*128,0,1.5,512,'#d6ddda');rc(0,i*128,512,1.5,'#d6ddda');}
+  });
+  await layer('SHOWSCREEN', 323, () => {
+    const sky=c.createLinearGradient(0,0,0,512);sky.addColorStop(0,'#298fc2');sky.addColorStop(.65,'#a6dcdf');sky.addColorStop(1,'#e8d4a7');fill('#fff','#fff');c.fillStyle=sky;c.fillRect(0,0,512,512);
+    for(let i=0;i<5;i++){c.fillStyle=['#739d9a','#568d86','#38857c','#2d766c','#256656'][i];c.beginPath();c.moveTo(-50,512);c.lineTo(-50,390-i*20);for(let x=0;x<=560;x+=40)c.lineTo(x,320-i*22+Math.sin(x*.015+i)*60);c.lineTo(560,512);c.fill();}
   });
   await layer('SPORTTURF', 318, () => {
     fill('#deded8', '#fff');

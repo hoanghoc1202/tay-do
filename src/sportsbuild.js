@@ -66,12 +66,28 @@ export function sportsMeshes({ fin, solid, lamp }) {
         box(u-1.53,u+1.53,2,2.065,back-.035,back+.035,[231,234,225]);
         net(u-1.5,u+1.5,.06,2.05,back,back,true);net(u-1.5,u-1.5,.06,2.05,Math.min(gv,back),Math.max(gv,back),true);net(u+1.5,u+1.5,.06,2.05,Math.min(gv,back),Math.max(gv,back),true);
       }
-      // Entry gates on the front end of each court, offset from the goal mouth.
-      for(const [a,b]of [[u-nw,u-8.5],[u-6.5,u+nw]]){net(a,b,.08,6,v+nl,v+nl);solid(H,a,b,v+nl-.03,v+nl+.03);}
-      net(u-nw,u+nw,.08,6,v-nl,v-nl);solid(H,u-nw,u+nw,v-nl-.03,v-nl+.03);
-      for(const a of [-nw,nw]){net(u+a,u+a,.08,6,v-nl,v+nl);solid(H,u+a-.03,u+a+.03,v-nl,v+nl);}
+      const gateColor=[242,181,45];
+      const endGate=(gv)=>{
+        for(const [a,b]of [[u-nw,u-8.7],[u-6.3,u+nw]]){net(a,b,.08,6,gv,gv);solid(H,a,b,gv-.03,gv+.03);}
+        net(u-8.7,u-6.3,2.45,6,gv,gv);
+        for(const x of [u-8.7,u-6.3])box(x-.055,x+.055,.06,2.5,gv-.055,gv+.055,gateColor,true);
+        box(u-8.76,u-6.24,2.45,2.56,gv-.065,gv+.065,gateColor);
+        sign(10,u-8.65,u-6.35,2.6,gv+.07,.3);
+        H.back(u-8.65,u-6.35,2.6,2.9,gv-.07,0,.625,1,.75);
+        box(u-8.5,u-6.5,.09,.1,gv-.9,gv+.9,[224,188,65],false,L.WHITE);
+      };
+      endGate(v+nl);endGate(v-nl);
+      for(const side of [-1,1])if(side<0||col===s.cols-1){
+        const a=side*nw;
+        for(const[c,d]of [[v-nl,v-1.3],[v+1.3,v+nl]]){net(u+a,u+a,.08,6,c,d);solid(H,u+a-.03,u+a+.03,c,d);}
+        net(u+a,u+a,2.45,6,v-1.3,v+1.3);
+        for(const b of [-1.3,1.3])box(u+a-.055,u+a+.055,.06,2.5,v+b-.055,v+b+.055,gateColor,true);
+        box(u+a-.065,u+a+.065,2.45,2.56,v-1.35,v+1.35,gateColor);
+        m.mat(L.SPORTSIGNS1,[255,255,255],F.SIGN,30);H.right(u+a+.07,2.6,2.9,v-1.15,v+1.15,0,.625,1,.75);H.left(u+a-.07,2.6,2.9,v-1.15,v+1.15,0,.625,1,.75);
+        box(u+a-.8,u+a+.8,.09,.1,v-1,v+1,[224,188,65],false,L.WHITE);
+      }
       net(u-nw,u+nw,6,6,v-nl,v+nl);
-      for(const a of [-nw,nw])for(const b of [-nl,0,nl]){
+      for(const a of [-nw,nw])for(const b of [-nl,-4,nl]){
         box(u+a-.07,u+a+.07,.06,7.7,v+b-.07,v+b+.07,[74,126,85],true);
         box(u+a-.5,u+a+.5,7.2,7.6,v+b-.15,v+b+.15,[64,70,66]);
         box(u+a-.43,u+a+.43,7.24,7.52,v+b+.16,v+b+.2,[231,244,221],false,L.WHITE,210);

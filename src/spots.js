@@ -3,6 +3,7 @@ import { AIRPORT_SPOT, TERMINAL_SPOT } from './airfield.js';
 import { CAMP_SPOT } from './camp.js';
 import { SPORTS_SPOTS } from './sports.js';
 import { VENUE_SPOTS } from './localvenues.js';
+import { CORNER_SPOTS } from './cornerdata.js';
 import { ROOMS } from './rooms.js';
 import { MEMORIAL } from './ninhkieu.js';
 import { xuanThuyPoint } from './xuanthuy.js';
@@ -133,5 +134,6 @@ export const SPOTS = [
   { id: 'tren', name: 'Ngắm từ trên cao', sub: 'Bay phía trên bến sông', fly: [205, 78, 62, -118, -19], m: [205, 62] },
   ...CAI_RANG_SPOTS,
   ...SPORTS_SPOTS,
-  ...VENUE_SPOTS
+  ...VENUE_SPOTS,
+  ...CORNER_SPOTS
 ].map(s => ({ ...s, group: s.group || (s.id.startsWith('cr-') || s.id === 'go' ? 'Cái Răng' : ['nhaco', 'san-bay', 'san-bay-nha-ga', 'doanh-trai'].includes(s.id) ? 'Bình Thủy' : s.ride || s.fly ? 'Trải nghiệm' : 'Ninh Kiều') }));

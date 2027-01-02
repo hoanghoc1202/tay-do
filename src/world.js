@@ -13,6 +13,7 @@ import { memorialAccess } from './ninhkieu.js';
 import { inCamp, campLocal } from './camp.js';
 import { sportsFloor } from './sports.js';
 import { venueFloor } from './localvenues.js';
+import { cornerFloor } from './cornerdata.js';
 const SIZE = {
   20: .16,
   21: .2,
@@ -311,6 +312,8 @@ export class World {
     if (sport != null) return sport;
     const venue = venueFloor(x, z);
     if (venue != null) return venue;
+    const corner = cornerFloor(x,z);
+    if (corner != null) return corner;
     if (inCamp(x, z)) {
       const [u, v] = campLocal(x, z);
       return u > 29 && u < 59 && v > -111 && v < -84 ? .13 : .06;

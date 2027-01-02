@@ -211,7 +211,7 @@ void main(){bool ins=IND||inRm(vP)>.5;
    vec4 d=texture(uDet,vec3(q,m0.a*255.));float fa=smoothstep(120.,40.,D);
    N=normalize(N+(Tw*(d.r*2.-1.)+Bw*(d.g*2.-1.))*k*fa*.9);
    alb*=mix(1.,d.a*2.,min(k*1.25,1.)*fa);ro=clamp(ro+(d.b-.5)*(ins?0.:.42)*fa,.10,1.);if(ins&&ng.y<-.7)ro=.95;
-   if(ins){}
+   if(ins||vD.x==${L.CLEANWALL}u||vD.x==${L.CLEANFLOOR}u){}
    else if(m1.g>.5){float w=texture(uNoi,vec2(dot(W,vec3(ng.z,0.,-ng.x))*.11,W.y*.07)).g,h=fract(float(vD.w)*.618+.13);float g=dot(alb,vec3(.3,.55,.15));alb=mix(alb,vec3(g*1.04+.012),.10+.22*h*w);alb*=.74+.26*smoothstep(.2,.7,w);ro+=.16*w;}
    else if(up){float g1=texture(uNoi,W.xz*.043).g,g2=texture(uNoi,W.xz*.19+.3).r;float st=smoothstep(.42,.78,g1*.6+g2*.4);float g=dot(alb,vec3(.3,.55,.15));alb=mix(alb,vec3(g)*vec3(1.02,1.,.96),.18+.25*st);alb*=mix(1.07,.70,st);if(D<70.&&vD.x!=${L.ASPHALT}u&&vD.x!=${L.WHITE}u){float mq=smoothstep(.60,.80,texture(uNoi,W.xz*.57+.2).g*.6+g1*.5);alb=mix(alb,alb*vec3(.66,.80,.42),mq*.55*smoothstep(70.,30.,D));}ro=clamp(ro+.12*st-.05,.1,1.);}
    #if !defined(INSTF)&&!defined(PARTS)&&!defined(CUT)

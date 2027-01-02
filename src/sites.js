@@ -9,6 +9,7 @@ import { NGUYEN_KIM_PLOT } from './nguyenkim.js';
 import { CAMP_PLOT } from './camp.js';
 import { SPORTS, SPORTS_SITES, sportPoint } from './sports.js';
 import { LOCAL_VENUES, VENUE_SITES, venuePoint } from './localvenues.js';
+import { CORNER_SITES } from './cornerdata.js';
 const pip = (x, z, p) => {
   let c = false;
   for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2)
@@ -63,6 +64,7 @@ const stad = oval(ST.x, ST.z, ST.ux, ST.uz, 42, 60);
 const SITE = [
   ...SPORTS_SITES,
   ...VENUE_SITES,
+  ...CORNER_SITES,
   { clear: [CAMP_PLOT, .5], pave: [CAMP_PLOT, 0], bare: [CAMP_PLOT, .5], replaceShapes: true },
   {clear:[NGUYEN_KIM_PLOT,.05],bare:[NGUYEN_KIM_PLOT,.1],replaceShapes:true},
   { clear: [HANG_DUA_POLYGON, .05], pave: [HANG_DUA_POLYGON, 0], bare: [HANG_DUA_POLYGON, .1], replaceShapes: true },

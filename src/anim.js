@@ -557,6 +557,11 @@ export class Body {
       this.add(B.NEK, .12 * on);
       this.add(B.CHE, .05 * on);
     }
+    else if (a.name === 'rack') {
+      const k=sin(t*3.2)*.5+.5;
+      this.add(B.PEL,.3*on);this.add(B.CHE,.16*on);this.add(B.HED,.3*on);
+      for(const i of [0,1])g(i,(i?-1:1)*(.15+.035*k),1.08+.02*sin(t*4+i),.68+.05*k,on,.8);
+    }
     else if (a.name === 'wash') {
       const k = ss(.2, .8, sin(t * 2.2 - .6) * .5 + .5);
       for (const i of [0, 1]) g(i, (i ? -1 : 1) * mix(.05, .045, k), mix(1.02, 1.46, k) + .012 * sin(t * 16) * k, mix(.42, .20, k), on, .5);

@@ -39,7 +39,10 @@ test('Đi từ cổng tới cửa từng sân qua hành lang chung, không xuyê
       for(let x=-s.width/2+1.5;x<u-7.5;x+=.5)assert.equal(W.hit(...sportPoint(s,x,v+hl+2),.25,.06),false,`${s.id} hành lang hàng ${row}`);
       for(let z=v+hl+2;z>v+hl-3;z-=.3)assert.equal(W.hit(...sportPoint(s,u-7.5,z),.25,.06),false,`${s.id} cửa sân ${row},${col}`);
       assert.equal(W.hit(...sportPoint(s,u,v),.25,.06),false);
-      assert.equal(W.hit(...sportPoint(s,u+hw+1.99,v),.25,.06),true);
+      assert.equal(W.hit(...sportPoint(s,u+hw+1.99,v+4),.25,.06),true);
+      for(const side of [-1,1])for(let a=side*(hw+3);Math.abs(a)>hw+.5;a-=side*.2)
+        assert.equal(W.hit(...sportPoint(s,u+a,v),.3,.06),false,`${s.id} cửa hông ${row},${col}`);
+      for(let z=v-hl-2;z<v-hl+1;z+=.25)assert.equal(W.hit(...sportPoint(s,u-7.5,z),.3,.06),false,`${s.id} cửa sau ${row},${col}`);
       for(let a=-hw+1;a<hw;a+=3)for(let b=-hl+1;b<hl;b+=3)
         assert.equal(W.hit(...sportPoint(s,u+a,v+b),.25,.06),false,`${s.id} vật cản trong mặt sân ${row},${col}`);
     }
